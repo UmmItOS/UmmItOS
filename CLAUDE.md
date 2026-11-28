@@ -23,6 +23,7 @@ Adding a feature starts by loading `/poteto-mode` and following its Feature play
 shellcheck install-menu.sh post-install.sh setup.sh install/*.sh lib/*.sh script/**/*.sh
 
 qs -c ummitos -d                  # Run the shell daemonised (autostart.lua starts it at login)
+~/script/misc/restart-shell.sh    # Restart it: stops the running one first, refuses while the screen is locked
 qs -c ummitos ipc show            # List every IPC target and function
 qs -c ummitos ipc call <target> <fn>
 qs log -c ummitos                 # The running instance's log; reloads, warnings, errors
