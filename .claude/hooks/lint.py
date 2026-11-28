@@ -123,7 +123,10 @@ def main():
         if os.path.realpath(top) != os.path.realpath(root):
             return 0
         branch = git(cwd, "rev-parse", "--abbrev-ref", "HEAD").strip()
-        if branch in ("master", "main") or (is_push and re.search(r"\b(master|main)\b", command)):
+        # Only the push's own arguments count: `gh pr create --base master` in the same command is fine.
+        pushes = re.findall(r"git\s+(?:-C\s+\S+\s+)?push\b([^;&|\n]*)", command)
+        to_master = any(re.search(r"(^|[\s:+])(refs/heads/)?(master|main)(\s|$)", seg) for seg in pushes)
+        if branch in ("master", "main") or to_master:
             print("lint: never commit to or push master. Work on a branch (git switch -c <type>/<topic>), push that branch and open a pull request with gh pr create (CLAUDE.md, Rules).", file=sys.stderr)
             return 2
         if not is_commit:
