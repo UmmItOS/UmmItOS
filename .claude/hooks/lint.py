@@ -114,11 +114,22 @@ def main():
     if "--hook" in args:
         payload = json.load(sys.stdin)
         command = payload.get("tool_input", {}).get("command", "")
-        if payload.get("tool_name") != "Bash" or not re.search(r"(^|[\s;&|(])git\s+(-C\s+\S+\s+)?commit\b", command):
+        is_commit = re.search(r"(^|[\s;&|(])git\s+(-C\s+\S+\s+)?commit\b", command)
+        is_push = re.search(r"(^|[\s;&|(])git\s+(-C\s+\S+\s+)?push\b", command)
+        if payload.get("tool_name") != "Bash" or not (is_commit or is_push):
             return 0
         cwd = payload.get("cwd") or os.getcwd()
         top = git(cwd, "rev-parse", "--show-toplevel").strip()
         if os.path.realpath(top) != os.path.realpath(root):
+            return 0
+        branch = git(cwd, "rev-parse", "--abbrev-ref", "HEAD").strip()
+        # Only the push's own arguments count: `gh pr create --base master` in the same command is fine.
+        pushes = re.findall(r"git\s+(?:-C\s+\S+\s+)?push\b([^;&|\n]*)", command)
+        to_master = any(re.search(r"(^|[\s:+])(refs/heads/)?(master|main)(\s|$)", seg) for seg in pushes)
+        if branch in ("master", "main") or to_master:
+            print("lint: never commit to or push master. Work on a branch (git switch -c <type>/<topic>), push that branch and open a pull request with gh pr create (CLAUDE.md, Rules).", file=sys.stderr)
+            return 2
+        if not is_commit:
             return 0
     problems = check(root, base)
     for p in problems:

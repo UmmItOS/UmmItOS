@@ -1,11 +1,13 @@
 ---
 name: release
-description: Cut an UmmItOS version (patch, minor or rc) - bump VERSION, signed commit and tag, push master and the tag, publish the GitHub release with notes. Use when asked to release or "出 X.Y.Z", or when versions.md says a version is due.
+description: Cut an UmmItOS version (patch, minor or rc) - bump VERSION on a release branch, open its pull request, then after the owner merges it tag the merged commit, push the tag and publish the GitHub release with notes. Use when asked to release or "出 X.Y.Z", or when versions.md says a version is due.
 ---
 
 # How to release
 
-1. **Check that everything is pushed.** `git rev-list --count origin/master..HEAD` should print `0`, and the worktree should be clean.
+Nothing is committed to or pushed to `master`; the version lands through a pull request like every other change.
+
+1. **Start from the current trunk.** `git fetch origin`, then `git switch -c release/vX.Y.Z origin/master`. The worktree must be clean, and every change meant for the version must already be merged into `origin/master`.
 
 2. **Bump `VERSION`.**
    - A release candidate sets `RC = -rcN` and `NAME = UmmItOS vX.Y.Z-rcN`.
@@ -13,28 +15,33 @@ description: Cut an UmmItOS version (patch, minor or rc) - bump VERSION, signed 
    - Edit only `MAJOR`, `MINOR`, `PATCH`, `RC` and `NAME`.
    - In `README.md`, point the "**Latest release:**" line at the new tag (link text and URL), so it lands in the same commit.
 
-3. **Commit, then tag.** Both are GPG-signed through the git config (`commit.gpgsign`, `tag.gpgsign`).
+3. **Commit on the release branch** (GPG-signed through the git config, `commit.gpgsign`), push the branch and open the pull request.
    ```sh
    git commit -am "UmmItOS vX.Y.Z"
-   git tag -s vX.Y.Z -m "UmmItOS vX.Y.Z"
-   git tag -v vX.Y.Z    # must say "Good signature"
+   git push -u origin release/vX.Y.Z
+   gh pr create --title "UmmItOS vX.Y.Z" --body-file <pr.md>
    ```
+   The body follows `.github/pull_request_template.md` with "Tested on my system" ticked. The owner merges it; never merge it yourself.
 
-4. **Write the release note** in a scratch file, never in the repo. Base it on `git log --format=%s vPREV..HEAD`, and follow the layout of the earlier releases (`gh release view vPREV`):
+4. **Write the release note** in a scratch file, never in the repo. Base it on `git log --format=%s vPREV..origin/master`, and follow the layout of the earlier releases (`gh release view vPREV`):
    - one short summary paragraph
    - `## New`, grouped by area
    - `## Security`
    - `## Fixes`
    - `## Install notes`:
-     - new packages (`git diff vPREV HEAD -- install/packages_*`)
+     - new packages (`git diff vPREV origin/master -- install/packages_*`)
      - new submodules (`.gitmodules`)
      - new shortcuts (`configs/hypr/hyprland/shortcuts.lua`)
      - anything a user must run again
    - `**Full Changelog**: https://github.com/UmmItOS/UmmItOS/compare/vPREV...vX.Y.Z`
 
-5. **Push, then publish.**
+5. **After the merge, tag the merged commit and publish.** Check that `origin/master` now carries the bump before tagging it (the tag is GPG-signed through `tag.gpgsign`).
    ```sh
-   git push origin master vX.Y.Z
+   git fetch origin
+   git show origin/master:VERSION | grep -x "NAME = UmmItOS vX.Y.Z"
+   git tag -s vX.Y.Z origin/master -m "UmmItOS vX.Y.Z"
+   git tag -v vX.Y.Z    # must say "Good signature"
+   git push origin vX.Y.Z
    gh release create vX.Y.Z --title vX.Y.Z --notes-file <note.md> --verify-tag --latest
    ```
    Add `--prerelease` for a release candidate only if you want it marked as one; the rcs so far were published as normal releases.

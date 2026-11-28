@@ -46,4 +46,4 @@ For anything larger than a small fix, run the reviews above as parallel subagent
 - [ ] qmllint is clean on the touched files: no unqualified access, no unused imports. The `Theme` "member not found" warnings are known false ones.
 - [ ] The changed surface was seen in a screenshot or recording.
 - [ ] Anything that could not be clicked from a terminal is said plainly.
-- [ ] Committed straight to `master` with a Conventional Commits message.
+- [ ] Committed on a branch (never `master`) with a Conventional Commits message, pushed as that branch and opened as a pull request with "Tested on my system" ticked.

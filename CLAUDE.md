@@ -64,6 +64,7 @@ Each rule here was broken at least twice. `.claude/hooks/lint.py` runs as a PreT
 | Every literal `I18n.t()` key is in every language file | `lint.py` check `i18n` |
 | Sizes, spacing, radii and durations are `Theme` tokens, not numbers | `lint.py` check `tokens` |
 | Stop a process in the verify stack by name, never by matching a command line (it matched the agent's own shell three times) | `scripts/stop.sh` is the one way; `lint.py` check `kill` rejects `pkill` or `pgrep` with `-f` in recipes and rules |
+| Never commit to or push `master`: work on a branch and open a pull request | `lint.py` hook blocks `git commit` on `master` and any `git push` to it |
 | Never start a second `qs -c ummitos` | the verify stack runs `qs -c ummitos-test`; otherwise this rule |
 | Hyprland's look (animations, borders, the cursor trail) is the owner's choice | judgment; five reverts so far |
 | A new feature starts with `/poteto-mode`; every change is checked on screen | judgment; `verify-ummitos` |
@@ -76,4 +77,5 @@ Each rule here was broken at least twice. `.claude/hooks/lint.py` runs as a PreT
 - Wallpapers (`.wallpaper`) and the brand images (`configs/quickshell/resources`, `UmmItOS/resources`, the About page's icon) are git submodules. Clone with `--recursive`, or run `git submodule update --init`.
 - Installer scripts run from the repo root and use relative paths (`./install/...`).
 - The helpers in `script/` write `.log` files, so read those rather than relying on notifications alone.
+- Every change goes on a branch and lands through a pull request; nobody commits to or pushes `master` directly.
 - Conventional Commits are required, for example `fix(battery-display): disable test mode in battery display script`. PRs need the "Tested on my system" checkbox ticked.
