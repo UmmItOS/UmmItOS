@@ -26,10 +26,11 @@ VARIABLES
     age,         \* ticks since the file was written, capped at Seconds
     wd,          \* the detached rescue(): for each one, ticks left before it looks at the file
     applies, crashes,
+    fails,       \* hyprctl calls that failed, at most one per run
     kept         \* ghost: the user pressed Keep, so the change is meant to stay
 
 vars == <<shellAlive, open, snap, snapLayout, remaining, running, queued, layout, seen,
-          fileExists, fileContent, age, wd, applies, crashes, kept>>
+          fileExists, fileContent, age, wd, applies, crashes, fails, kept>>
 
 Min(a, b) == IF a < b THEN a ELSE b
 Max(a, b) == IF a > b THEN a ELSE b
@@ -43,14 +44,14 @@ Init ==
     /\ running = "none" /\ queued = "none"
     /\ layout = "orig" /\ seen = "orig"
     /\ fileExists = FALSE /\ fileContent = "orig" /\ age = 0 /\ wd = {}
-    /\ applies = 0 /\ crashes = 0 /\ kept = FALSE
+    /\ applies = 0 /\ crashes = 0 /\ fails = 0 /\ kept = FALSE
 
-\* run(lua), Displays.qml:49: start it, or park it in `queued` (the latest wins) while the runner is busy.
+\* run(lua), Displays.qml:51: start it, or park it in `queued` (the latest wins) while the runner is busy.
 Run(c) ==
     IF running = "none" THEN running' = c /\ queued' = queued
     ELSE queued' = c /\ running' = running
 
-\* revert(), Displays.qml:170: drop the snapshot and run() the restore. The file stays
+\* revert(), Displays.qml:173: drop the snapshot and run() the restore. The file stays
 \* until the restore has run (RunnerDone).
 Revert ==
     IF snap
@@ -59,21 +60,21 @@ Revert ==
          /\ UNCHANGED fileExists
     ELSE UNCHANGED <<snap, fileExists, running, queued>>
 
-\* onOpenChanged, Displays.qml:189: opening refreshes `seen`.
+\* onOpenChanged, Displays.qml:196: opening refreshes `seen`.
 Open ==
     /\ shellAlive /\ ~open
     /\ open' = TRUE /\ seen' = layout
-    /\ UNCHANGED <<shellAlive, snap, snapLayout, remaining, running, queued, layout,
+    /\ UNCHANGED <<fails, shellAlive, snap, snapLayout, remaining, running, queued, layout,
                    fileExists, fileContent, age, wd, applies, crashes, kept>>
 
-\* onOpenChanged, Displays.qml:189 (Escape, IPC close, click outside): closing reverts.
+\* onOpenChanged, Displays.qml:196 (Escape, IPC close, click outside): closing reverts.
 Close ==
     /\ shellAlive /\ open
     /\ open' = FALSE /\ Revert
-    /\ UNCHANGED <<shellAlive, snapLayout, remaining, layout, seen, fileContent, age, wd,
+    /\ UNCHANGED <<fails, shellAlive, snapLayout, remaining, layout, seen, fileContent, age, wd,
                    applies, crashes, kept>>
 
-\* apply(mode), Displays.qml:150: ignored while a command is running or queued (or a
+\* apply(mode), Displays.qml:152: ignored while a command is running or queued (or a
 \* read is under way, which RunnerDone treats as already done); otherwise snapshot only
 \* if none is held, write the file and start the watchdog, then run the change. (The
 \* early return for the same mode is not modelled; picking any card is allowed.)
@@ -87,16 +88,16 @@ Apply ==
     /\ wd' = wd \cup {Seconds}
     /\ applies' = applies + 1
     /\ Run("apply")
-    /\ UNCHANGED <<shellAlive, open, layout, seen, crashes, kept>>
+    /\ UNCHANGED <<fails, shellAlive, open, layout, seen, crashes, kept>>
 
-\* keep(), Displays.qml:163: drop the snapshot, remove the file, close.
+\* keep(), Displays.qml:166: drop the snapshot, remove the file, close.
 Keep ==
     /\ shellAlive /\ snap
     /\ snap' = FALSE /\ fileExists' = FALSE /\ kept' = TRUE /\ open' = FALSE
-    /\ UNCHANGED <<shellAlive, snapLayout, remaining, running, queued, layout, seen,
+    /\ UNCHANGED <<fails, shellAlive, snapLayout, remaining, running, queued, layout, seen,
                    fileContent, age, wd, applies, crashes>>
 
-\* runner.onExited, Displays.qml:222: refresh `seen`, then start what was queued; with
+\* runner.onExited, Displays.qml:229: refresh `seen`, then start what was queued; with
 \* nothing queued and no change being confirmed, the file is no longer needed.
 RunnerDone ==
     /\ shellAlive /\ running # "none"
@@ -104,10 +105,24 @@ RunnerDone ==
     /\ seen' = IF running = "apply" THEN "chg" ELSE Effect(running)
     /\ running' = queued /\ queued' = "none"
     /\ fileExists' = IF queued = "none" /\ ~snap THEN FALSE ELSE fileExists
-    /\ UNCHANGED <<shellAlive, open, snap, snapLayout, remaining, fileContent,
+    /\ UNCHANGED <<fails, shellAlive, open, snap, snapLayout, remaining, fileContent,
                    age, wd, applies, crashes, kept>>
 
-\* One second passes (only while no hyprctl is mid-call): the Timer at Displays.qml:200
+\* The same handler after hyprctl failed (it exits non-zero: 7 for a Lua error, 4 with no
+\* compositor): the layout did not change. A failed restore takes its snapshot back, with
+\* a new countdown and watchdog, and the file stays. Nothing is ever queued behind a restore.
+RunnerFail ==
+    /\ shellAlive /\ running # "none" /\ fails < 1
+    /\ fails' = fails + 1 /\ seen' = layout
+    /\ running' = queued /\ queued' = "none"
+    /\ IF queued = "none" /\ running # "apply"
+       THEN /\ snap' = TRUE /\ remaining' = Seconds /\ wd' = wd \cup {Seconds}
+            /\ snapLayout' = Effect(running) /\ UNCHANGED fileExists
+       ELSE /\ fileExists' = IF queued = "none" /\ ~snap THEN FALSE ELSE fileExists
+            /\ UNCHANGED <<snap, remaining, wd, snapLayout>>
+    /\ UNCHANGED <<shellAlive, open, layout, fileContent, age, applies, crashes, kept>>
+
+\* One second passes (only while no hyprctl is mid-call): the Timer at Displays.qml:206
 \* counts down and reverts at 0; the file ages; each watchdog's sleep runs down.
 Tick ==
     /\ running = "none"
@@ -119,16 +134,16 @@ Tick ==
                THEN Revert
                ELSE UNCHANGED <<snap, fileExists, running, queued>>
        ELSE UNCHANGED <<remaining, snap, fileExists, running, queued>>
-    /\ UNCHANGED <<shellAlive, open, snapLayout, layout, seen, fileContent, applies, crashes, kept>>
+    /\ UNCHANGED <<fails, shellAlive, open, snapLayout, layout, seen, fileContent, applies, crashes, kept>>
 
-\* rescue(), Displays.qml:137: after its sleep, restore from the file if it is at least
+\* rescue(), Displays.qml:139: after its sleep, restore from the file if it is at least
 \* `Seconds` old, then remove it. Detached: it runs whether or not the shell is alive.
 WatchdogFire ==
     /\ 0 \in wd /\ wd' = wd \ {0}
     /\ IF fileExists /\ age >= Seconds
        THEN layout' = fileContent /\ fileExists' = FALSE
        ELSE UNCHANGED <<layout, fileExists>>
-    /\ UNCHANGED <<shellAlive, open, snap, snapLayout, remaining, running, queued, seen,
+    /\ UNCHANGED <<fails, shellAlive, open, snap, snapLayout, remaining, running, queued, seen,
                    fileContent, age, applies, crashes, kept>>
 
 \* The shell dies or is reloaded (every edit of the shell hot-reloads it): its state and
@@ -142,19 +157,19 @@ Crash ==
                  THEN (IF running = "apply" THEN "chg" ELSE Effect(running))
                  ELSE layout
     /\ crashes' = crashes + 1
-    /\ UNCHANGED <<snapLayout, seen, fileExists, fileContent, age, wd, applies, kept>>
+    /\ UNCHANGED <<fails, snapLayout, seen, fileExists, fileContent, age, wd, applies, kept>>
 
-\* Component.onCompleted, Displays.qml:182: refresh, then rescue(0, 0): a file left by the
+\* Component.onCompleted, Displays.qml:189: refresh, then rescue(0, 0): a file left by the
 \* shell that ran before is restored at once, whatever its age.
 Restart ==
     /\ ~shellAlive /\ shellAlive' = TRUE
     /\ IF fileExists
        THEN layout' = fileContent /\ fileExists' = FALSE /\ seen' = fileContent
        ELSE UNCHANGED <<layout, fileExists>> /\ seen' = layout
-    /\ UNCHANGED <<open, snap, snapLayout, remaining, running, queued, fileContent, age, wd,
+    /\ UNCHANGED <<fails, open, snap, snapLayout, remaining, running, queued, fileContent, age, wd,
                    applies, crashes, kept>>
 
-Next == Open \/ Close \/ Apply \/ Keep \/ RunnerDone \/ Tick \/ WatchdogFire \/ Crash \/ Restart
+Next == Open \/ Close \/ Apply \/ Keep \/ RunnerDone \/ RunnerFail \/ Tick \/ WatchdogFire \/ Crash \/ Restart
 
 Spec == Init /\ [][Next]_vars
 
@@ -164,7 +179,7 @@ TypeOK ==
     /\ running \in Cmds /\ queued \in Cmds
     /\ layout \in Layouts /\ seen \in Layouts
     /\ fileExists \in BOOLEAN /\ fileContent \in Layouts /\ age \in 0..Seconds
-    /\ wd \subseteq 0..Seconds /\ applies \in 0..MaxApplies /\ crashes \in 0..1 /\ kept \in BOOLEAN
+    /\ wd \subseteq 0..Seconds /\ applies \in 0..MaxApplies /\ crashes \in 0..1 /\ fails \in 0..1 /\ kept \in BOOLEAN
 
 \* A change is on the way or in place, and the user has not kept it.
 Pending == ~kept /\ (layout = "chg" \/ running = "apply" \/ queued = "apply")
