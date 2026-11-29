@@ -89,8 +89,13 @@ for src in "$@"; do
 
     # Only GIF and WebP keep an animation; the rest take its first frame.
     opts=()
-    frames=$in
-    [[ $fmt == gif || $fmt == webp ]] || frames="${in}[0]"
+    # ImageMagick reads a source name as a pattern (%d, [ ], *) and can open another picture, so it gets a plain link.
+    frames=$tmp/+source
+    if ! ln -sfn -- "$in" "$frames"; then
+        fail "$src" "The file could not be read."
+        continue
+    fi
+    [[ $fmt == gif || $fmt == webp ]] || frames+="[0]"
     case $fmt in
         # JPEG has no transparency: flatten onto white rather than black.
         jpg) opts=(-background white -alpha remove -alpha off -quality 90) ;;
