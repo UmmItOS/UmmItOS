@@ -136,6 +136,17 @@ pgrep -a qs                                   # only the live "qs -c ummitos"
 | `scripts/stop.sh` | Stop processes the stack started, by name (`stop.sh mpv`, `stop.sh qs KILL`); never by matching a command line, which can match your own shell. |
 | `scripts/fake-mpris.py` | A fake MPRIS player (`dbus-python`) with a long title, for the Now playing card: `scripts/run.sh python3 scripts/fake-mpris.py &`. |
 
+## Past fixes
+
+`bug-ledger.tsv` has one row for each of the 280 `fix` commits up to 69bdbf8 (2026-11-29). When you add a check for one, update its row. `status` is one of:
+
+- `proven`: the check in `check` passes now and fails on the code just before that fix.
+- `linked`: that check or model covers the same area, but was not run on the code just before that fix, or covers only part of it.
+- `todo`: it has logic, but no check yet.
+- `none`: only looks (`ui`), configuration (`config`), or code that no longer exists (`gone`).
+
+`class`, `invariant` and `note` come from reading each commit. Anything a note calls a bug in today's code is a lead from that date: reproduce it first, since some are already fixed.
+
 ## Features
 
 See `features/README.md`. Keep it current with `/maintain-verification-skill`.
