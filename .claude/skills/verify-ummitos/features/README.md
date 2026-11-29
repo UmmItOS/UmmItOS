@@ -32,6 +32,7 @@ This is the maintained source for verifying the user-facing behaviour of the Umm
 | [dashboard.md](dashboard.md) | Dashboard, System and Workspaces tabs | yes (2026-11-18) |
 | [converter.md](converter.md) | Picture converter wheel (open, pick, close; drop not drivable) | partly (2026-11-27) |
 | [scan.md](scan.md) | QR scanner: find, detail and the non-ASCII re-read (Open not driven) | yes (2026-11-27) |
+| [battery.md](battery.md) | Battery screen: empty state, real data, range pills | yes (2026-11-29) |
 | [fps.md](fps.md) | FPS counter: on, off, saved | yes (2026-11-18) |
 | [displays.md](displays.md) | Display chooser: modes, auto-revert, watchdog, desktop right-click | yes (2026-11-27) |
 | [desktop-menu.md](desktop-menu.md) | Desktop right-click menu: actions, show-on-desktop switches, keyboard | yes (2026-11-18) |

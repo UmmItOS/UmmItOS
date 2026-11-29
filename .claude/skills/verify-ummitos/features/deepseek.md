@@ -53,6 +53,7 @@ Steps (proven 2026-11-27, at 1920×1080):
 - **Switch and no key.** Click the switch: `grep deepseek $C/desktop.conf` shows `deepseek=1`, and within about 2 s the card shows the hint (`shot.sh`).
 - **Bad key.** Click the key field, `run.sh wtype 'bad"key-12345'`, `run.sh wtype -k Return`: the red hint shows and `$C/deepseek.key` does not exist.
 - **Good key.** `run.sh wtype -M ctrl a -m ctrl`, `-k BackSpace`, `run.sh wtype 'sk-TESTKEY-1234567890'`, `-k Return`, wait 3.5 s. `stat -c %a` on the file says `600` and it holds that line. The card shows "¥110.00".
+- **Second key** (proven 2026-11-29). Click the key field again, type another key and press Return: the file now holds the second key, still mode `600`. The writer turns stdin off after each write, so it must turn it on again before the next run.
 - **USD.** Click USD: `desktop.conf` has `deepseekcur=USD` and the card shows "$15.50".
 - **No USD entry.** `echo ok > $S/mode`, `ipc.sh deepseek refresh`, wait 3 s: "¥110.00" and the note.
 - **Interval** (proven 2026-11-27). Click "15 s", empty `$S/calls.log`, wait 50 s: `desktop.conf` has `deepseeksec=15` and the log holds 3 reads 15.0 s apart.
