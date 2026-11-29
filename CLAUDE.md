@@ -34,6 +34,7 @@ $V/ipc.sh <target> <fn>           # Drive it; $V/shot.sh <name> for a screenshot
 node $V/check-scan.mjs            # The QR panel's host against WHATWG URL parsing
 node $V/check-notice-links.mjs    # Notification bodies: generated links and tags, none unsafe; takes a revision to test old code
 node $V/check-fixes.mjs           # Properties past fixes restored; each must hold now and fail on the code before its fix
+$V/check-scripts.sh               # The same for script/misc: the microphone check and the picture converter
 $V/check-installer.sh             # Installer prompts, the Oh My Zsh download and the greetd switch, on stubs and a scratch root
 python3 .claude/hooks/lint.py     # The repeated mistakes below, as checks; runs before every agent `git commit`
 ```
