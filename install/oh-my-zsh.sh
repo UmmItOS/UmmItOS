@@ -19,7 +19,10 @@ install_oh_my_zsh() {
 
     if [[ ! -d "$HOME/.oh-my-zsh" ]]; then
         echo "${COLOR_BLUE}:: Installing Oh My Zsh...${COLOR_RESET}"
-        if sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended; then
+        local installer
+        # Fetched first: sh -c "" succeeds, so a failed download would look like an install.
+        if installer=$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh) &&
+            [[ -n "$installer" ]] && sh -c "$installer" "" --unattended; then
             echo "${COLOR_GREEN}:: Oh My Zsh installed successfully.${COLOR_RESET}"
         else
             echo "${COLOR_DARK_RED}:: Failed to install Oh My Zsh.${COLOR_RESET}"

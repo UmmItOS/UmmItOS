@@ -58,7 +58,8 @@ prompt_yna() {
     local prompt_message="$1"
     local choice
     while true; do
-        read -rp "${COLOR_GREEN}${prompt_message} (Y/N): ${COLOR_RESET}" choice
+        # End of input is a no, or this would ask forever.
+        read -rp "${COLOR_GREEN}${prompt_message} (Y/N): ${COLOR_RESET}" choice || [[ -n $choice ]] || return 1
         case $choice in
             [Yy]*) return 0 ;;
             [Nn]*) return 1 ;;
