@@ -43,6 +43,7 @@ Singleton {
         if (!/^[A-Za-z0-9._-]{8,200}$/.test(k))
             return false;
         writer.key = k;
+        writer.stdinEnabled = true;
         writer.running = true;
         return true;
     }
