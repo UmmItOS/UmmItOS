@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2016,SC2329 # Stub bodies expand later, and verify calls the checks by name.
-# check-scripts.sh: properties that past fixes of script/misc restored. Each must hold now and fail on the code
+# check-scripts.sh: properties that past fixes of the scripts restored. Each must hold now and fail on the code
 # just before its fix. Everything runs in a scratch folder: ffmpeg and pactl are stubs, magick is real.
 # Usage: check-scripts.sh   (exit 0 = all hold now and all fail on the old code)
 
@@ -157,5 +157,72 @@ recording() {
 }
 rec=script/misc/screen-record.sh
 verify c66324e "a second start never stops a recording, and only a real file is reported saved" recording "$repo/$rec" "$(old c66324e $rec)"
+
+# A copy of clip-store.sh runs beside a stub expiry script: the real one would stop the user's own timer.
+printf '#!/bin/bash\ncat >> "$REC/stored"\n' > "$work/bin/cliphist"
+printf '#!/bin/bash\necho "$OFFERED"\n' > "$work/bin/wl-paste"
+chmod +x "$work/bin/"*
+clip() { # <script> <clipboard state> <offered type> <privacy.conf>: what was stored, what was announced
+	local clip=$work/clip
+	rm -rf "$clip"
+	mkdir -p "$clip/ummitos"
+	: > "$clip/stored"
+	: > "$clip/ipc"
+	cp "$1" "$clip/clip-store.sh"
+	printf '#!/bin/bash\nexit 0\n' > "$clip/clipboard-expiry.sh"
+	chmod +x "$clip/clipboard-expiry.sh"
+	printf '%b' "$4" > "$clip/ummitos/privacy.conf"
+	echo -n secret | REC=$clip OFFERED=$3 CLIPBOARD_STATE=$2 HOME=$clip XDG_CONFIG_HOME=$clip XDG_STATE_HOME=$clip PATH="$work/bin:$PATH" bash "$clip/clip-store.sh"
+	echo "[$(cat "$clip/stored")] [$(paste -sd, "$clip/ipc")]"
+}
+
+secrets() {
+	local state got
+	for state in sensitive nil clear '' DATA 'data '; do
+		got=$(clip "$1" "$state" text/plain '')
+		[[ $got == "[] "* ]] || { echo "state '$state' stored something"; return; }
+	done
+	[[ $(clip "$1" data text/plain 'history=0\n') == "[] "* ]] || { echo "history off stored something"; return; }
+	[[ $(clip "$1" data text/plain 'history=1\n') == "[secret] "* ]] || echo "an ordinary copy was not stored"
+}
+store=script/cliphist/clip-store.sh
+verify 965a921 "only ordinary copies are stored, and none with history off" secrets "$repo/$store" "$(old 965a921^ $store)"
+
+announced() {
+	local state
+	for state in sensitive nil clear ''; do
+		[[ $(clip "$1" "$state" text/plain '') == *" []" ]] || { echo "state '$state' was announced"; return; }
+	done
+	[[ $(clip "$1" data text/plain '') == *" [text]" ]] || { echo "copied text was not announced"; return; }
+	[[ $(clip "$1" data image/png '') == *" [image]" ]] || echo "a copied image was not announced"
+}
+verify 911ca2c "only ordinary copies are announced, once, as text or image" announced "$repo/$store" "$(old 911ca2c^ $store)"
+
+# Sourcing copy-config.sh would run its main, so its functions are cut out.
+copies() {
+	local dir=$work/copy have dest name
+	{
+		echo 'prompt_yna() { return 0; }; pause_and_continue() { :; }'
+		sed -n '/^copy_any() {/,/^}/p; /^safe_copy() {/,/^}/p' "$1"
+	} > "$work/copy.sh"
+	for name in app 'a b' .hidden; do
+		for have in new existing; do
+			rm -rf "$dir"
+			mkdir -p "$dir/src/$name/sub"
+			echo new > "$dir/src/$name/sub/.conf"
+			echo new > "$dir/src/file"
+			dest="$dir/out/deep/$name"
+			[[ $have == new ]] || { mkdir -p "$dest"; echo old > "$dest/mine"; echo old > "$dir/out/deep/file"; }
+			bash -c 'source "$1"; safe_copy "$2/src/$3" "$4" x 1 1; safe_copy "$2/src/file" "$2/out/deep/file" x 1 1' _ "$work/copy.sh" "$dir" "$name" "$dest" &> /dev/null
+			if [[ $(cat "$dest/sub/.conf" 2> /dev/null) != new || -e $dest/$name || $(cat "$dir/out/deep/file" 2> /dev/null) != new ]]; then
+				echo "$name to a(n) $have folder"
+				return
+			fi
+			[[ $have == new || $(cat "$dest/mine") == old ]] || { echo "$name removed the user's own file"; return; }
+		done
+	done
+}
+copy=install/copy-config.sh
+verify 338177b "a config copy lands exactly at its destination and keeps other files" copies "$repo/$copy" "$(old 338177b^ $copy)"
 
 exit $failed
