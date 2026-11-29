@@ -25,11 +25,15 @@ state="${XDG_RUNTIME_DIR:?not in a session}/screen-record"
 # By pid, not name: the kernel cuts gpu-screen-recorder's name to 15 characters.
 pid=$(cat "$state/pid" 2>/dev/null)
 if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
+    # The dialog can be opened again while the screen-share picker is up; its start must not stop this recording.
+    [[ "$1" == start ]] && exit 0
     asked=${EPOCHREALTIME/./}
     kill -INT "$pid"
     # The file is only complete once the recorder has exited.
     while kill -0 "$pid" 2>/dev/null; do sleep 0.1; done
     file=$(cat "$state/path" 2>/dev/null)
+    # Stopped at the picker: nothing was saved, and the script that started it says so.
+    [[ -e "$file" ]] || exit 0
     note=$(cat "$state/note" 2>/dev/null)
     rm -f "$state/path" "$state/note" "$state/pid"
     qs -c ummitos ipc call record stopped
@@ -92,7 +96,7 @@ wait "$pid"
 rc=$?
 if [[ ! -e $file ]]; then
     rm -f "$state/path" "$state/note" "$state/pid"
-    qs -c ummitos ipc call record idle
+    qs -c ummitos ipc call record stopped
     notify-send -a "Screen recording" "Recording did not start" "Nothing was shared, or the recorder failed. See $log"
 elif ((rc != 0)); then
     rm -f "$state/path" "$state/note" "$state/pid"

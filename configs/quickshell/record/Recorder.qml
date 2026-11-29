@@ -137,6 +137,8 @@ Singleton {
         }
 
         function started(): void {
+            // The picker can be answered after the dialog was opened again.
+            root.cancel();
             root.since = Date.now();
             root.starting = false;
             root.recording = true;
