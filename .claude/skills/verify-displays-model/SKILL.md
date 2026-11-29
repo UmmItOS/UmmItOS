@@ -30,11 +30,11 @@ Bounds: 2 picks, 1 shell death per run, `Seconds` = 2 ticks (the code uses 15; o
 
 Covered, with the line numbers the model's comments cite:
 
-- `configs/quickshell/displays/Displays.qml`: `refresh()` (42), `run()` (49), `rescue()` (137), `sweep()` (142), `forget()` (146), `apply()` (150), `keep()` (164), `revert()` (171), `Component.onCompleted` (185), `onOpenChanged` (192), the Timer (203), `runner.onExited` (227), and the hardware-changed revert in `reader` (280).
+- `configs/quickshell/displays/Displays.qml`: `refresh()` (44), `run()` (51), `rescue()` (139), `sweep()` (144), `forget()` (148), `apply()` (152), `keep()` (166), `revert()` (173), `Component.onCompleted` (189), `onOpenChanged` (196), the Timer (206), `runner.onExited` (229), and the hardware-changed revert in `reader` (293).
 - `configs/quickshell/displays/DisplaysWindow.qml`: Escape and the outside click set `Displays.open = false` (97, 105), which reverts; Revert and Keep buttons (474, 484); card clicks and keys call `Displays.apply` (116, 189, 286).
 - `configs/quickshell/background/Background.qml:46` opens the panel.
 
-**Sync commit: `bbdda2b`.** At that commit the model describes the files above. Move it forward only after you have read every change to them since this commit and confirmed the model still describes them.
+**Sync commit: `277040e`.** At that commit the model describes the files above. Move it forward only after you have read every change to them since this commit and confirmed the model still describes them.
 
 How the model maps the code:
 
@@ -50,6 +50,7 @@ Assumptions (each is a way the real system could differ):
 - A `hyprctl` call finishes within one second (`Tick` waits for the runner to be idle).
 - The detached `rm` from `forget()` finishes before anything else happens; a new pick within milliseconds of Keep could in theory have its new file removed by the old `rm`.
 - `seen` is refreshed the moment a runner command ends and when the panel opens. The real refresh is a second process; `apply()` ignores a pick while it runs (`reader.running`), so the gap is closed, but the model does not show it.
+- At most one runner command fails per run (`RunnerFail`), and a failed one changes nothing; a half-applied change and a watchdog whose own `hyprctl` fails are not modelled. A restore that keeps failing is retried each countdown for as long as the shell runs.
 - Only a pick changes the layout; the model has one changed layout, so which of the four modes was picked does not matter.
 
 Not covered: whether `planFor()` and `restorePlan()` ever produce a plan with every output off, or a mirror of an output that is off (a second target: they are pure functions that a script could lift out and run over every small set of outputs); Hyprland's own behaviour for the Lua `hl.monitor` calls; the panel's cards, animation and text.
@@ -61,8 +62,9 @@ The first version of this check (at `0711303`) found four ways the undo could fa
 - **F1** (`NeverStranded`). Pick, press Escape while the apply `hyprctl` still runs, and have the shell reload or die in that window: `revert()` had already deleted the revert file and its restore was only queued, so the monitors stayed changed. Fixed: the file is removed in `runner.onExited` once nothing is queued and nothing is being confirmed, and `revert()` no longer deletes it.
 - **F2** (`NeverStranded`, `childdies`). The same with the restore already started, if a reload kills a running `hyprctl`. Fixed by the same change, since the file now outlives the restore.
 - **F3** (`SnapshotIsHome`). `apply()` snapshots `root.outputs`, a cache. A pick while a revert was in flight, after a shell restart mid-confirm, or after the watchdog restored under an open panel snapshotted a changed layout, so "reverting" landed in it. Fixed: `apply()` returns while `runner` or `reader` runs or `root.queued` is set, and a shell that starts with a revert file restores it at once (`rescue(0, 0)`), so no changed layout survives a restart to be snapshotted.
+- **F4** (both properties, found 2026-11-29 when `RunnerFail` was added; until then the model assumed every command worked). `Open Apply Close RunnerDone RunnerFail`: pick, close, and the restore's `hyprctl` fails. `runner.onExited` ignored the exit code and deleted the revert file, so the monitors stayed changed and the watchdog had nothing to run. A pick after that saved the changed layout as home (`Open Apply Close Open RunnerDone RunnerFail Apply`). Fixed in `277040e`: a failed restore takes its snapshot back with a new countdown and watchdog, and the file stays. Replayed in the nested stack before and after the fix.
 
-Fixes were shown on screen 2026-11-25 in the nested stack: the 15 s timer restores with the file gone; Escape right after a pick restores with no file left; killing the test shell mid-confirm and relaunching it restores within 1 s.
+The fixes for F1 to F3 were shown on screen 2026-11-25 in the nested stack: the 15 s timer restores with the file gone; Escape right after a pick restores with no file left; killing the test shell mid-confirm and relaunching it restores within 1 s.
 
 ## When you change Displays.qml
 
