@@ -23,9 +23,10 @@ function cut(src, file, name) {
     throw new Error(`unbalanced braces in ${name}`);
 }
 
-// Returns the last named function; the others are its helpers, and stubs are the QML names they read.
-export function lift(file, names, { stubs = {}, rev } = {}) {
+// Returns the last named function; the others are its helpers, stubs are the QML names they read,
+// and state holds the properties they write.
+export function lift(file, names, { stubs = {}, state = {}, rev } = {}) {
     const src = source(file, rev);
     const body = names.map(n => cut(src, file, n)).join("\n");
-    return new Function(...Object.keys(stubs), `${body}\nreturn ${names.at(-1)};`)(...Object.values(stubs));
+    return new Function("state", ...Object.keys(stubs), `with (state) {\n${body}\nreturn ${names.at(-1)};\n}`)(state, ...Object.values(stubs));
 }

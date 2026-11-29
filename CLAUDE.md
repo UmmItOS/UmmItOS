@@ -33,10 +33,12 @@ $V/up.sh && $V/doctor.sh          # The shell from this checkout in an isolated 
 $V/ipc.sh <target> <fn>           # Drive it; $V/shot.sh <name> for a screenshot; $V/down.sh to tear down
 node $V/check-scan.mjs            # The QR panel's host against WHATWG URL parsing
 node $V/check-notice-links.mjs    # Notification bodies: generated links and tags, none unsafe; takes a revision to test old code
+node $V/check-fixes.mjs           # Properties past fixes restored; each must hold now and fail on the code before its fix
+$V/check-installer.sh             # Installer prompts, the Oh My Zsh download and the greetd switch, on stubs and a scratch root
 python3 .claude/hooks/lint.py     # The repeated mistakes below, as checks; runs before every agent `git commit`
 ```
 
-There is no test suite, no lint config and no CI. Verification means running `shellcheck` and the shell, then reading its log and taking screenshots. The two scripted tests, `check-scan.mjs` and `check-notice-links.mjs`, use `lift.mjs` to take functions out of the QML and run them in node, which accepts more than Qt's JS engine, so they do not replace running the shell. `/usr/lib/qt6/bin/qmllint -I /usr/lib/qt6/qml -I configs/quickshell <files>` finds unused imports and unqualified ids, but its hundreds of "member not found" warnings on `Theme.spacing.*` and friends are false: the token groups are plain `QtObject`s it cannot see into.
+There is no test suite, no lint config and no CI. Verification means running `shellcheck` and the shell, then reading its log and taking screenshots. The scripted tests are the `check-*` scripts above. The `.mjs` ones use `lift.mjs` to take functions out of the QML and run them in node, which accepts more than Qt's JS engine, so they do not replace running the shell. `/usr/lib/qt6/bin/qmllint -I /usr/lib/qt6/qml -I configs/quickshell <files>` finds unused imports and unqualified ids, but its hundreds of "member not found" warnings on `Theme.spacing.*` and friends are false: the token groups are plain `QtObject`s it cannot see into.
 
 **Never start a second `qs -c ummitos` while one is running**, not even with `timeout` as a syntax check. When it exits, it takes the running instance down with it. To check a change on screen without touching the live session, use the `verify-ummitos` skill (`.claude/skills/verify-ummitos/SKILL.md`). It runs `qs -c ummitos-test` inside a nested Hyprland with its own D-Bus, runtime directory and fake HOME, on a headless output, and its `features/` folder holds a tested recipe per feature. For a single component, run a standalone file with `qs -p file.qml`.
 
