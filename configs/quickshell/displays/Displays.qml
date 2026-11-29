@@ -16,6 +16,8 @@ Singleton {
     property string primary: ""
     // The outputs as they were before an apply, while the change waits to be kept; null otherwise.
     property var snapshot: null
+    // The outputs a running or queued restore goes back to; null otherwise.
+    property var restoring: null
     // Seconds left to keep a change.
     property int remaining: 0
     // A Lua call that arrived while another was running; the latest wins.
@@ -175,10 +177,12 @@ Singleton {
         root.snapshot = null;
         const plan = root.restorePlan(was);
         // The file stays until the restore has run (runner.onExited): it is all that survives a shell that dies first.
-        if (plan.length > 0)
+        if (plan.length > 0) {
+            root.restoring = was;
             root.run(root.script(plan));
-        else
+        } else {
             root.forget();
+        }
     }
 
     // Read once at start, so the first open already knows; a file left by the shell that ran before is an unkept change, so it is undone now.
@@ -222,12 +226,21 @@ Singleton {
     Process {
         id: runner
 
-        onExited: {
+        onExited: code => {
             root.refresh();
             if (root.queued !== "") {
                 const next = root.queued;
                 root.queued = "";
                 root.run(next);
+                return;
+            }
+            const was = root.restoring;
+            root.restoring = null;
+            // A failed restore waits out another countdown and runs again; the file and a new watchdog cover it meanwhile.
+            if (was && code !== 0) {
+                root.snapshot = was;
+                root.remaining = root.seconds;
+                root.rescue(root.seconds, root.seconds);
             } else if (!root.confirming) {
                 root.forget();
             }
@@ -260,6 +273,7 @@ Singleton {
                 const names = {};
                 for (const m of list)
                     names[m.id] = m.name;
+                const before = root.outputs.map(o => o.name).sort().join();
                 root.outputs = list.map(m => ({
                             name: m.name,
                             description: m.description ?? "",
@@ -275,8 +289,8 @@ Singleton {
                         }));
                 if (!list.some(m => m.name === root.primary))
                     root.primary = (list.find(m => !m.disabled) ?? list[0])?.name ?? "";
-                // A snapshot of other hardware no longer describes it.
-                if (root.confirming && root.snapshot.map(o => o.name).sort().join() !== list.map(m => m.name).sort().join())
+                // Compared with the last read, not the snapshot, or a failed restore after a plug would run again at once, forever.
+                if (root.confirming && before !== list.map(m => m.name).sort().join())
                     root.revert();
             }
         }
