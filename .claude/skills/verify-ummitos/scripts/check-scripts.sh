@@ -108,4 +108,54 @@ dangling() {
 }
 verify 619b64f "a conversion never writes through a dangling link" dangling "$repo/$img" "$(old 619b64f^ $img)"
 
+# The stub recorder writes its file once "picked" exists, as the real one does once a screen is shared. It is
+# Python because bash cannot catch the SIGINT that a background job starts out ignoring.
+cat > "$work/bin/gpu-screen-recorder" <<'STUB'
+#!/usr/bin/env python3
+import os, signal, sys, time
+signal.signal(signal.SIGINT, lambda *_: sys.exit(0))
+out = sys.argv[sys.argv.index("-o") + 1]
+for _ in range(100):
+    if os.path.exists(os.environ["REC"] + "/picked"):
+        open(out, "a").close()
+    time.sleep(0.05)
+STUB
+printf '#!/bin/bash\necho "${@: -1}" >> "$REC/ipc"\n' > "$work/bin/qs"
+printf '#!/bin/bash\necho "$3" >> "$REC/notices"\n' > "$work/bin/notify-send"
+printf '#!/bin/bash\necho %s\n' "'[{\"focused\":true,\"name\":\"X\",\"refreshRate\":60}]'" > "$work/bin/hyprctl"
+chmod +x "$work/bin/"*
+
+recorder() { # <script> <picked|waiting> <second call's arguments>: recorder state, notices, last shell call
+	local rec=$work/rec pid first
+	rm -rf "$rec"
+	mkdir -p "$rec/run" "$rec/user/script/misc"
+	: > "$rec/notices"
+	[[ $2 == waiting ]] || touch "$rec/picked"
+	run() { REC=$rec HOME=$rec/user XDG_CONFIG_HOME=$rec/user XDG_RUNTIME_DIR=$rec/run PATH="$work/bin:$PATH" timeout 8 bash "$@" > /dev/null 2>&1; }
+	run "$1" start 0 0 &
+	first=$!
+	sleep 0.6
+	pid=$(cat "$rec/run/screen-record/pid")
+	run "$1" "${@:3}"
+	sleep 0.4
+	if kill -0 "$pid" 2> /dev/null; then echo -n alive; else echo -n stopped; fi
+	echo " [$(paste -sd, "$rec/notices")] $(tail -n 1 "$rec/ipc" 2> /dev/null)"
+	kill -INT "$pid" 2> /dev/null
+	wait "$first"
+}
+
+recording() {
+	local got
+	got=$(recorder "$1" picked start 0 0)
+	[[ $got == "alive [] started" ]] || { echo "start while recording: $got"; return; }
+	got=$(recorder "$1" waiting start 0 0)
+	[[ $got == "alive [] " ]] || { echo "start while picking: $got"; return; }
+	got=$(recorder "$1" waiting)
+	[[ $got == "stopped [Recording did not start] stopped" ]] || { echo "stop while picking: $got"; return; }
+	got=$(recorder "$1" picked)
+	[[ $got == "stopped [Recording saved] stopped" ]] || echo "stop while recording: $got"
+}
+rec=script/misc/screen-record.sh
+verify c66324e "a second start never stops a recording, and only a real file is reported saved" recording "$repo/$rec" "$(old c66324e $rec)"
+
 exit $failed
