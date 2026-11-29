@@ -75,7 +75,7 @@ Singleton {
 
     // StyledText fetches remote <img> (even "< img"): only b, i, u, br and whole links showing their own host survive.
     function safeBody(body: string): string {
-        return (body ?? "").slice(0, Theme.notification.bodyChars).replace(/<a href="(https?:\/\/[^"\s<>@\/]*(?:\/[^"\s<>]*)?)">[\s\S]*?<\/a>|<[^>]*>?/gi, (tag, href) => href ? '<a href="' + href + '">' + href + '</a>' : /^(<\/?[biu]>|<br\s*\/?>)$/i.test(tag) ? tag : tag.replace(/</g, "&lt;"));
+        return (body ?? "").slice(0, Theme.notification.bodyChars).replace(/<a href="(https?:\/\/[^"\s<>@\/\\]+(?:\/[^"\s<>]*)?)">[\s\S]*?<\/a>|<[^>]*>?/gi, (tag, href) => href ? '<a href="' + href + '">' + href + '</a>' : /^(<\/?[biu]>|<br\s*\/?>)$/i.test(tag) ? tag : tag.replace(/</g, "&lt;"));
     }
 
     // A theme icon name, or a file under /usr/share: opening a sender's FIFO would hang the shell.
