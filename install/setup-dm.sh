@@ -65,7 +65,7 @@ EOF
     echo "${COLOR_GREEN}:: Login screen installed.${COLOR_RESET}"
 }
 
-# Hand the login over to greetd; GDM stays installed, so going back is one command.
+# Hand the login over to greetd; the old login manager stays installed, so going back is one command.
 enable_greetd() {
     if systemctl is-enabled greetd.service &> /dev/null; then
         echo "${COLOR_GREEN}:: greetd is already the login manager.${COLOR_RESET}"
@@ -75,13 +75,18 @@ enable_greetd() {
         echo "${COLOR_YELLOW}:: You can switch later with 'sudo systemctl enable greetd'.${COLOR_RESET}"
         return 0
     fi
-    if systemctl is-enabled gdm.service &> /dev/null; then
-        sudo systemctl disable gdm.service
+    # Every login manager claims this alias, and enabling greetd fails while another holds it.
+    local old
+    old=$(readlink /etc/systemd/system/display-manager.service)
+    old=${old##*/}
+    if [[ -n "$old" ]]; then
+        sudo systemctl disable "$old" || return 1
     fi
     if sudo systemctl enable greetd.service; then
-        echo "${COLOR_GREEN}:: greetd enabled. To go back: sudo systemctl disable greetd && sudo systemctl enable gdm${COLOR_RESET}"
+        echo "${COLOR_GREEN}:: greetd enabled.${old:+ To go back: sudo systemctl disable greetd && sudo systemctl enable $old}${COLOR_RESET}"
     else
         echo "${COLOR_DARK_RED}:: Could not enable greetd.${COLOR_RESET}"
+        [[ -n "$old" ]] && sudo systemctl enable "$old"
         return 1
     fi
 }
