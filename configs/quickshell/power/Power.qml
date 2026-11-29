@@ -3,7 +3,6 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import QtQuick
-import ".."
 
 // The battery screen: what used the battery and why, read from the logger's SQLite table.
 Singleton {
@@ -61,12 +60,23 @@ SELECT profile, count(*) mins FROM samples WHERE t >= ${from} GROUP BY profile O
 SELECT min(t) t, round(avg(energy_wh), 3) wh FROM samples WHERE t >= ${from}
   GROUP BY t / max(60, (${now} - max(${from}, (SELECT min(t) FROM samples))) / 120) ORDER BY t;`;
         loading = true;
-        query.command = ["sqlite3", "-cmd", ".timeout 5000", "-cmd", ".mode json", root.db, sql];
+        query.sql = sql;
+        query.stdinEnabled = true;
         query.running = true;
     }
 
+    // On stdin, not as an argument: since sqlite 3.54 a dot command (.print) inside an argument is a syntax error, which emptied every part after the first.
     Process {
         id: query
+
+        property string sql
+
+        onStarted: {
+            write(sql + "\n");
+            stdinEnabled = false;
+        }
+
+        command: ["sqlite3", "-cmd", ".timeout 5000", "-cmd", ".mode json", root.db]
 
         stdout: StdioCollector {
             onStreamFinished: {
