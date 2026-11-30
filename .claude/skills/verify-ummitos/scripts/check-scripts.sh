@@ -59,6 +59,34 @@ before_mic=$work/before-mic.sh
 } > "$before_mic"
 verify 5d547ed "a microphone passes only when it was read and is not stuck" mic "$repo/script/misc/mic-check.sh" "$before_mic"
 
+# Runs the lock's own siren command on stubs, stops it as the shell does, and looks for anything left running.
+siren() {
+	local dir=$work/siren cmd pid before after
+	rm -rf "$dir"
+	mkdir -p "$dir"
+	cmd=$(sed -n "/id: siren\$/,/command:/s/.*command: \[\"sh\", \"-c\", '\(.*\)', \"sh\".*/\1/p" "$1")
+	printf '#!/bin/bash\n[[ $1 == get-volume ]] && echo "Volume: 0.90" || { echo x >> "$SIREN/unmutes"; echo $PPID > "$SIREN/loop"; }\n' > "$dir/wpctl"
+	printf '#!/bin/bash\necho $$ > "$SIREN/player"\nexec sleep 8\n' > "$dir/pw-play"
+	chmod +x "$dir/wpctl" "$dir/pw-play"
+	SIREN=$dir PATH="$dir:$PATH" sh -c "$cmd" sh sound 0.6 &
+	pid=$!
+	sleep 1.5
+	[[ -s $dir/unmutes && -s $dir/player ]] || echo "the siren never ran"
+	kill "$pid"
+	wait "$pid" 2> /dev/null
+	sleep 1.5
+	before=$(wc -l < "$dir/unmutes")
+	sleep 2.5
+	after=$(wc -l < "$dir/unmutes")
+	((before == after)) || echo "the unmute loop outlives the siren"
+	kill "$(cat "$dir/player")" 2> /dev/null && echo "the sound outlives the siren"
+	# The stub records its caller, so a loop the old code leaves can be ended by pid.
+	[[ ! -s $dir/loop ]] || kill "$(cat "$dir/loop")" 2> /dev/null
+	return 0
+}
+lock=configs/quickshell/lock/Lock.qml
+verify v1.9.1 "stopping the siren stops its sound and its unmute loop" siren "$repo/$lock" "$(old v1.9.1 $lock)"
+
 convert() { HOME="$work/user" bash "$1" "${@:2}" 2> /dev/null; }
 state() { find "$work/pics" -type f -exec sha256sum {} + | sort; }
 
