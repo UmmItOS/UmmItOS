@@ -133,8 +133,22 @@ def check(name, want, got):
     print(f"{'ok  ' if ok else 'FAIL'} {name}" + ("" if ok else f"\n     expected {want}\n     got      {got}"))
 
 
-check("without p, every package is upgraded and asked about", ["-Sua --batchinstall"], scenario("")[0])
-check("without p, auto-yes works as before", ["-Sua --batchinstall --noconfirm"], scenario("y")[0])
+calls, frame = scenario("")  # also the screen the row text is read from
+check("without p, Enter does not run the AUR step and says why", ([], True), (calls, "press p, choose and review first" in frame))
+check("auto-yes without p does not get round it", [], scenario("y")[0])
+
+
+def only_pacman():
+    t = Tui()
+    try:
+        t.press(" \n")  # untick AUR, run what is left
+        return t.calls()
+    finally:
+        t.close()
+
+
+check("with the AUR row unticked, Enter runs the rest", ["-Syu --repo"], only_pacman())
+check("the AUR row says p comes first", True, all(w in frame for w in ("p first", "supply-chain")))
 check("unticked packages are ignored", ["-Sua --batchinstall --ignore bbb,ddd"], scenario("pj jj \n")[0])
 check("all ticked needs no ignore list", ["-Sua --batchinstall"], scenario("p\n")[0])
 check("y in the list is for that package, after the ones that ask",
@@ -142,7 +156,7 @@ check("y in the list is for that package, after the ones that ask",
 check("auto-yes on the row fills the list, and y there makes one ask",
       ["-Sua --batchinstall --ignore bbb,ccc-git,ddd", "-Sua --batchinstall --noconfirm --ignore aaa"], scenario("ypy\n")[0])
 check("y on the row after p sets only the picked ones", ["-Sua --batchinstall --noconfirm --ignore aaa"], scenario("p \ny")[0])
-check("q in the list changes nothing", ["-Sua --batchinstall"], scenario("p q")[0])
+check("q in the list is not a review, so Enter is still refused", [], scenario("p q")[0])
 check("n in the list does not leave the updater", ["-Sua --batchinstall --ignore aaa"], scenario("pn \n")[0])
 check("a second p keeps the choices", ["-Sua --batchinstall --ignore aaa"], scenario("p \np\n")[0])
 check("p ticks the AUR row again", ["-Sua --batchinstall --ignore aaa"], scenario(" p \n")[0])
@@ -150,6 +164,9 @@ check("an update that appears after p is ignored", ["-Sua --batchinstall --ignor
       scenario("p \n", lambda t: t.put("pending", FOUR + "new 1-1 -> 2-1\n"))[0])
 check("going offline after p upgrades nothing", [], scenario("p\n", lambda t: t.put("mode", "offline"))[0])
 check("nothing left to upgrade after p runs nothing", [], scenario("p\n", lambda t: t.put("mode", "none"))[0])
+check("nothing waiting at p lets Enter through to the step", True, "None of the AUR packages you picked" in scenario("p", mode="none")[1])
+check("an update that appears after nothing was waiting is not upgraded", [],
+      scenario("p", lambda t: t.put("mode", "ok"), mode="none")[0])
 check("refusing the ones that ask stops the auto-yes ones", ["-Sua --batchinstall --ignore aaa"],
       scenario("py\n", lambda t: t.put("mode", "refuse"))[0])
 
@@ -215,6 +232,7 @@ text, _, frame, *_ = review(None, mode="nodownload")
 check("a failed download says so and opens nothing", ("", True), (text, "Could not download bbb" in frame))
 check("r on the main screen says what to do", True, "Press p on the AUR row first" in note("r"))
 frame = note("p")
+check("the list warns about the AUR", True, "malware has been found there" in note("p"))
 check("the list explains its keys", True, all(w in frame for w in ("How to use", "review what changed", "skips its own review", "enter again starts")))
 check("every line of the list fits", True, max(len(l.rstrip()) for l in frame.split("\n")) <= 78)
 

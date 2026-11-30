@@ -18,7 +18,7 @@ banner=(
 )
 sel_title='What should be updated?'
 sel_box=Updates
-sel_hint='↑/↓ move · space tick · y auto-yes · p pick AUR · a all · enter run'
+sel_hint='↑/↓ move · space tick · y auto-yes · p AUR first · a all · enter run'
 results_ok='✔ Update complete: every step finished successfully'
 choices=('Reboot now' 'Run again' 'Change the selection' 'Open a shell' 'Exit')
 choice=4
@@ -43,6 +43,9 @@ aur_upgrade=(paru -Sua --batchinstall)
 # What p chose for each AUR package: ask, yes (auto-yes) or skip. Empty until p is used, and then
 # a package that is not in it is skipped.
 declare -A aur_want=()
+# Whether p has been used, which Enter requires while the AUR row is ticked.
+aur_checked=0
+aur_idx=-1
 aur_names=()
 aur_texts=()
 aur_held=0
@@ -103,15 +106,12 @@ update_repos() {
 }
 
 update_aur() {
-	local opts=() ran=0
-	if ((${#aur_want[@]})); then
-		# A package you refuse must not be followed by unattended ones, which could pull it in.
-		aur_pass ask && aur_pass yes || return 1
-		((ran)) || printf '%sNone of the AUR packages you picked has an update.%s\n' "$fg_mute" "$reset"
-		return 0
-	fi
-	((assume)) && opts+=(--noconfirm)
-	"${aur_upgrade[@]}" "${opts[@]}"
+	local ran=0
+	# Only what p chose, and nothing when p found nothing: an update that appears later is not upgraded unseen.
+	# A package you refuse must not be followed by unattended ones, which could pull it in.
+	aur_pass ask && aur_pass yes || return 1
+	((ran)) || printf '%sNone of the AUR packages you picked has an update.%s\n' "$fg_mute" "$reset"
+	return 0
 }
 
 update_omz() { "$HOME/.oh-my-zsh/tools/upgrade.sh"; }
@@ -127,7 +127,7 @@ if command -v paru &> /dev/null; then
 	descs+=('Official repos only')
 	steps+=(update_repos)
 	labels+=('AUR')
-	descs+=('AUR packages only; p to choose')
+	descs+=('AUR; p first, supply-chain risk')
 	steps+=(update_aur)
 fi
 if [[ -f $HOME/.oh-my-zsh/tools/upgrade.sh ]]; then
@@ -144,6 +144,10 @@ for i in "${!steps[@]}"; do
 	picked[i]=1
 	yes[i]=0
 	tags[i]=
+	if [[ ${steps[i]} == update_aur ]]; then
+		aur_idx=$i
+		tags[i]='p first'
+	fi
 done
 
 # Sets the AUR row (index $1) to match aur_want.
@@ -155,7 +159,7 @@ aur_show() {
 	done
 	descs[$1]="$n of ${#aur_want[@]} picked"
 	((auto && auto < n)) && descs[$1]+=", $auto auto-yes"
-	yes[$1]=$((auto == n))
+	yes[$1]=$((n > 0 && auto == n))
 	tags[$1]=
 	((yes[$1])) && tags[$1]='auto-yes'
 	return 0
@@ -264,10 +268,11 @@ aur_key() {
 aur_pick() {
 	local start=$1 i want
 	local labels=("${aur_names[@]}") descs=("${aur_texts[@]}") picked=() yes=() tags=()
-	local cursor=0 sel_info_title='How to use' tui_idle_hook='' tui_poll='' tui_key_hook=aur_key
+	local cursor=0 sel_info_title='How to use' tui_idle_hook='' tui_enter_hook='' tui_poll='' tui_key_hook=aur_key
 	local sel_title='Which AUR packages should be upgraded?' sel_box='AUR packages'
 	local sel_hint='↑/↓ move · space tick · r review · y auto-yes · enter keep · q back'
 	local sel_info=(
+		'warn|Anyone can publish to the AUR, and malware has been found there'
 		'mute|space  upgrade this package, or leave it; a for all of them'
 		'mute|r      review what changed since your version'
 		'warn|y      auto-yes: paru asks nothing and skips its own review'
@@ -304,14 +309,27 @@ aur_review() {
 		note='Could not read the AUR list. Are you online?'
 	elif ((${#aur_names[@]} == 0)); then
 		note='No AUR updates are waiting.'
+		aur_checked=1
+		descs[row]='nothing waiting'
+		tags[row]=
 	elif aur_pick "$start"; then
 		note=
+		aur_checked=1
 		picked[row]=1
 		aur_show "$row"
 	else
 		note='Nothing changed.'
 	fi
 }
+
+# Enter does not run the AUR step before p: its packages are written by anyone, and malware has been found among them.
+update_enter() {
+	((aur_idx >= 0 && picked[aur_idx] && !aur_checked)) || return 0
+	cursor=$aur_idx
+	note='AUR can hold malware: press p, choose and review first.'
+	return 1
+}
+tui_enter_hook=update_enter
 
 # y toggles auto-yes on the row, p picks AUR packages; n leaves, like q.
 update_key() {

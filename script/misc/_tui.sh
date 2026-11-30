@@ -26,6 +26,9 @@
 #   tui_idle_hook           called every tui_poll seconds while the checklist
 #                           waits for a key; returns 0 when something changed
 #                           and the screen should be drawn again
+#   tui_enter_hook         called when Enter would run the ticked steps; a
+#                           non-zero return keeps the checklist open (the hook
+#                           sets note to say why)
 # UMMITOS_DRY_RUN=1 makes tui_run pretend: nothing is executed.
 
 reset=$'\e[0m'
@@ -60,6 +63,7 @@ stop_on_fail=0
 tui_key_hook=
 tui_step_hook=
 tui_idle_hook=
+tui_enter_hook=
 tui_results_hook=
 results_hint='↑/↓ move · enter choose · q exit'
 choice_tags=()
@@ -343,10 +347,15 @@ tui_select() {
 				done
 				;;
 			enter)
+				any=0
 				for i in "${!labels[@]}"; do
-					((picked[i])) && return 0
+					((picked[i])) && any=1
 				done
-				note='Tick at least one first.'
+				if ((!any)); then
+					note='Tick at least one first.'
+				elif [[ -z $tui_enter_hook ]] || "$tui_enter_hook"; then
+					return 0
+				fi
 				;;
 			quit) return 1 ;;
 			*)
