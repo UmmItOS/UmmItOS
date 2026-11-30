@@ -66,6 +66,7 @@ tui_poll=
 
 tui_on=0
 cols=80
+lines=999
 width=60
 out=
 lead=
@@ -117,6 +118,9 @@ tui_measure() {
 	size=$(stty size 2> /dev/null)
 	cols=${size#* }
 	[[ $cols =~ ^[0-9]+$ ]] || cols=80
+	lines=${size%% *}
+	# No size known: draw everything.
+	[[ $lines =~ ^[1-9][0-9]*$ ]] || lines=999
 	width=$((cols - 4))
 	((width > 72)) && width=72
 	((width < 44)) && width=44
@@ -148,6 +152,18 @@ tui_blank() {
 	local pad
 	printf -v pad '%*s' "$((width - 2))" ''
 	tui_row "$pad"
+}
+
+# tui_more ARROW COUNT: the blank row of a list, or how many rows are out of sight.
+tui_more() {
+	local text
+	if (($2 <= 0)); then
+		tui_blank
+		return
+	fi
+	# The arrow stays out of printf, which pads by bytes.
+	printf -v text '%-*s' "$((width - 6))" " $2 more"
+	tui_row "$fg_mute   $1$text"
 }
 
 tui_banner() {
@@ -247,22 +263,33 @@ tui_info_box() {
 }
 
 tui_draw_select() {
-	local i inner labw=0 descw box name desc tag
+	local i inner labw=0 descw box name desc tag room first=0 count=${#labels[@]}
 	local sel=$bg_sel$bold$fg_accent
 	tui_measure
 	inner=$((width - 2))
 	for i in "${!labels[@]}"; do
 		((${#labels[i]} > labw)) && labw=${#labels[i]}
 	done
-	descw=$((inner - 19 - labw))
+	# A long name leaves at least 8 columns for the text beside it.
+	((labw > inner - 26)) && labw=$((inner - 26))
+	descw=$((inner - 18 - labw))
+	# A list taller than the terminal scrolls with the cursor; 12 is every other line drawn below.
+	room=$((lines - ${#banner[@]} - 12))
+	((${#sel_info[@]})) && ((room -= ${#sel_info[@]} + 3))
+	((room < 3)) && room=3
+	if ((count > room)); then
+		first=$((cursor - room / 2))
+		((first > count - room)) && first=$((count - room))
+		((first < 0)) && first=0
+	fi
 	tui_banner
 	((${#sel_info[@]})) && tui_info_box 'Arch news' "${sel_info[@]}"
 	tui_emit "${fg_text}${bold}$sel_title"
 	tui_emit ''
 	tui_top "$sel_box"
-	tui_blank
-	for i in "${!labels[@]}"; do
-		printf -v name '%-*s' "$labw" "${labels[i]}"
+	tui_more ↑ "$first"
+	for ((i = first; i < count && i < first + room; i++)); do
+		printf -v name '%-*.*s' "$labw" "$labw" "${labels[i]}"
 		printf -v desc '%-*.*s' "$descw" "$descw" "${descs[i]}"
 		if ((picked[i])); then
 			box="${fg_ok}[✔]"
@@ -277,7 +304,7 @@ tui_draw_select() {
 			tui_row "   $box$reset $fg_text$name  $fg_mute$desc$tag"
 		fi
 	done
-	tui_blank
+	tui_more ↓ "$((count - first - room))"
 	tui_bottom
 	tui_emit ''
 	tui_emit "${fg_warn}$note"
