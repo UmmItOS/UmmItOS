@@ -1,6 +1,8 @@
 # script
 
-Helper scripts copied to `~/script`. The desktop shell itself lives in
+Helper scripts, copied to `~/script` by the installer. On a machine whose shell is
+linked to the repo, the health check (Super+H) turns them into links, so a pull
+updates them too. The desktop shell itself lives in
 `configs/quickshell`; what remains here is what the shell, Hyprland keybinds and
 hypridle call out to.
 
@@ -15,7 +17,7 @@ hypridle call out to.
 | `misc/install-packages.sh` | the Settings → Packages page, with the packages it found missing |
 | `misc/ocr-index.sh` | the screenshot gallery on open, and each new screenshot: reads the text inside pictures into a SQLite table the gallery searches |
 | `misc/wipe-traces.sh` | Settings > Anti-forensics: `--list` shows every file it would remove, then it overwrites each with `shred` (several passes, then zeros) and deletes it |
-| `misc/doctor.sh` | the health check (Super+H, `doctor` IPC): one line per check of whether this machine runs what the repo holds; `--fix scripts` copies the repo's scripts to `~/script` |
+| `misc/doctor.sh` | the health check (Super+H, `doctor` IPC): one line per check of whether this machine runs what the repo holds; `--fix scripts` puts the repo's scripts in `~/script`, as links when the shell is linked to the repo |
 | `misc/launch.sh` | every `run()` in `shortcuts.lua`: names the missing program in a notice |
 | `misc/screen-record.sh` | Super+Shift+R, through the shell's recording dialog |
 | `misc/mic-check.sh` | `screen-record.sh` and the shell after each wake; fails when the mic is stuck |

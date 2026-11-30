@@ -34,7 +34,7 @@ $V/ipc.sh <target> <fn>           # Drive it; $V/shot.sh <name> for a screenshot
 node $V/check-scan.mjs            # The QR panel's host against WHATWG URL parsing
 node $V/check-notice-links.mjs    # Notification bodies: generated links and tags, none unsafe; takes a revision to test old code
 node $V/check-fixes.mjs           # Properties past fixes restored; each must hold now and fail on the code before its fix
-$V/check-scripts.sh               # The same for scripts: microphone check, picture converter, recorder, clipboard and config copy
+$V/check-scripts.sh               # The same for scripts: microphone check, picture converter, recorder, siren, clipboard, config copy and ~/script links
 $V/check-installer.sh             # Installer prompts, the Oh My Zsh download and the greetd switch, on stubs and a scratch root
 python3 .claude/hooks/lint.py     # The repeated mistakes below, as checks; runs before every agent `git commit`
 ```
@@ -69,6 +69,7 @@ Each rule here was broken at least twice. `.claude/hooks/lint.py` runs as a PreT
 | Sizes, spacing, radii and durations are `Theme` tokens, not numbers | `lint.py` check `tokens` |
 | Stop a process in the verify stack by name, never by matching a command line (it matched the agent's own shell three times) | `scripts/stop.sh` is the one way; `lint.py` check `kill` rejects `pkill` or `pgrep` with `-f` in recipes and rules |
 | Never commit to or push `master`: work on a branch and open a pull request | `lint.py` hook blocks `git commit` on `master` and any `git push` to it |
+| A linked machine runs the repo's scripts, never an old copy in `~/script` | `doctor.sh --fix scripts` links them; the start-up health check fails on a script that differs; `check-scripts.sh` tests both |
 | Never start a second `qs -c ummitos` | the verify stack runs `qs -c ummitos-test`; otherwise this rule |
 | Hyprland's look (animations, borders, the cursor trail) is the owner's choice | judgment; five reverts so far |
 | A new feature starts with `/poteto-mode`; every change is checked on screen | judgment; `verify-ummitos` |

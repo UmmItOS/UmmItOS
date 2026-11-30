@@ -3,8 +3,9 @@
 # without errors, the live copies of the scripts and keybinds are current, the
 # packages and submodules are there. Prints one line per check:
 #   ok|warn|fail<TAB>group<TAB>title<TAB>detail
-# and "done<TAB>ok<TAB>warn<TAB>fail" at the end. With --fix scripts it copies
-# the repo's scripts over ~/script (the repo is their source).
+# and "done<TAB>ok<TAB>warn<TAB>fail" at the end. With --fix scripts it puts
+# the repo's scripts in ~/script (the repo is their source): as links when the
+# shell is linked to the repo too, so a pull updates both, else as copies.
 # Style: https://style.ysap.sh/
 
 home_cfg=${XDG_CONFIG_HOME:-$HOME/.config}
@@ -31,6 +32,11 @@ find_repo() {
 		[[ -d $dir/.git ]] && repo=$dir && return 0
 	done
 	return 1
+}
+
+# The shell runs straight from the repo, so a pull updates it at once.
+linked() {
+	[[ $(readlink -f "$home_cfg/quickshell/ummitos" 2> /dev/null) == "$repo/configs/quickshell" ]]
 }
 
 # say STATUS GROUP TITLE DETAIL
@@ -102,7 +108,7 @@ check_shell() {
 }
 
 check_scripts() {
-	local src rel live stale=0 missing=0
+	local src rel live stale=0 missing=0 copies=0
 	while IFS= read -r -d '' src; do
 		rel=${src#"$repo/script/"}
 		live=$HOME/script/$rel
@@ -111,13 +117,22 @@ check_scripts() {
 			say fail Scripts "$rel" 'Missing from ~/script'
 		elif ! cmp -s "$src" "$live"; then
 			((stale++))
-			say warn Scripts "$rel" 'Differs from the repo'
+			if linked; then
+				say fail Scripts "$rel" 'Not the version in the repo, so this machine runs another one'
+			else
+				say warn Scripts "$rel" 'Differs from the repo'
+			fi
+		elif linked && ! [[ $live -ef $src ]]; then
+			((copies++))
 		fi
 	done < <(find "$repo/script" -type f ! -name '*.log' ! -name .gitignore -print0 | sort -z)
-	if ((stale + missing == 0)); then
+	if ((copies)); then
+		say warn Scripts 'Copies' "$copies script(s) match the repo but are copies, so a pull will not update them"
+	fi
+	if ((stale + missing + copies == 0)); then
 		say ok Scripts 'Live scripts' 'Every script in ~/script matches the repo'
 	else
-		say warn Scripts 'Fixable' 'doctor.sh --fix scripts copies the repo'"'"'s scripts to ~/script'
+		say warn Scripts 'Fixable' 'doctor.sh --fix scripts updates ~/script from the repo'
 	fi
 }
 
@@ -254,7 +269,11 @@ if [[ $1 == --fix ]]; then
 		while IFS= read -r -d '' src; do
 			rel=${src#"$repo/script/"}
 			[[ $rel == */* ]] && mkdir -p "$HOME/script/${rel%/*}"
-			install -m "$(stat -c %a "$src")" "$src" "$HOME/script/$rel"
+			if linked; then
+				ln -sfn "$src" "$HOME/script/$rel"
+			else
+				install -m "$(stat -c %a "$src")" "$src" "$HOME/script/$rel"
+			fi
 		done < <(find "$repo/script" -type f ! -name '*.log' ! -name .gitignore -print0)
 		echo 'fixed	scripts'
 	fi
