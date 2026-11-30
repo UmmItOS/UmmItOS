@@ -37,6 +37,9 @@ yes=()
 assume=0
 snapshot=
 
+# Built first and installed together, so sudo asks about once instead of after every package.
+aur_upgrade=(paru -Sua --batchinstall)
+
 # What p chose for each AUR package: ask, yes (auto-yes) or skip. Empty until p is used, and then
 # a package that is not in it is skipped.
 declare -A aur_want=()
@@ -90,7 +93,7 @@ aur_pass() {
 		printf -v name '%s,' "${skip[@]}"
 		opts+=(--ignore "${name%,}")
 	fi
-	paru -Sua "${opts[@]}"
+	"${aur_upgrade[@]}" "${opts[@]}"
 }
 
 update_repos() {
@@ -108,7 +111,7 @@ update_aur() {
 		return 0
 	fi
 	((assume)) && opts+=(--noconfirm)
-	paru -Sua "${opts[@]}"
+	"${aur_upgrade[@]}" "${opts[@]}"
 }
 
 update_omz() { "$HOME/.oh-my-zsh/tools/upgrade.sh"; }

@@ -109,24 +109,24 @@ def check(name, want, got):
     print(f"{'ok  ' if ok else 'FAIL'} {name}" + ("" if ok else f"\n     expected {want}\n     got      {got}"))
 
 
-check("without p, every package is upgraded and asked about", ["-Sua"], scenario("")[0])
-check("without p, auto-yes works as before", ["-Sua --noconfirm"], scenario("y")[0])
-check("unticked packages are ignored", ["-Sua --ignore bbb,ddd"], scenario("pj jj \n")[0])
-check("all ticked needs no ignore list", ["-Sua"], scenario("p\n")[0])
+check("without p, every package is upgraded and asked about", ["-Sua --batchinstall"], scenario("")[0])
+check("without p, auto-yes works as before", ["-Sua --batchinstall --noconfirm"], scenario("y")[0])
+check("unticked packages are ignored", ["-Sua --batchinstall --ignore bbb,ddd"], scenario("pj jj \n")[0])
+check("all ticked needs no ignore list", ["-Sua --batchinstall"], scenario("p\n")[0])
 check("y in the list is for that package, after the ones that ask",
-      ["-Sua --ignore aaa,ddd", "-Sua --noconfirm --ignore bbb,ccc-git,ddd"], scenario("pyjjj \n")[0])
+      ["-Sua --batchinstall --ignore aaa,ddd", "-Sua --batchinstall --noconfirm --ignore bbb,ccc-git,ddd"], scenario("pyjjj \n")[0])
 check("auto-yes on the row fills the list, and y there makes one ask",
-      ["-Sua --ignore bbb,ccc-git,ddd", "-Sua --noconfirm --ignore aaa"], scenario("ypy\n")[0])
-check("y on the row after p sets only the picked ones", ["-Sua --noconfirm --ignore aaa"], scenario("p \ny")[0])
-check("q in the list changes nothing", ["-Sua"], scenario("p q")[0])
-check("n in the list does not leave the updater", ["-Sua --ignore aaa"], scenario("pn \n")[0])
-check("a second p keeps the choices", ["-Sua --ignore aaa"], scenario("p \np\n")[0])
-check("p ticks the AUR row again", ["-Sua --ignore aaa"], scenario(" p \n")[0])
-check("an update that appears after p is ignored", ["-Sua --ignore aaa,new"],
+      ["-Sua --batchinstall --ignore bbb,ccc-git,ddd", "-Sua --batchinstall --noconfirm --ignore aaa"], scenario("ypy\n")[0])
+check("y on the row after p sets only the picked ones", ["-Sua --batchinstall --noconfirm --ignore aaa"], scenario("p \ny")[0])
+check("q in the list changes nothing", ["-Sua --batchinstall"], scenario("p q")[0])
+check("n in the list does not leave the updater", ["-Sua --batchinstall --ignore aaa"], scenario("pn \n")[0])
+check("a second p keeps the choices", ["-Sua --batchinstall --ignore aaa"], scenario("p \np\n")[0])
+check("p ticks the AUR row again", ["-Sua --batchinstall --ignore aaa"], scenario(" p \n")[0])
+check("an update that appears after p is ignored", ["-Sua --batchinstall --ignore aaa,new"],
       scenario("p \n", lambda t: t.put("pending", FOUR + "new 1-1 -> 2-1\n"))[0])
 check("going offline after p upgrades nothing", [], scenario("p\n", lambda t: t.put("mode", "offline"))[0])
 check("nothing left to upgrade after p runs nothing", [], scenario("p\n", lambda t: t.put("mode", "none"))[0])
-check("refusing the ones that ask stops the auto-yes ones", ["-Sua --ignore aaa"],
+check("refusing the ones that ask stops the auto-yes ones", ["-Sua --batchinstall --ignore aaa"],
       scenario("py\n", lambda t: t.put("mode", "refuse"))[0])
 
 
