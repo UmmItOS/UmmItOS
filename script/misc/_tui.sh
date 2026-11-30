@@ -14,8 +14,9 @@
 #   results_notes           optional lines under the results
 #   results_info            optional "Status" box under the results, one
 #                           "tone|text" entry per row: ok, warn, bad or mute
-#   sel_info                the same kind of rows, in an "Arch news" box
-#                           above the checklist
+#   sel_info                the same kind of rows, in a box titled
+#                           sel_info_title above the checklist; left out when
+#                           the terminal is too short for both
 # A row may end in a tab and an https link: the row then is a link the terminal
 # can open (OSC 8; in kitty, ctrl+shift+click).
 # Hooks, all optional, named in:
@@ -51,6 +52,7 @@ sel_info=()
 
 sel_title='Pick what to do'
 sel_box='Steps'
+sel_info_title='Arch news'
 sel_hint='↑/↓ move · space tick · a all/none · enter run · q quit'
 results_ok='All done'
 results_bad='Finished with %d failed step(s)'
@@ -263,7 +265,7 @@ tui_info_box() {
 }
 
 tui_draw_select() {
-	local i inner labw=0 descw box name desc tag room first=0 count=${#labels[@]}
+	local i inner labw=0 descw box name desc tag room first=0 count=${#labels[@]} info=0
 	local sel=$bg_sel$bold$fg_accent
 	tui_measure
 	inner=$((width - 2))
@@ -275,7 +277,10 @@ tui_draw_select() {
 	descw=$((inner - 18 - labw))
 	# A list taller than the terminal scrolls with the cursor; 12 is every other line drawn below.
 	room=$((lines - ${#banner[@]} - 12))
-	((${#sel_info[@]})) && ((room -= ${#sel_info[@]} + 3))
+	if ((${#sel_info[@]} && room - ${#sel_info[@]} - 3 >= (count < 5 ? count : 5))); then
+		info=1
+		((room -= ${#sel_info[@]} + 3))
+	fi
 	((room < 3)) && room=3
 	if ((count > room)); then
 		first=$((cursor - room / 2))
@@ -283,7 +288,7 @@ tui_draw_select() {
 		((first < 0)) && first=0
 	fi
 	tui_banner
-	((${#sel_info[@]})) && tui_info_box 'Arch news' "${sel_info[@]}"
+	((info)) && tui_info_box "$sel_info_title" "${sel_info[@]}"
 	tui_emit "${fg_text}${bold}$sel_title"
 	tui_emit ''
 	tui_top "$sel_box"

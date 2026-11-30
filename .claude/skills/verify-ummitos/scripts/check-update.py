@@ -17,8 +17,18 @@ if [[ $1 == -Qua ]]; then
     cat "$T/pending"
     exit 0
 fi
+if [[ $1 == -G ]]; then
+    [[ $(cat "$T/mode") == nodownload ]] && exit 1
+    pwd > "$T/review-dir"
+    cp -r "$T/aur/${!#}"/* .
+    exit 0
+fi
 echo "$*" >> "$T/calls"
 [[ $(cat "$T/mode") != refuse || $* == *--noconfirm* ]]
+"""
+LESS = """#!/bin/bash
+cat > "$T/pager"
+echo "secure=$LESSSECURE LESS=[$LESS] $*" > "$T/pager-args"
 """
 FOUR = "aaa 1-1 -> 2-1\nbbb 1-1 -> 2-1\nccc-git r1-1 -> latest-commit\nddd 1-1 -> 2-1\nheld 1-1 -> 2-1 [ignored]\n"
 
@@ -32,6 +42,8 @@ class Tui:
         self.put("mode", mode)
         self.put("calls", "")
         self.stub("paru", PARU)
+        self.stub("less", LESS)
+        self.stub("pacman", '#!/bin/bash\n[[ $2 == -- ]] && echo "$3 1-1"\nexit 0\n')
         for name in ("checkupdates", "flatpak", "notify-send", "qs", "curl", "sudo", "systemctl", "pw-play"):
             self.stub(name, "#!/bin/bash\nexit 0\n")
         env = dict(os.environ, T=str(self.dir), HOME=str(self.dir / "user"), PATH=f"{self.dir}/bin:{os.environ['PATH']}",
@@ -52,6 +64,18 @@ class Tui:
     def stub(self, name, text):
         self.put(f"bin/{name}", text)
         (self.dir / "bin" / name).chmod(0o755)
+
+    def repo(self, name, base, commits):
+        """What `paru -G name` downloads: a folder called base, with one commit for each {file: text}."""
+        path = self.dir / "aur" / name / base
+        path.mkdir(parents=True)
+        git = ["git", "-C", str(path), "-c", "user.name=t", "-c", "user.email=t", "-c", "commit.gpgsign=false"]
+        subprocess.run(git + ["init", "-q"], check=True)
+        for files in commits:
+            for file, text in files.items():
+                (path / file).write_text(text)
+            subprocess.run(git + ["add", "-A", "-f"], check=True)
+            subprocess.run(git + ["commit", "-q", "-m", "x"], check=True)
 
     def settle(self, quiet=0.5):
         """Reads until the screen is still, and keeps the last whole frame."""
@@ -147,6 +171,52 @@ frame = note("p")
 check("the list shows versions and what is held back", (True, True, False),
       ("2-1, now 1-1" in frame, "1 held back" in frame, "│ held" in frame))
 check("the row says what was picked", True, "3 of 4 picked, 1 auto-yes" in note("p jy\n"))
+
+
+def release(version, pkgbuild, **more):
+    return {".SRCINFO": f"pkgbase = x\n\tpkgver = {version}\n\tpkgrel = 1\n", "PKGBUILD": pkgbuild, **more}
+
+
+def review(commits, mode="ok", keys="pjr"):
+    t = Tui(mode=mode)
+    try:
+        if commits:
+            t.repo("bbb", "bbb-base", commits)
+        t.press("p")
+        t.put("mode", mode)
+        t.press(keys[1:])
+        read = lambda name: (t.dir / name).read_text() if (t.dir / name).exists() else ""
+        place = read("review-dir").strip()
+        text = re.sub(r"\x1b\[[0-9;]*m", "", read("pager"))
+        frame = t.frame
+        t.press("\n")  # keep the choices, back to the main screen
+        return text, read("pager-args"), frame, bool(place) and not Path(place).exists(), read("pager"), t.run()
+    finally:
+        t.close()
+
+
+text, args, frame, gone, raw, calls = review([
+    release("0", "first\n"), release("1", "installed\n"), release("1", "quiet edit\n"),
+    release("2", "evil\x1b[8mhidden\rline\n" + "x" * 300 + "END\n", **{".gitattributes": "* binary -diff\n"}),
+    release("3", "evil\x1b[8mhidden\rline\n" + "x" * 300 + "END\n")])
+check("r compares the installed version with the newest", (True, True, False, False),
+      ("1-1 installed, 3-1 is the newest" in text, "-installed" in text, "-first" in text, "pkgver" in text))
+check("attributes cannot hide a file, nor control characters its text", (True, True, False, False),
+      ("+evil?[8mhidden?line" in text, "xEND" in text, "Binary files" in text, "\x1b[8m" in raw or "\r" in raw))
+check("less cannot run commands, cut lines or close by itself", ("secure=1 LESS=[] -R", False),
+      (args[:19], any(flag in args.split() for flag in ("-S", "-F"))))
+check("after r the list is back, the download is gone and nothing else changed", (True, True, ["-Sua --batchinstall"]),
+      ("AUR packages" in frame and "❯ [✔] bbb" in frame, gone, calls))
+text = review([release("7", "whole file\n"), release("8", "whole new file\n")])[0]
+check("a version that is not in the history shows every file", (True, True), ("not in its history" in text, "+whole new file" in text))
+text = review([release("1", "same\n"), release("2", "same\n")])[0]
+check("no change in the build files says so", True, "No build file has changed" in text)
+text, _, frame, *_ = review(None, mode="nodownload")
+check("a failed download says so and opens nothing", ("", True), (text, "Could not download bbb" in frame))
+check("r on the main screen says what to do", True, "Press p on the AUR row first" in note("r"))
+frame = note("p")
+check("the list explains its keys", True, all(w in frame for w in ("How to use", "review what changed", "skips its own review", "enter again starts")))
+check("every line of the list fits", True, max(len(l.rstrip()) for l in frame.split("\n")) <= 78)
 
 many = "".join(f"package-with-quite-a-long-name-number-{i:02} 1-1 -> 2-1\n" for i in range(30))
 for keys in ("p", "p" + "j" * 15, "pk"):

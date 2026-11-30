@@ -127,7 +127,7 @@ if command -v paru &> /dev/null; then
 	descs+=('Official repos only')
 	steps+=(update_repos)
 	labels+=('AUR')
-	descs+=('AUR packages only')
+	descs+=('AUR packages only; p to choose')
 	steps+=(update_aur)
 fi
 if [[ -f $HOME/.oh-my-zsh/tools/upgrade.sh ]]; then
@@ -172,8 +172,86 @@ aur_all() {
 	aur_show "$1"
 }
 
-# y in the AUR list: auto-yes for that package only.
+# aur_version DIR COMMIT: the package version that commit builds.
+aur_version() {
+	git -C "$1" show "$2:.SRCINFO" 2> /dev/null | awk -F ' = ' '
+		{ gsub(/^[ \t]+/, "", $1) }
+		$1 == "epoch" { e = $2 ":" }
+		$1 == "pkgver" { v = $2 }
+		$1 == "pkgrel" { r = $2 }
+		END { print e v "-" r }'
+}
+
+# aur_base DIR VERSION: the commit to compare with, or nothing when the history does not have VERSION.
+aur_base() {
+	local commit base=
+	while IFS= read -r commit; do
+		if [[ $(aur_version "$1" "$commit") == "$2" ]]; then
+			# On to the oldest one, so an edit that kept the version is shown too.
+			base=$commit
+		elif [[ -n $base ]]; then
+			break
+		fi
+	done < <(git -C "$1" rev-list --max-count=300 HEAD)
+	printf '%s' "$base"
+}
+
+# aur_show_diff DIR NAME VERSION: what changed in the build files since VERSION, in colour. They are a stranger's, so:
+# --text, or .gitattributes could hide a file; control characters become ?, or they could hide text on screen.
+aur_show_diff() {
+	local base
+	base=$(aur_base "$1" "$3")
+	{
+		printf '%s: %s installed, %s is the newest\n' "$2" "$3" "$(aur_version "$1" HEAD)"
+		if [[ -n $base ]]; then
+			printf 'What changed in its build files since your version. Green was added, red was removed.\n\n'
+		else
+			printf 'Your version is not in its history, so this is every build file in full.\n\n'
+			base=$(git -C "$1" hash-object -t tree /dev/null)
+		fi
+		git -C "$1" --no-pager diff --text --no-ext-diff --no-textconv --no-color "$base" HEAD -- . ':(exclude).SRCINFO' |
+			grep . || printf 'No build file has changed.\n'
+	} | LC_ALL=C tr '\000-\010\013-\037\177' '?' |
+		sed -e "s/^+.*/$fg_ok&$reset/" -e "s/^-.*/$fg_bad&$reset/" -e "s/^@@.*/$fg_accent&$reset/" -e "s/^diff .*/$bold&$reset/"
+}
+
+# r in the AUR list: read what changed in a package before upgrading it. It is downloaded apart from paru's own
+# copy, so paru still shows its review.
+aur_diff() {
+	local name=$1 work dirs
+	if ! command -v less > /dev/null; then
+		note='Install less to read the changes.'
+		return
+	fi
+	note="Downloading $name..."
+	tui_draw_select
+	note=
+	# Inside notices_dir, which goes when the updater ends.
+	work=$(mktemp -d "$notices_dir/review.XXXXXX")
+	(cd "$work" && GIT_TERMINAL_PROMPT=0 timeout 60 paru -G --color never -- "$name") &> /dev/null < /dev/null
+	# The folder has the name of the base package, which can differ.
+	dirs=("$work"/*/.git)
+	if [[ -d ${dirs[0]} ]]; then
+		# Ctrl+C in less must not end the updater.
+		trap : INT
+		tui_leave
+		# No -S or -F: they would cut off long lines, and close a short text at once.
+		aur_show_diff "${dirs[0]%/.git}" "$name" "$(pacman -Q -- "$name" | cut -d ' ' -f 2)" |
+			LESS='' LESSOPEN='' LESSSECURE=1 less -R '-P?e(end) .space or arrows to scroll, / to search, q to go back to the list'
+		tui_enter
+		trap 'exit 130' INT
+	else
+		note="Could not download $name. Are you online?"
+	fi
+	rm -rf -- "$work"
+}
+
+# In the AUR list: r reviews a package, and y sets auto-yes for that package only.
 aur_key() {
+	if [[ $1 == [rR] ]]; then
+		aur_diff "${labels[cursor]}"
+		return 0
+	fi
 	[[ $1 == [yY] ]] || return 0
 	((yes[cursor] = !yes[cursor]))
 	tags[cursor]=
@@ -186,9 +264,16 @@ aur_key() {
 aur_pick() {
 	local start=$1 i want
 	local labels=("${aur_names[@]}") descs=("${aur_texts[@]}") picked=() yes=() tags=()
-	local cursor=0 sel_info=() tui_idle_hook='' tui_poll='' tui_key_hook=aur_key
+	local cursor=0 sel_info_title='How to use' tui_idle_hook='' tui_poll='' tui_key_hook=aur_key
 	local sel_title='Which AUR packages should be upgraded?' sel_box='AUR packages'
-	local sel_hint='↑/↓ move · space tick · y auto-yes · a all · enter keep · q back'
+	local sel_hint='↑/↓ move · space tick · r review · y auto-yes · enter keep · q back'
+	local sel_info=(
+		'mute|space  upgrade this package, or leave it; a for all of them'
+		'mute|r      review what changed since your version'
+		'warn|y      auto-yes: paru asks nothing and skips its own review'
+		'mute|enter  keep these choices; enter again starts the upgrade'
+		'mute|q      go back and change nothing'
+	)
 	((aur_held)) && sel_title+=" ($aur_held held back by IgnorePkg)"
 	for i in "${!labels[@]}"; do
 		want=${aur_want[${labels[i]}]:-$start}
@@ -248,6 +333,7 @@ update_key() {
 				note='p picks packages on the AUR row only.'
 			fi
 			;;
+		r | R) note='Press p on the AUR row first, then r on a package.' ;;
 		n | N) exit 0 ;;
 	esac
 }
