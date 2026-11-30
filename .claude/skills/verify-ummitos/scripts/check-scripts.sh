@@ -253,4 +253,32 @@ copies() {
 copy=install/copy-config.sh
 verify 338177b "a config copy lands exactly at its destination and keeps other files" copies "$repo/$copy" "$(old 338177b^ $copy)"
 
+# doctor.sh on a scratch HOME whose shell is linked to a scratch repo, as on a machine that updates with git pull.
+pull() {
+	local home=$work/linked repo=$work/linked/repo out
+	rm -rf "$home"
+	mkdir -p "$repo/.git" "$repo/configs/quickshell" "$repo/script/misc" "$home/.config/quickshell" "$home/script/misc"
+	ln -s "$repo/configs/quickshell" "$home/.config/quickshell/ummitos"
+	echo one > "$repo/script/misc/tool.sh"
+	echo zero > "$home/script/misc/tool.sh"
+	echo mine > "$home/script/misc/mine.log"
+	doctor() { HOME=$home XDG_CONFIG_HOME=$home/.config XDG_STATE_HOME=$home/state REC=$home PATH="$work/bin:$PATH" timeout 30 bash "$@" 2> /dev/null; }
+	out=$(doctor "$1" | grep -P '\tScripts\tmisc/tool.sh\t')
+	[[ $out == fail* ]] || { echo "an old copy is only '${out%%$'\t'*}'"; return; }
+	doctor "$1" --fix scripts > /dev/null
+	echo two > "$repo/script/misc/tool.new"
+	mv "$repo/script/misc/tool.new" "$repo/script/misc/tool.sh"
+	[[ $(cat "$home/script/misc/tool.sh") == two ]] || { echo "a pull left the old script"; return; }
+	[[ $(cat "$home/script/misc/mine.log") == mine ]] || { echo "the user's own file changed"; return; }
+	[[ $(doctor "$1" | grep -cP '^(warn|fail)\tScripts\t') == 0 ]] || { echo "still reported after the fix"; return; }
+	# An install that is not linked keeps copies, so its scripts match its copied shell.
+	rm "$home/.config/quickshell/ummitos" "$home/script/misc/tool.sh"
+	mkdir -p "$home/.config/quickshell/ummitos" "$home/state/ummitos"
+	echo "$repo" > "$home/state/ummitos/repo-path"
+	doctor "$1" --fix scripts > /dev/null
+	[[ -f $home/script/misc/tool.sh && ! -L $home/script/misc/tool.sh ]] || echo "an unlinked install got a link"
+}
+doctor=script/misc/doctor.sh
+verify 3ec3829 "on a linked install an old script is a failure, and once fixed a pull updates it" pull "$repo/$doctor" "$(old 3ec3829 $doctor)"
+
 exit $failed
