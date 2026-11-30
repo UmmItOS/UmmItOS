@@ -36,6 +36,7 @@ node $V/check-notice-links.mjs    # Notification bodies: generated links and tag
 node $V/check-fixes.mjs           # Properties past fixes restored; each must hold now and fail on the code before its fix
 $V/check-scripts.sh               # The same for scripts: microphone check, picture converter, recorder, clipboard and config copy
 $V/check-installer.sh             # Installer prompts, the Oh My Zsh download and the greetd switch, on stubs and a scratch root
+python3 $V/check-update.py        # The updater in a pseudo-terminal with a stub paru: AUR picks, auto-yes, scrolling (about 2 min)
 python3 .claude/hooks/lint.py     # The repeated mistakes below, as checks; runs before every agent `git commit`
 ```
 

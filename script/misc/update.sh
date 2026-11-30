@@ -18,7 +18,7 @@ banner=(
 )
 sel_title='What should be updated?'
 sel_box=Updates
-sel_hint='↑/↓ move · space tick · y auto-yes · a all/none · enter run'
+sel_hint='↑/↓ move · space tick · y auto-yes · p pick AUR · a all · enter run'
 results_ok='✔ Update complete: every step finished successfully'
 choices=('Reboot now' 'Run again' 'Change the selection' 'Open a shell' 'Exit')
 choice=4
@@ -37,6 +37,62 @@ yes=()
 assume=0
 snapshot=
 
+# What p chose for each AUR package: ask, yes (auto-yes) or skip. Empty until p is used, and then
+# a package that is not in it is skipped.
+declare -A aur_want=()
+aur_names=()
+aur_texts=()
+aur_held=0
+
+# Fills aur_names and aur_texts with the AUR updates that are waiting. Returns 1 when they cannot be read.
+aur_read() {
+	local list rc line
+	aur_names=()
+	aur_texts=()
+	aur_held=0
+	list=$(LC_ALL=C timeout 60 paru -Qua --color never 2>&1)
+	rc=$?
+	# paru exits 1 both for nothing to update and for an error.
+	((rc > 1)) && return 1
+	while IFS= read -r line; do
+		[[ $line == error:* ]] && return 1
+		[[ $line =~ ^([^ ]+)\ ([^ ]+)\ -\>\ ([^ ]+)(\ \[ignored\])?$ ]] || continue
+		if [[ -n ${BASH_REMATCH[4]} ]]; then
+			((aur_held++))
+			continue
+		fi
+		aur_names+=("${BASH_REMATCH[1]}")
+		# The new version first: on a narrow terminal the end is cut off.
+		aur_texts+=("${BASH_REMATCH[3]}, now ${BASH_REMATCH[2]}")
+	done <<< "$list"
+	return 0
+}
+
+# aur_pass ask|yes: upgrades the packages with that choice and ignores every other one waiting.
+aur_pass() {
+	local name n=0 skip=() opts=()
+	# Read again each time, so an update that has appeared since p is ignored too.
+	if ! aur_read; then
+		printf '%sCould not read the AUR list, so nothing was upgraded.%s\n' "$fg_bad" "$reset"
+		return 1
+	fi
+	for name in "${aur_names[@]}"; do
+		if [[ ${aur_want[$name]:-skip} == "$1" ]]; then
+			((n++))
+		else
+			skip+=("$name")
+		fi
+	done
+	((n)) || return 0
+	ran=1
+	[[ $1 == yes ]] && opts+=(--noconfirm)
+	if ((${#skip[@]})); then
+		printf -v name '%s,' "${skip[@]}"
+		opts+=(--ignore "${name%,}")
+	fi
+	paru -Sua "${opts[@]}"
+}
+
 update_repos() {
 	local opts=()
 	((assume)) && opts+=(--noconfirm)
@@ -44,7 +100,13 @@ update_repos() {
 }
 
 update_aur() {
-	local opts=()
+	local opts=() ran=0
+	if ((${#aur_want[@]})); then
+		# A package you refuse must not be followed by unattended ones, which could pull it in.
+		aur_pass ask && aur_pass yes || return 1
+		((ran)) || printf '%sNone of the AUR packages you picked has an update.%s\n' "$fg_mute" "$reset"
+		return 0
+	fi
 	((assume)) && opts+=(--noconfirm)
 	paru -Sua "${opts[@]}"
 }
@@ -81,7 +143,89 @@ for i in "${!steps[@]}"; do
 	tags[i]=
 done
 
-# y toggles auto-yes on the row; n leaves, like q.
+# Sets the AUR row (index $1) to match aur_want.
+aur_show() {
+	local want n=0 auto=0
+	for want in "${aur_want[@]}"; do
+		[[ $want == skip ]] || ((n++))
+		[[ $want == yes ]] && ((auto++))
+	done
+	descs[$1]="$n of ${#aur_want[@]} picked"
+	((auto && auto < n)) && descs[$1]+=", $auto auto-yes"
+	yes[$1]=$((auto == n))
+	tags[$1]=
+	((yes[$1])) && tags[$1]='auto-yes'
+	return 0
+}
+
+# y on the AUR row (index $1) after p: every picked package follows it.
+aur_all() {
+	local name want=ask
+	((${#aur_want[@]})) || return 0
+	((yes[$1])) && want=yes
+	for name in "${!aur_want[@]}"; do
+		[[ ${aur_want[$name]} == skip ]] || aur_want[$name]=$want
+	done
+	aur_show "$1"
+}
+
+# y in the AUR list: auto-yes for that package only.
+aur_key() {
+	[[ $1 == [yY] ]] || return 0
+	((yes[cursor] = !yes[cursor]))
+	tags[cursor]=
+	((yes[cursor])) && tags[cursor]='auto-yes'
+	return 0
+}
+
+# The AUR list, in the same checklist: its variables are local here, so the main one keeps its own.
+# Fills aur_want on Enter; returns 1 on q.
+aur_pick() {
+	local start=$1 i want
+	local labels=("${aur_names[@]}") descs=("${aur_texts[@]}") picked=() yes=() tags=()
+	local cursor=0 sel_info=() tui_idle_hook='' tui_poll='' tui_key_hook=aur_key
+	local sel_title='Which AUR packages should be upgraded?' sel_box='AUR packages'
+	local sel_hint='↑/↓ move · space tick · y auto-yes · a all · enter keep · q back'
+	((aur_held)) && sel_title+=" ($aur_held held back by IgnorePkg)"
+	for i in "${!labels[@]}"; do
+		want=${aur_want[${labels[i]}]:-$start}
+		picked[i]=1
+		[[ $want == skip ]] && picked[i]=0
+		yes[i]=0
+		tags[i]=
+		[[ $want == yes ]] && yes[i]=1 && tags[i]='auto-yes'
+	done
+	tui_select || return 1
+	aur_want=()
+	for i in "${!labels[@]}"; do
+		want=ask
+		((yes[i])) && want=yes
+		((picked[i])) || want=skip
+		aur_want[${labels[i]}]=$want
+	done
+}
+
+# p on the AUR row: choose which packages to upgrade, and which of them run on auto-yes.
+aur_review() {
+	local row=$cursor start=ask
+	((yes[row])) && start=yes
+	note='Reading the AUR list...'
+	tui_draw_select
+	note=
+	if ! aur_read; then
+		note='Could not read the AUR list. Are you online?'
+	elif ((${#aur_names[@]} == 0)); then
+		note='No AUR updates are waiting.'
+	elif aur_pick "$start"; then
+		note=
+		picked[row]=1
+		aur_show "$row"
+	else
+		note='Nothing changed.'
+	fi
+}
+
+# y toggles auto-yes on the row, p picks AUR packages; n leaves, like q.
 update_key() {
 	case $1 in
 		y | Y)
@@ -91,6 +235,14 @@ update_key() {
 				((yes[cursor] = !yes[cursor]))
 				tags[cursor]=
 				((yes[cursor])) && tags[cursor]='auto-yes'
+				[[ ${steps[cursor]} == update_aur ]] && aur_all "$cursor"
+			fi
+			;;
+		p | P)
+			if [[ ${steps[cursor]} == update_aur ]]; then
+				aur_review
+			else
+				note='p picks packages on the AUR row only.'
 			fi
 			;;
 		n | N) exit 0 ;;
