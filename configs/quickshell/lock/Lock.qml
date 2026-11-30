@@ -288,7 +288,8 @@ Singleton {
         onExited: if (root.sirenOn)
             Qt.callLater(() => siren.running = root.sirenOn)
 
-        command: ["sh", "-c", 'while :; do wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; v=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ | cut -d" " -f2); awk -v v="$v" -v f="$2" "BEGIN { exit !(v < f) }" && wpctl set-volume @DEFAULT_AUDIO_SINK@ "$2"; sleep 1; done & pw-play "$1"; kill $!', "sh", Sounds.dir + "/intruder", String(Theme.lock.sirenVolume)]
+        // Stopping this ends only its own process, so that becomes the player ($$) and the loop ends with it.
+        command: ["sh", "-c", 'while kill -0 $$ 2>/dev/null; do wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; v=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ | cut -d" " -f2); awk -v v="$v" -v f="$2" "BEGIN { exit !(v < f) }" && wpctl set-volume @DEFAULT_AUDIO_SINK@ "$2"; sleep 1; done & exec pw-play "$1"', "sh", Sounds.dir + "/intruder", String(Theme.lock.sirenVolume)]
     }
 
     Process {
