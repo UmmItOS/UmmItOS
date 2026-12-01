@@ -244,7 +244,7 @@ Singleton {
     function scanTraces(): void {
         if (traceScan.running || wiping)
             return;
-        traceScan.command = wiperCommand(["--list", "ocr", "clipboard", "changes", "launches", "place", "wifi", "temp"]);
+        traceScan.command = wiperCommand(["--list", "ocr", "clipboard", "changes", "launches", "place", "wifi", "deepseek", "temp"]);
         traceScan.running = true;
     }
 
@@ -264,6 +264,8 @@ Singleton {
             Weather.setLocation("");
         if (names.includes("wifi"))
             WifiStats.forget();
+        if (names.includes("deepseek"))
+            DeepSeek.forget();
         if (names.includes("ocr"))
             Gallery.indexed = 0;
         wiper.counts = ({});

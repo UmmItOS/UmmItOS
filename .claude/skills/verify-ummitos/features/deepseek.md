@@ -18,6 +18,8 @@ A card in the desktop widget column (top right, under the weather card) with the
 - `ds-refused`: when the service refuses (a wrong key), the last balance stays and "Can't read the balance. Check the key." shows.
 - `ds-remove`: "Remove the key" deletes the file, and the card goes back to the "Add your key" hint with no old amount.
 - `ds-off`: switching it off fades the card away.
+- `ds-graph`: with two or more readings of the shown currency in the last week, a stepped, filled line fades in under the amounts with "Since <date>" and "Used today ¥x.xx". One reading shows no graph. Each reading is a row in `deepseek-balance.json` (state folder, mode 600), added when the amount changed or an hour passed.
+- `ds-wipe`: Settings → Anti-forensics lists "DeepSeek balance history" with that file; wiping it empties the graph. Replacing or removing the key starts the graph again.
 - `ds-key-private`: curl gets the key on stdin as a config line, never in its arguments, and no process's command line holds it.
 
 ## How to get to it (user POV)
@@ -58,6 +60,7 @@ Steps (proven 2026-11-27, at 1920×1080):
 - **No USD entry.** `echo ok > $S/mode`, `ipc.sh deepseek refresh`, wait 3 s: "¥110.00" and the note.
 - **Interval** (proven 2026-11-27). Click "15 s", empty `$S/calls.log`, wait 50 s: `desktop.conf` has `deepseeksec=15` and the log holds 3 reads 15.0 s apart.
 - **Key private.** In `$S/last-call.txt` the `ARGV` line has no key and `STDIN` holds `header = "Authorization: Bearer sk-TESTKEY-1234567890"`; `grep -l TESTKEY /proc/[0-9]*/cmdline` finds nothing.
+- **Graph** (proven 2026-12-02). Before the shell starts, write `$HOME/.local/state/ummitos/deepseek-balance.json` in the stack's fake HOME as `{"samples": [[seconds, "CNY", amount], ...]}` (about 85 rows over 7 days), with `deepseek=1` in `desktop.conf` and a key file; start the shell with the command from `up.sh` (the shell reads `desktop.conf` once). Change the stub's amount, run `ipc.sh deepseek refresh`, and the file gains a row, its mode is `600`, and the line follows. `usedToday` for the seed above is the sum of falls since local midnight.
 - **Remove.** Click "Remove the key": the file is gone and the card shows the hint with no amount.
 
 ## Gotchas

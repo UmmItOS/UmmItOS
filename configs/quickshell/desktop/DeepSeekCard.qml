@@ -93,6 +93,24 @@ Rectangle {
             font.pixelSize: Theme.fontSize.smaller
         }
 
+        DeepSeekChart {
+            id: chart
+
+            // Two readings make a line; it fades in rather than pushing the card down at once.
+            readonly property bool shown: DeepSeek.ready && DeepSeek.series.length > 1
+
+            Layout.fillWidth: true
+            Layout.topMargin: Theme.spacing.small
+            visible: opacity > 0
+            opacity: chart.shown ? 1 : 0
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Theme.duration.expressiveDefaultEffects
+                }
+            }
+        }
+
         Text {
             Layout.fillWidth: true
             visible: card.note !== ""

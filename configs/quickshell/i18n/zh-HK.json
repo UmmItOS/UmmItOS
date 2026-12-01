@@ -657,5 +657,11 @@
     "%1, %2 pictures": "%1，%2 張圖",
     "Warn about heavy processes": "有程序食晒資源就提醒我",
     "When one process keeps the CPU above %1% or the GPU above %2% for %3 seconds, the bar says so. It never kills anything.": "當有個程序連續 %3 秒食晒超過 %1% CPU 或者 %2% GPU，列會話你知。唔會殺任何程序。",
-    "Heavy process": "重負載程序"
+    "Heavy process": "重負載程序",
+    "Used today %1": "今日用咗 %1",
+    "DeepSeek balance history": "DeepSeek 餘額紀錄",
+    "Your balance as read every few minutes, for the card's graph.": "每隔幾分鐘讀到嘅餘額，畀張卡嘅圖用。",
+    "Kept by the DeepSeek service (services/DeepSeek.qml) in ~/.local/state/ummitos/deepseek-balance.json.": "由 DeepSeek 服務（services/DeepSeek.qml）儲存喺 ~/.local/state/ummitos/deepseek-balance.json。",
+    "Since %1": "由 %1 起",
+    "d MMM, HH:mm": "M月d日 HH:mm"
 }

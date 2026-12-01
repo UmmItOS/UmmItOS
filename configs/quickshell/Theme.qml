@@ -194,6 +194,15 @@ Singleton {
 
     // A desktop widget's width (a medium macOS widget).
     readonly property int widgetWidth: 340
+
+    // The DeepSeek card's balance graph (desktop/DeepSeekChart.qml).
+    readonly property QtObject deepseek: QtObject {
+        readonly property int chartHeight: 56
+        // Days of readings kept and drawn.
+        readonly property int days: 7
+        // Seconds after which an unchanged balance is recorded again, so a flat line still has points.
+        readonly property int keepEvery: 3600
+    }
     // The longest line a hover list shows before it elides.
     readonly property int tipWidth: 420
 

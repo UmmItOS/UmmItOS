@@ -18,6 +18,7 @@ ColumnLayout {
             launches: true,
             place: true,
             wifi: true,
+            deepseek: true,
             temp: true
         })
     property int passes: 3
@@ -70,6 +71,12 @@ ColumnLayout {
             title: I18n.t("Wi-Fi history"),
             hint: I18n.t("Which networks you joined, how often and when: a rough record of where you have been."),
             by: I18n.t("Kept by the Wi-Fi counter (services/WifiStats.qml) in ~/.local/state/ummitos/wifi.json.")
+        },
+        {
+            key: "deepseek",
+            title: I18n.t("DeepSeek balance history"),
+            hint: I18n.t("Your balance as read every few minutes, for the card's graph."),
+            by: I18n.t("Kept by the DeepSeek service (services/DeepSeek.qml) in ~/.local/state/ummitos/deepseek-balance.json.")
         },
         {
             key: "temp",
