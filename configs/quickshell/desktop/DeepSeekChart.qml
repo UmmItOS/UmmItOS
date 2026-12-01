@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// The balance over the last week as a stepped, filled line like the bar's traffic chart; the newest reading is at the right edge.
+// The balance since the first reading in the last week as a stepped, filled line like the bar's traffic chart; the newest reading is at the right edge.
 ColumnLayout {
     id: root
 
@@ -34,7 +34,8 @@ ColumnLayout {
             if (data.length < 2)
                 return;
             const to = DeepSeek.stamp / 1000;
-            const from = to - Theme.deepseek.days * 86400;
+            // From the first reading, at least an hour, so a young history still fills the width.
+            const from = Math.min(data[0].t, to - Theme.deepseek.keepEvery);
             const lo = data.reduce((m, s) => Math.min(m, s.v), Infinity);
             const hi = data.reduce((m, s) => Math.max(m, s.v), -Infinity);
             const room = height - Theme.bar.chartLine;
@@ -74,7 +75,7 @@ ColumnLayout {
         Text {
             Layout.fillWidth: true
             textFormat: Text.PlainText
-            text: I18n.t("Last %1 days").arg(Theme.deepseek.days)
+            text: I18n.t("Since %1").arg(Qt.formatDateTime(new Date(DeepSeek.series[0].t * 1000), I18n.t("d MMM, HH:mm")))
             color: Theme.dim
             font.family: Theme.font
             font.pixelSize: Theme.fontSize.smaller

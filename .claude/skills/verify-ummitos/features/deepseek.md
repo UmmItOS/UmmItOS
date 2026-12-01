@@ -18,7 +18,7 @@ A card in the desktop widget column (top right, under the weather card) with the
 - `ds-refused`: when the service refuses (a wrong key), the last balance stays and "Can't read the balance. Check the key." shows.
 - `ds-remove`: "Remove the key" deletes the file, and the card goes back to the "Add your key" hint with no old amount.
 - `ds-off`: switching it off fades the card away.
-- `ds-graph`: with two or more readings of the shown currency in the last week, a stepped, filled line fades in under the amounts with "Last 7 days" and "Used today ¥x.xx". One reading shows no graph. Each reading is a row in `deepseek-balance.json` (state folder, mode 600), added when the amount changed or an hour passed.
+- `ds-graph`: with two or more readings of the shown currency in the last week, a stepped, filled line fades in under the amounts with "Since <date>" and "Used today ¥x.xx". One reading shows no graph. Each reading is a row in `deepseek-balance.json` (state folder, mode 600), added when the amount changed or an hour passed.
 - `ds-wipe`: Settings → Anti-forensics lists "DeepSeek balance history" with that file; wiping it empties the graph. Replacing or removing the key starts the graph again.
 - `ds-key-private`: curl gets the key on stdin as a config line, never in its arguments, and no process's command line holds it.
 

@@ -61,7 +61,7 @@ Singleton {
         const next = history.filter(s => s[0] > now - keep && s[0] <= now);
         let changed = next.length !== history.length;
         for (const e of infos) {
-            const v = /^\d+(\.\d+)?$/.test(String(e.total_balance)) ? Number(e.total_balance) : NaN;
+            const v = /^-?\d+(\.\d+)?$/.test(String(e.total_balance)) ? Number(e.total_balance) : NaN;
             if (!/^[A-Z]{3}$/.test(e.currency) || !isFinite(v))
                 continue;
             let last = null;
@@ -133,7 +133,7 @@ Singleton {
             try {
                 const parsed = JSON.parse(text());
                 if (Array.isArray(parsed.samples))
-                    root.history = parsed.samples.filter(s => Array.isArray(s) && s.length === 3 && Number.isFinite(s[0]) && /^[A-Z]{3}$/.test(s[1]) && Number.isFinite(s[2]) && s[2] >= 0).sort((a, b) => a[0] - b[0]);
+                    root.history = parsed.samples.filter(s => Array.isArray(s) && s.length === 3 && Number.isFinite(s[0]) && /^[A-Z]{3}$/.test(s[1]) && Number.isFinite(s[2])).sort((a, b) => a[0] - b[0]);
             } catch (e) {}
             root.loaded = true;
             root.refresh();

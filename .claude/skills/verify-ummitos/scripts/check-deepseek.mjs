@@ -36,7 +36,7 @@ function refMerged(history, infos, now, keep, every) {
     const next = history.filter(s => s[0] > now - keep && s[0] <= now);
     let changed = next.length !== history.length;
     for (const e of infos) {
-        const v = /^\d+(\.\d+)?$/.test(String(e.total_balance)) ? Number(e.total_balance) : NaN;
+        const v = /^-?\d+(\.\d+)?$/.test(String(e.total_balance)) ? Number(e.total_balance) : NaN;
         if (typeof e.currency !== "string" || !/^[A-Z]{3}$/.test(e.currency) || !Number.isFinite(v)) continue;
         const rows = next.filter(s => s[1] === e.currency);
         const last = rows[rows.length - 1];
@@ -124,7 +124,7 @@ for (let i = 0; i < 20000; i++) {
         if (before && before[2] === row[2] && now - before[0] < every && !infos.some(e => e.currency === row[1] && Number(e.total_balance) !== row[2])) fail("an unchanged amount was recorded again within every", { history, row });
     }
     for (const e of infos) {
-        const v = /^\d+(\.\d+)?$/.test(String(e.total_balance)) ? Number(e.total_balance) : NaN;
+        const v = /^-?\d+(\.\d+)?$/.test(String(e.total_balance)) ? Number(e.total_balance) : NaN;
         if (typeof e.currency !== "string" || !/^[A-Z]{3}$/.test(e.currency) || !Number.isFinite(v)) continue;
         const before = survivors.filter(s => s[1] === e.currency).at(-1);
         if (before && before[2] !== v && !got.slice(survivors.length).some(r => r[1] === e.currency && r[2] === v)) fail("a changed amount was not recorded", { history, e });
@@ -152,10 +152,14 @@ for (let run = 0; run < 40; run++) {
     const got = merged([[5000, "CNY", 9], [900, "CNY", 8]], [{ currency: "CNY", total_balance: "7" }], 1000, 10000, 3600);
     if (!got || got.some(r => r[0] > 1000) || !got.some(r => r[0] === 1000 && r[2] === 7)) fail("a future reading stayed or the new one was not recorded", got);
 }
-// An empty, null or negative amount is not a reading, and not a balance of 0.
-for (const bad of ["", null, undefined, "-1", "1e3", " 5", "5 "]) {
+// An empty or odd amount is not a reading, and not a balance of 0; a negative balance (an overdraft) is one.
+for (const bad of ["", null, undefined, "--1", "1e3", " 5", "5 ", "-"]) {
     if (merged([], [{ currency: "CNY", total_balance: bad }], 1000, 10000, 3600) !== null) fail("a bad amount was recorded", bad);
 }
 
+{
+    const got = merged([], [{ currency: "CNY", total_balance: "-0.03" }], 1000, 10000, 3600);
+    if (!got || got[0][2] !== -0.03) fail("a negative balance was not recorded", got);
+}
 console.log(failures ? `${failures} failures` : `ok: spent and merged hold on ${n} random series, 20000 random histories and 40 long runs`);
 process.exit(failures ? 1 : 0);
