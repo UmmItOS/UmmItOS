@@ -13,7 +13,7 @@ hypridle call out to.
 | `hypr/lock/detect_vm.sh` | `hypridle.conf`, locks on idle unless a QEMU guest is running |
 | `hypr/hyprpicker/hyprpicker.sh` | Alt+P |
 | `misc/first-run.sh` | `autostart.lua`, once per user |
-| `misc/update.sh` | the bar's update button, Super+Shift+Return, the update reminder: a terminal menu to tick pacman, AUR, oh-my-zsh and flatpak (only what is installed), with an auto-yes toggle per row; `p` on the AUR row lists the waiting packages to choose which to upgrade and which of them run on auto-yes |
+| `misc/update.sh` | the bar's update button, Super+Shift+Return, the update reminder: a terminal menu to tick pacman, AUR, oh-my-zsh and flatpak (only what is installed), with an auto-yes toggle per row; `p` on the AUR row (required before Enter runs the AUR step) lists the waiting packages to choose which to upgrade and which of them run on auto-yes, and `r` there shows what changed in a package since the installed version |
 | `misc/install-packages.sh` | the Settings → Packages page, with the packages it found missing |
 | `misc/ocr-index.sh` | the screenshot gallery on open, and each new screenshot: reads the text inside pictures into a SQLite table the gallery searches |
 | `misc/wipe-traces.sh` | Settings > Anti-forensics: `--list` shows every file it would remove, then it overwrites each with `shred` (several passes, then zeros) and deletes it |
