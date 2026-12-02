@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Overwrites, then deletes, the traces the desktop keeps about you, so they
 # cannot be read back from the files. Usage:
-#   wipe-traces.sh [--passes N] ocr battery intruders clipboard changes launches place wifi deepseek temp
+#   wipe-traces.sh [--passes N] ocr battery intruders clipboard changes launches place wifi deepseek claude temp
 # Prints one "wiped<TAB>name<TAB>files" line per name. With --list it wipes
 # nothing and prints "file<TAB>name<TAB>path<TAB>bytes" for each file it would,
 # and "fs<TAB>type" for the file system they sit on.
@@ -105,6 +105,11 @@ wipe_deepseek() {
 	shred_tree "$state/ummitos/deepseek-balance.json"
 }
 
+wipe_claude() {
+	shred_tree "$state/ummitos/claude-usage.db"
+	shred_tree "$state/ummitos/claude-usage.db-journal"
+}
+
 wipe_temp() {
 	local f
 	[[ -n $run ]] || return
@@ -133,7 +138,7 @@ for name in "${names[@]}"; do
 	wiped=0
 	current=$name
 	case $name in
-		ocr | battery | intruders | clipboard | changes | launches | place | wifi | deepseek | temp)
+		ocr | battery | intruders | clipboard | changes | launches | place | wifi | deepseek | claude | temp)
 			"wipe_$name"
 			;;
 		*) continue ;;

@@ -19,6 +19,7 @@ ColumnLayout {
             place: true,
             wifi: true,
             deepseek: true,
+            claude: true,
             temp: true
         })
     property int passes: 3
@@ -77,6 +78,12 @@ ColumnLayout {
             title: I18n.t("DeepSeek balance history"),
             hint: I18n.t("Your balance as read every few minutes, for the card's graph."),
             by: I18n.t("Kept by the DeepSeek service (services/DeepSeek.qml) in ~/.local/state/ummitos/deepseek-balance.json.")
+        },
+        {
+            key: "claude",
+            title: I18n.t("Claude Code usage history"),
+            hint: I18n.t("How much of your limits was used and when, with Claude Code's session IDs, for the desktop card."),
+            by: I18n.t("Kept by the status line script (script/misc/claude-statusline.sh) in ~/.local/state/ummitos/claude-usage.db.")
         },
         {
             key: "temp",

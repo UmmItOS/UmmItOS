@@ -683,5 +683,22 @@
     "That time has already passed.": "該時間已經過了。",
     "Use a real date and time, written YYYY-MM-DD HH:MM.": "請輸入真實的日期與時間，格式為 YYYY-MM-DD HH:MM。",
     "Your local time, written YYYY-MM-DD HH:MM.": "你的本地時間，格式為 YYYY-MM-DD HH:MM。",
-    "Item %1 of %2": "第 %1 項，共 %2 項"
+    "Item %1 of %2": "第 %1 項，共 %2 項",
+    "Claude Code usage": "Claude Code 用量",
+    "5 hours": "5 小時",
+    "This week": "本週",
+    "Resets in %1": "%1 後重置",
+    "Reset since last seen (estimate)": "上次讀取後已重置（估算）",
+    "Numbers appear after Claude Code's next reply.": "Claude Code 下次回覆後就會顯示數字。",
+    "A desktop card with your 5-hour and weekly limits. It adds a status line to Claude Code and makes no requests of its own.": "桌面卡片顯示 5 小時與每週限額。會在 Claude Code 加一條狀態列，本身不會發出任何請求。",
+    "Claude Code already has a status line, so it was left alone.": "Claude Code 已經有狀態列，因此未作改動。",
+    "Claude Code is not set up on this machine.": "這台電腦尚未設定 Claude Code。",
+    "Claude Code's settings file could not be read.": "無法讀取 Claude Code 的設定檔。",
+    "Could not change Claude Code's settings.": "無法變更 Claude Code 的設定。",
+    "Claude Code usage history": "Claude Code 用量紀錄",
+    "How much of your limits was used and when, with Claude Code's session IDs, for the desktop card.": "限額用了多少、何時使用，以及 Claude Code 的 session ID，供桌面卡片使用。",
+    "Kept by the status line script (script/misc/claude-statusline.sh) in ~/.local/state/ummitos/claude-usage.db.": "由狀態列腳本（script/misc/claude-statusline.sh）存放在 ~/.local/state/ummitos/claude-usage.db。",
+    "Numbers from %1": "%1 的數字",
+    "You don't have Claude Code.": "你沒有 Claude Code。",
+    "This login has no usage limits to show.": "這個登入沒有用量限額可顯示。"
 }

@@ -204,6 +204,16 @@ Singleton {
         readonly property int titleMax: 80
     }
 
+    // The Claude Code usage card (desktop/ClaudeCard.qml).
+    readonly property QtObject claude: QtObject {
+        // How often the countdown to a reset moves on, in ms.
+        readonly property int tick: 30000
+        // Percent used at which a bar turns amber, then red.
+        readonly property int warn: 75
+        readonly property int high: 90
+        readonly property int bar: 8
+    }
+
     // The DeepSeek card's balance graph (desktop/DeepSeekChart.qml).
     readonly property QtObject deepseek: QtObject {
         readonly property int chartHeight: 56

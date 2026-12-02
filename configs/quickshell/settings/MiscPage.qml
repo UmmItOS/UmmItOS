@@ -73,6 +73,19 @@ ColumnLayout {
     }
 
     SettingRow {
+        title: I18n.t("Claude Code usage")
+        hint: ClaudeUsage.detected && !ClaudeUsage.available ? I18n.t("You don't have Claude Code.") : ClaudeUsage.problem !== "" ? I18n.t(ClaudeUsage.problem) : I18n.t("A desktop card with your 5-hour and weekly limits. It adds a status line to Claude Code and makes no requests of its own.")
+
+        Toggle {
+            onToggled: Settings.setClaudeCard(!Settings.claudeShow)
+
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            checked: Settings.claudeShow
+        }
+    }
+
+    SettingRow {
         title: I18n.t("DeepSeek balance")
         hint: I18n.t("A card on the desktop with what is left on your DeepSeek account. It needs the key below.")
 
