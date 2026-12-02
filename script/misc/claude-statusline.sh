@@ -13,9 +13,9 @@ db=$state/claude-usage.db
 # Seconds a reading is kept: the longer window.
 keep=604800
 
-# On PATH, in its native folder, or has run here: the shell's PATH is not the terminal's.
+# Looked for, never run. The native folder too: the shell's PATH is not the terminal's.
 installed() {
-	[[ -x $(command -v claude) || -x $HOME/.local/bin/claude || -f $HOME/.claude.json ]]
+	[[ -x $(command -v claude) || -x $HOME/.local/bin/claude ]]
 }
 
 settings() { # <install|uninstall>
