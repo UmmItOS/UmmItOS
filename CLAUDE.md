@@ -39,6 +39,7 @@ $V/check-installer.sh             # Installer prompts, the Oh My Zsh download an
 node $V/check-deepseek.mjs        # The DeepSeek balance history: spent() and merged() on random readings
 node $V/check-countdown.mjs       # The countdown card: parsing, formatting and which notices a tick sends
 $V/check-claude.sh && node $V/check-claude.mjs  # The Claude usage card: the status line script, install, and what it shows
+$V/check-claude-quiet.sh          # Nothing of that card runs claude while it is closed (strace, about 4 min)
 python3 $V/check-update.py        # The updater in a pseudo-terminal with a stub paru: AUR picks, auto-yes, scrolling (about 2 min)
 python3 .claude/hooks/lint.py     # The repeated mistakes below, as checks; runs before every agent `git commit`
 ```

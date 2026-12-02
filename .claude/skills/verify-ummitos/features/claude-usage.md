@@ -27,7 +27,9 @@ Steps (proven 2026-12-02, at 1920×1080):
 - **Reset.** Feed a `resets_at` 20 s ahead and wait 35 s: that bar reads 0% and says it is an estimate.
 - **Switch.** On the Misc page the toggle is at (892, 374).
 
-- **Absent.** Restart the stack's qs as `bwrap --dev-bind / / --ro-bind /dev/null /usr/bin/claude qs -c "$CONFIG_ID"` with a fake HOME. Then `mkdir -p .claude .local/bin` and put an executable `claude` in `.local/bin`: the card changes within 20 s.
+- **Absent.** Restart the stack's qs as `bwrap --dev-bind / / --ro-bind /dev/null /usr/bin/claude qs -c "$CONFIG_ID"` with a fake HOME. Then `mkdir -p .claude .local/bin` and put an executable `claude` in `.local/bin`: the card changes the next time a `claude` process appears.
+
+- **Closed.** Give qs its own process list (`bwrap --dev-bind / / --unshare-pid --proc /proc qs -c "$CONFIG_ID"`) and the card says "Not running". `check-claude-quiet.sh` uses this to count what runs.
 
 ## Gotchas
 

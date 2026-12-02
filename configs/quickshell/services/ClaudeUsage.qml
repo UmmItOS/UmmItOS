@@ -86,10 +86,10 @@ Singleton {
             detector.running = true;
     }
 
-    // Asks who is signed in: when the card comes on, and when Claude Code opens, at most once per gap.
-    function ask(force: bool): void {
+    // Asks who is signed in: only while Claude Code is open, and at most once per gap.
+    function ask(): void {
         const now = Math.floor(Date.now() / 1000);
-        if (asker.running || !Settings.claudeShow || !root.available || (!force && now - root.authAt < Theme.claude.authGap))
+        if (asker.running || !Settings.claudeShow || !root.available || !root.open || now - root.authAt < Theme.claude.authGap)
             return;
         root.authAt = now;
         asker.running = true;
@@ -110,17 +110,23 @@ Singleton {
     onAvailableChanged: {
         if (available && Settings.claudeShow) {
             root.setup(true);
-            root.read();
-            root.ask(true);
+            root.ask();
         }
     }
+    // Claude Code opening or closing is the only thing that makes the card look again.
     onOpenChanged: {
-        if (open)
-            root.ask(false);
+        if (!Settings.claudeShow)
+            return;
+        root.detect();
+        if (open && root.problem !== "")
+            root.setup(true);
+        root.ask();
     }
     Component.onCompleted: {
-        if (Settings.claudeShow)
+        if (Settings.claudeShow) {
             root.setup(true);
+            root.detect();
+        }
     }
 
     Process {
@@ -192,20 +198,19 @@ Singleton {
 
         function onClaudeShowChanged(): void {
             root.setup(Settings.claudeShow);
-            root.ask(true);
+            if (Settings.claudeShow) {
+                root.detect();
+                root.ask();
+            }
         }
     }
 
+    // Off, nothing runs. On, each tick only lists processes and reads the local file.
     Timer {
-        // Off, it only looks whether Claude Code has appeared or gone, and less often.
-        interval: Settings.claudeShow ? Theme.claude.tick : Theme.claude.tick * 6
-        running: true
+        interval: Theme.claude.tick
+        running: Settings.claudeShow
         repeat: true
         triggeredOnStart: true
-        onTriggered: {
-            root.detect();
-            if (Settings.claudeShow && root.available)
-                root.read();
-        }
+        onTriggered: root.read()
     }
 }
