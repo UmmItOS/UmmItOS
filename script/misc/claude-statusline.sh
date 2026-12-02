@@ -3,7 +3,8 @@
 # It makes no request of its own. Claude Code has the numbers only after a successful reply.
 # Usage: claude-statusline.sh                          (the status line, JSON on stdin)
 #        claude-statusline.sh --install | --uninstall  (our statusLine in Claude Code's settings)
-# Exit of --install: 3 another statusLine is set, 4 no Claude Code folder, 5 unreadable settings.
+#        claude-statusline.sh --check                  (exit 0 when Claude Code is here)
+# Exit of --install: 3 another statusLine is set, 4 no Claude Code, 5 unreadable settings.
 # Style: https://style.ysap.sh/
 
 dir=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
@@ -12,9 +13,18 @@ db=$state/claude-usage.db
 # Seconds a reading is kept: the longer window.
 keep=604800
 
+# On PATH, in its native folder, or has run here: the shell's PATH is not the terminal's.
+installed() {
+	[[ -x $(command -v claude) || -x $HOME/.local/bin/claude || -f $HOME/.claude.json ]]
+}
+
 settings() { # <install|uninstall>
 	local file=$dir/settings.json self command current new tmp
-	[[ -d $dir ]] || return 4
+	if [[ $1 == install ]]; then
+		installed && [[ -d $dir ]] || return 4
+	else
+		[[ -f $file ]] || return 0
+	fi
 	self=$(readlink -f "${BASH_SOURCE[0]}")
 	command=$(printf %q "$self")
 	[[ -e $file ]] && file=$(readlink -f "$file")
@@ -22,7 +32,7 @@ settings() { # <install|uninstall>
 	current=${current:-'{}'}
 	jq -e 'type == "object"' <<< "$current" > /dev/null 2>&1 || return 5
 	# Ours is whatever runs a script of this name; anyone else's stays.
-	if jq -e '.statusLine != null and ((.statusLine.command // "") | endswith("/claude-statusline.sh") | not)' <<< "$current" > /dev/null; then
+	if jq -e '.statusLine | . != null and ((type == "object" and (.command | type) == "string" and (.command | endswith("/claude-statusline.sh"))) | not)' <<< "$current" > /dev/null; then
 		[[ $1 == install ]] && return 3
 		return 0
 	fi
@@ -37,6 +47,10 @@ settings() { # <install|uninstall>
 }
 
 case $1 in
+	--check)
+		installed
+		exit
+		;;
 	--install | --uninstall)
 		settings "${1#--}"
 		exit
@@ -48,6 +62,7 @@ readings=$(jq -r '
 	((.session_id // "") | if type == "string" and test("^[A-Za-z0-9-]{1,64}$") then . else "-" end) as $s
 	| (.rate_limits // {}) as $l
 	| (["five", $l.five_hour], ["week", $l.seven_day])
+	| select((.[1] | type) == "object")
 	| select((.[1].used_percentage | type) == "number" and (.[1].resets_at | type) == "number")
 	| select(.[1].used_percentage >= 0 and .[1].resets_at > 0)
 	| "\(.[0]) \([.[1].used_percentage, 100] | min) \(.[1].resets_at | floor) \($s)"

@@ -8,7 +8,7 @@ import ".."
 Rectangle {
     id: card
 
-    readonly property bool wanted: Settings.claudeShow
+    readonly property bool wanted: Settings.claudeShow && ClaudeUsage.available
     // Whether the desktop shows, so the halo does not move under a window.
     property bool seen: true
     readonly property var usage: ClaudeUsage.usage
@@ -221,7 +221,7 @@ Rectangle {
             Layout.fillWidth: true
             visible: text !== ""
             textFormat: Text.PlainText
-            text: card.note !== "" ? card.note : (ClaudeUsage.open ? I18n.t("Updated %1") : I18n.t("Last seen %1")).arg(Qt.formatDateTime(new Date(card.latest * 1000), "ddd HH:mm"))
+            text: card.note !== "" ? card.note : I18n.t("Numbers from %1").arg(Qt.formatDateTime(new Date(card.latest * 1000), "ddd d MMM HH:mm"))
             wrapMode: Text.WordWrap
             color: ClaudeUsage.problem !== "" ? Theme.warn : Theme.dim
             font.family: Theme.font

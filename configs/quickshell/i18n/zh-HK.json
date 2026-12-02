@@ -689,8 +689,6 @@
     "This week": "本週",
     "Resets in %1": "%1 後重置",
     "Reset since last seen (estimate)": "上次讀取後已重置（估算）",
-    "Updated %1": "更新於 %1",
-    "Last seen %1": "最後讀取 %1",
     "Numbers appear after Claude Code's next reply.": "Claude Code 下次回覆後就會顯示數字。",
     "A desktop card with your 5-hour and weekly limits. It adds a status line to Claude Code and makes no requests of its own.": "桌面卡片顯示 5 小時同每週限額。會喺 Claude Code 加一條狀態列，本身唔會發出任何請求。",
     "Claude Code already has a status line, so it was left alone.": "Claude Code 已經有狀態列，所以冇改動。",
@@ -701,5 +699,6 @@
     "How much of your limits was used and when, with Claude Code's session IDs, for the desktop card.": "限額用咗幾多、幾時用，同 Claude Code 嘅 session ID，畀桌面卡片用。",
     "Kept by the status line script (script/misc/claude-statusline.sh) in ~/.local/state/ummitos/claude-usage.db.": "由狀態列腳本（script/misc/claude-statusline.sh）存喺 ~/.local/state/ummitos/claude-usage.db。",
     "Running": "開緊",
-    "Not running": "未開"
+    "Not running": "未開",
+    "Numbers from %1": "%1 嘅數字"
 }

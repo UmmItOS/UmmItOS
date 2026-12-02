@@ -34,6 +34,7 @@ fresh() {
 	rm -rf "${work:?}/state" "${work:?}/claude" "${work:?}/user"
 	mkdir -p "$work/claude" "$work/user"
 	export HOME=$work/user
+	rm -f "$work/bin/claude"
 	cp "$work/claude-stub" "$work/bin/claude"
 	export XDG_STATE_HOME=$work/state CLAUDE_CONFIG_DIR=$work/claude
 	db=$work/state/ummitos/claude-usage.db

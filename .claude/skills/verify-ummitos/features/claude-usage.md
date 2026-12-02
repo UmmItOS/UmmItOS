@@ -10,6 +10,8 @@ A desktop card with Claude Code's 5-hour and weekly usage. Claude Code hands the
 - `claude-states`: no numbers yet, bars with reset times, amber from 75% and red from 90%, and "Reset since last seen (estimate)" once a reset time passes.
 - `claude-open`: "Running" or "Not running", from `pgrep -x claude`.
 
+- `claude-absent`: without Claude Code there is no card and no menu row, the Settings switch says why, and nothing is written.
+
 ## How to get to it (user POV)
 
 - Settings, Misc, "Claude Code usage", or the desktop right-click menu.
@@ -22,6 +24,8 @@ Steps (proven 2026-12-02, at 1920×1080):
 - **Data.** Pipe `{"session_id":"a","rate_limits":{"five_hour":{"used_percentage":42,"resets_at":<now+8000>}}}` to the script through `run.sh bash -c`, wait 12 s, `shot.sh claude`.
 - **Reset.** Feed a `resets_at` 20 s ahead and wait 35 s: that bar reads 0% and says it is an estimate.
 - **Switch.** On the Misc page the toggle is at (892, 374).
+
+- **Absent.** Restart the stack's qs as `bwrap --dev-bind / / --ro-bind /dev/null /usr/bin/claude qs -c "$CONFIG_ID"` with a fake HOME that has no `.claude.json`. Then `echo {} > .claude.json` and `mkdir .claude`: the card appears within 20 s.
 
 ## Gotchas
 

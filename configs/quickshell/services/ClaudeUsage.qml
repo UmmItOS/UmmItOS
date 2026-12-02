@@ -11,6 +11,8 @@ Singleton {
 
     property var rows: []
     property bool open: false
+    // Claude Code is on this machine; without it nothing is shown, read or changed.
+    property bool available: false
     // Why the status line could not be set up, in English; shown through I18n.t.
     property string problem: ""
     // When the files were last read, in ms.
@@ -61,6 +63,11 @@ Singleton {
             reader.running = true;
     }
 
+    function detect(): void {
+        if (!detector.running)
+            detector.running = true;
+    }
+
     // Puts our status line into Claude Code's settings, or takes it out.
     function setup(on: bool): void {
         installer.wanted = on;
@@ -72,6 +79,13 @@ Singleton {
         root.rows = [];
     }
 
+    // Installed after the card was switched on: set it up now.
+    onAvailableChanged: {
+        if (available && Settings.claudeShow) {
+            root.setup(true);
+            root.read();
+        }
+    }
     Component.onCompleted: {
         if (Settings.claudeShow)
             root.setup(true);
@@ -97,6 +111,14 @@ Singleton {
                 }
             }
         }
+    }
+
+    Process {
+        id: detector
+
+        command: ["sh", "-c", 'd=$(readlink -f "$1"); for s in "$d/../../script/misc/claude-statusline.sh" "$HOME/script/misc/claude-statusline.sh"; do [ -x "$s" ] && exec "$s" --check; done; exit 127', "sh", Quickshell.shellDir]
+
+        onExited: code => root.available = code === 0
     }
 
     Process {
@@ -127,10 +149,15 @@ Singleton {
     }
 
     Timer {
-        interval: Theme.claude.tick
-        running: Settings.claudeShow
+        // Off, it only looks whether Claude Code has appeared or gone, and less often.
+        interval: Settings.claudeShow ? Theme.claude.tick : Theme.claude.tick * 6
+        running: true
         repeat: true
         triggeredOnStart: true
-        onTriggered: root.read()
+        onTriggered: {
+            root.detect();
+            if (Settings.claudeShow && root.available)
+                root.read();
+        }
     }
 }

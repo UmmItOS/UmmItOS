@@ -142,6 +142,7 @@ Flyout {
     Entry {
         onTriggered: Settings.setClaudeCard(!Settings.claudeShow)
 
+        visible: ClaudeUsage.available
         label: I18n.t("Claude Code usage")
         checkable: true
         ticked: Settings.claudeShow
