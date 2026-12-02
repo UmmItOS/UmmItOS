@@ -16,7 +16,7 @@ done
 chmod +x "$work/bin/"*
 # Only the tools the script needs, so a Claude Code installed on this machine is not seen.
 mkdir -p "$work/tools"
-for tool in env bash sh jq sqlite3 readlink cat cp mktemp chmod mv mkdir date rm sed seq stat awk grep ln find shred sync dirname basename sort wc tr cut timeout sleep; do
+for tool in env bash sh jq sqlite3 readlink cat cp mktemp chmod mv mkdir date rm sed seq stat awk grep ln find shred sync dirname basename sort wc tr cut timeout sleep unshare; do
 	ln -s "$(command -v "$tool")" "$work/tools/$tool"
 done
 # A stand-in for an installed Claude Code; "gone" takes it away.
@@ -245,6 +245,10 @@ plan='{"loggedIn":true,"authMethod":"claude.ai","apiProvider":"firstParty","emai
 signed 0 "$plan"
 is '--auth: a claude.ai login' ok "$(auth)"
 is '--auth: asks only for the status, with extra traffic off' 'auth status --json 1' "$(cat "$work/calls")"
+# A token or API key login tries to connect even with extra traffic off, so claude gets no network at all.
+printf '#!/bin/sh\ngrep -c : /proc/net/dev >> "%s/links"\ncat "%s/reply"\n' "$work" "$work" > "$work/bin/claude"
+auth > /dev/null
+is '--auth: claude sees no network but its own loopback' 1 "$(cat "$work/links" 2> /dev/null)"
 [[ ! -e $db ]] && ok '--auth: stores nothing' || no '--auth: stores nothing' made
 signed 1 '{"loggedIn":false,"authMethod":"none","apiProvider":"firstParty"}'
 is '--auth: not logged in' out "$(auth)"
