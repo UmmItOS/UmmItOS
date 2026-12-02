@@ -8,6 +8,7 @@ import { lift } from "./lift.mjs";
 const repo = fileURLToPath(new URL("../../../../", import.meta.url));
 const file = process.argv[2] ? relative(repo, resolve(process.argv[2])) : "configs/quickshell/services/ClaudeUsage.qml";
 const view = lift(file, ["view"]);
+const face = lift(file, ["face"]);
 
 let failures = 0;
 function eq(what, want, got) {
@@ -38,6 +39,17 @@ eq("over 100 is capped", 100, view([r("five", 140, 5000, 900)], 1000).five.pct);
 eq("junk rows are ignored", { five: null, week: null },
     view([r("year", 5, 5000, 900), r("five", NaN, 5000, 900), r("five", 5, null, 900), r("week", "7", 5000, 900), r("week", -1, 5000, 900), null], 1000));
 
+// Which face the card wears: (looked yet, Claude Code here, setup problem, time of the newest number).
+eq("before it has looked, say nothing yet", "wait", face(false, false, "", 0));
+eq("nor with old numbers", "wait", face(false, false, "", 900));
+eq("no Claude Code: say so", "absent", face(true, false, "", 0));
+eq("no Claude Code hides old numbers", "absent", face(true, false, "", 900));
+eq("no Claude Code beats a setup problem", "absent", face(true, false, "x", 900));
+eq("a setup problem is said", "problem", face(true, true, "x", 0));
+eq("and over old numbers", "problem", face(true, true, "x", 900));
+eq("installed, nothing yet", "empty", face(true, true, "", 0));
+eq("numbers", "numbers", face(true, true, "", 900));
+
 // Random: against a plain reference.
 let seed = 11;
 const below = n => (seed = (seed * 48271) % 2147483647) % n;
@@ -61,4 +73,4 @@ if (failures) {
     console.log(`${failures} failures`);
     process.exit(1);
 }
-console.log("ok: view holds on the fixed cases and 20000 random series");
+console.log("ok: view holds on the fixed cases and 20000 random series; face on its nine");
