@@ -132,6 +132,14 @@ Flyout {
     }
 
     Entry {
+        onTriggered: Settings.setCountdownCard(!Settings.countdownShow)
+
+        label: I18n.t("Countdown card")
+        checkable: true
+        ticked: Settings.countdownShow
+    }
+
+    Entry {
         onTriggered: Settings.setDeepseekCard(!Settings.deepseekShow)
 
         label: I18n.t("DeepSeek balance")

@@ -195,6 +195,15 @@ Singleton {
     // A desktop widget's width (a medium macOS widget).
     readonly property int widgetWidth: 340
 
+    // The countdown (services/Countdown.qml, desktop/CountdownCard.qml).
+    readonly property QtObject countdown: QtObject {
+        // Seconds before the start at which a notice is sent: a day, an hour, ten minutes.
+        readonly property var leads: [86400, 3600, 600]
+        // How often the countdown moves, in ms.
+        readonly property int tick: 20000
+        readonly property int titleMax: 80
+    }
+
     // The DeepSeek card's balance graph (desktop/DeepSeekChart.qml).
     readonly property QtObject deepseek: QtObject {
         readonly property int chartHeight: 56
