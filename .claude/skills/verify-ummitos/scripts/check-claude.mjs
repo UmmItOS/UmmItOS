@@ -39,16 +39,20 @@ eq("over 100 is capped", 100, view([r("five", 140, 5000, 900)], 1000).five.pct);
 eq("junk rows are ignored", { five: null, week: null },
     view([r("year", 5, 5000, 900), r("five", NaN, 5000, 900), r("five", 5, null, 900), r("week", "7", 5000, 900), r("week", -1, 5000, 900), null], 1000));
 
-// Which face the card wears: (looked yet, Claude Code here, setup problem, time of the newest number).
-eq("before it has looked, say nothing yet", "wait", face(false, false, "", 0));
-eq("nor with old numbers", "wait", face(false, false, "", 900));
-eq("no Claude Code: say so", "absent", face(true, false, "", 0));
-eq("no Claude Code hides old numbers", "absent", face(true, false, "", 900));
-eq("no Claude Code beats a setup problem", "absent", face(true, false, "x", 900));
-eq("a setup problem is said", "problem", face(true, true, "x", 0));
-eq("and over old numbers", "problem", face(true, true, "x", 900));
-eq("installed, nothing yet", "empty", face(true, true, "", 0));
-eq("numbers", "numbers", face(true, true, "", 900));
+// Which face the card wears: (looked yet, Claude Code here, sign-in, when that was asked, setup problem, newest number).
+eq("before it has looked, say nothing yet", "wait", face(false, false, "", 0, "", 0));
+eq("nor with old numbers", "wait", face(false, false, "out", 950, "", 900));
+eq("no Claude Code: say so", "absent", face(true, false, "", 0, "", 0));
+eq("no Claude Code beats everything else", "absent", face(true, false, "out", 950, "x", 900));
+eq("not logged in", "out", face(true, true, "out", 950, "", 900));
+eq("a login without plan limits", "other", face(true, true, "other", 950, "", 900));
+eq("sign-in comes before a setup problem", "out", face(true, true, "out", 950, "x", 0));
+eq("numbers newer than the question win: out", "numbers", face(true, true, "out", 950, "", 960));
+eq("numbers newer than the question win: other", "numbers", face(true, true, "other", 950, "", 960));
+eq("a setup problem is said", "problem", face(true, true, "ok", 950, "x", 900));
+eq("installed, nothing yet", "empty", face(true, true, "", 0, "", 0));
+for (const auth of ["", "ok", "unknown"])
+    eq(`sign-in '${auth}' claims nothing`, "numbers", face(true, true, auth, 950, "", 900));
 
 // Random: against a plain reference.
 let seed = 11;
@@ -73,4 +77,4 @@ if (failures) {
     console.log(`${failures} failures`);
     process.exit(1);
 }
-console.log("ok: view holds on the fixed cases and 20000 random series; face on its nine");
+console.log("ok: view holds on the fixed cases and 20000 random series; face on its fourteen");

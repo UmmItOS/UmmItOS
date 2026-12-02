@@ -16,7 +16,7 @@ done
 chmod +x "$work/bin/"*
 # Only the tools the script needs, so a Claude Code installed on this machine is not seen.
 mkdir -p "$work/tools"
-for tool in env bash sh jq sqlite3 readlink cat cp mktemp chmod mv mkdir date rm sed seq stat awk grep ln find shred sync dirname basename sort wc tr cut; do
+for tool in env bash sh jq sqlite3 readlink cat cp mktemp chmod mv mkdir date rm sed seq stat awk grep ln find shred sync dirname basename sort wc tr cut timeout sleep; do
 	ln -s "$(command -v "$tool")" "$work/tools/$tool"
 done
 # A stand-in for an installed Claude Code; "gone" takes it away.
@@ -231,6 +231,52 @@ fresh
 echo "{\"rate_limits\":{\"five_hour\":{\"used_percentage\":250,\"resets_at\":$soon}}}" | feed > /dev/null
 is 'over 100 is stored as 100' 100 "$(latest five)"
 is 'no session id: still stored' 1 "$(rows)"
+
+# --auth: the one mode that runs claude. One word out, nothing else of the account.
+# <exit> <json>
+signed() {
+	fresh
+	printf '#!/bin/sh\necho "$* $CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC" >> "%s/calls"\ncat "%s/reply"\nexit %s\n' "$work" "$work" "$1" > "$work/bin/claude"
+	printf '%s' "$2" > "$work/reply"
+	rm -f "$work/calls"
+}
+auth() { "$script" --auth 2> /dev/null < /dev/null; }
+plan='{"loggedIn":true,"authMethod":"claude.ai","apiProvider":"firstParty","email":"PRIVATE-MARK","orgName":"PRIVATE-MARK"}'
+signed 0 "$plan"
+is '--auth: a claude.ai login' ok "$(auth)"
+is '--auth: asks only for the status, with extra traffic off' 'auth status --json 1' "$(cat "$work/calls")"
+[[ ! -e $db ]] && ok '--auth: stores nothing' || no '--auth: stores nothing' made
+signed 1 '{"loggedIn":false,"authMethod":"none","apiProvider":"firstParty"}'
+is '--auth: not logged in' out "$(auth)"
+for method in api_key third_party; do
+	signed 0 "{\"loggedIn\":true,\"authMethod\":\"$method\",\"apiProvider\":\"firstParty\"}"
+	is "--auth: $method has no plan limits" other "$(auth)"
+done
+token='{"loggedIn":true,"authMethod":"oauth_token","apiProvider":"firstParty"}'
+signed 0 "$token"
+is '--auth: a token alone could be either' unknown "$(auth)"
+signed 0 "$token"
+echo '{"env":{"ANTHROPIC_BASE_URL":"https://api.deepseek.example/anthropic"}}' > "$work/claude/settings.json"
+is '--auth: another service set in settings' other "$(auth)"
+signed 1 '{"loggedIn":false}'
+echo '{"env":{"ANTHROPIC_BASE_URL":"https://api.deepseek.example/anthropic"}}' > "$work/claude/settings.json"
+is '--auth: another service, no login' other "$(auth)"
+signed 0 "$plan"
+echo '{"env":{"ANTHROPIC_BASE_URL":"https://api.anthropic.com"}}' > "$work/claude/settings.json"
+is '--auth: Anthropic'\''s own address is not another service' ok "$(auth)"
+signed 0 "$plan"
+is '--auth: another service from the environment' other "$(ANTHROPIC_BASE_URL=https://api.anthropic.com.example "$script" --auth < /dev/null)"
+for reply in '' 'not json' '[]' '{"loggedIn":"yes"}'; do
+	signed 0 "$reply"
+	is "--auth: reply '$reply'" unknown "$(auth)"
+done
+fresh; gone
+is '--auth without Claude Code' unknown "$(auth)"
+fresh
+printf '#!/bin/sh\nsleep 40\n' > "$work/bin/claude"
+began=$SECONDS
+is '--auth: a claude that hangs' unknown "$(auth)"
+((SECONDS - began < 30)) && ok '--auth: and does not wait for it' || no '--auth: and does not wait for it' "$((SECONDS - began))s"
 
 [[ ! -e $work/network ]] && ok 'no request was ever made' || no 'no request was ever made' "$(< "$work/network")"
 ! grep -qE '(curl|wget|api\.anthropic|credentials)' "$script" 2> /dev/null && [[ -e $script ]] && ok 'the script names no network tool or credential' || no 'the script names no network tool or credential' "$script"
