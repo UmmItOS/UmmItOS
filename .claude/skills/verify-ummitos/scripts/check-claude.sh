@@ -164,6 +164,9 @@ mkdir -p "$work/user/.claude"
 "$script" --check; is 'a lone .claude folder is not an install' 1 $?
 
 fresh
+chmod -x "$work/bin/claude"
+"$script" --check; is 'a claude that cannot be run is not an install' 1 $?
+fresh
 "$script" --check; is '--check finds claude on PATH' 0 $?
 fresh; gone
 mkdir -p "$work/user/.local/bin"; cp "$work/claude-stub" "$work/user/.local/bin/claude"
