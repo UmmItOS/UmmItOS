@@ -18,28 +18,38 @@ Singleton {
     readonly property var usage: root.view(root.rows, Math.floor(root.now / 1000))
     readonly property string db: (Quickshell.env("XDG_STATE_HOME") || Settings.home + "/.local/state") + "/ummitos/claude-usage.db"
 
-    // The newest reading per window. Past its reset time a window is estimated to be at 0.
+    // The latest window of each kind. Usage cannot fall inside one, so the highest number is the true one.
     function view(rows: var, now: real): var {
         const out = {
             five: null,
             week: null
         };
-        const newest = {};
         for (const r of rows) {
             if (r === null || (r.win !== "five" && r.win !== "week"))
                 continue;
             if (!Number.isFinite(r.pct) || r.pct < 0 || !Number.isFinite(r.resets) || !Number.isFinite(r.at) || r.at > now + 60)
                 continue;
-            if (!newest[r.win] || r.at >= newest[r.win].at)
-                newest[r.win] = r;
+            const best = out[r.win];
+            if (best === null || r.resets > best.resets)
+                out[r.win] = {
+                    pct: r.pct,
+                    resets: r.resets,
+                    at: r.at
+                };
+            else if (r.resets === best.resets) {
+                best.pct = Math.max(best.pct, r.pct);
+                best.at = Math.max(best.at, r.at);
+            }
         }
-        for (const win in newest) {
-            const r = newest[win];
-            const reset = now >= r.resets;
+        for (const win in out) {
+            const w = out[win];
+            if (w === null)
+                continue;
+            const reset = now >= w.resets;
             out[win] = {
-                pct: reset ? 0 : Math.min(r.pct, 100),
-                resets: r.resets,
-                at: r.at,
+                pct: reset ? 0 : Math.min(w.pct, 100),
+                resets: w.resets,
+                at: w.at,
                 reset: reset
             };
         }
