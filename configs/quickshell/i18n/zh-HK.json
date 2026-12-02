@@ -698,10 +698,7 @@
     "Claude Code usage history": "Claude Code 用量紀錄",
     "How much of your limits was used and when, with Claude Code's session IDs, for the desktop card.": "限額用咗幾多、幾時用，同 Claude Code 嘅 session ID，畀桌面卡片用。",
     "Kept by the status line script (script/misc/claude-statusline.sh) in ~/.local/state/ummitos/claude-usage.db.": "由狀態列腳本（script/misc/claude-statusline.sh）存喺 ~/.local/state/ummitos/claude-usage.db。",
-    "Running": "開緊",
-    "Not running": "未開",
     "Numbers from %1": "%1 嘅數字",
     "You don't have Claude Code.": "你冇 Claude Code。",
-    "Claude Code is not logged in.": "Claude Code 未登入。",
     "This login has no usage limits to show.": "呢個登入冇用量限額可以顯示。"
 }

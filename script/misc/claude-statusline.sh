@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
 # Claude Code's status line: keeps the 5-hour and weekly usage it hands over, for the desktop card.
 # It makes no request of its own. Claude Code has the numbers only after a successful reply.
-# --auth is the one mode that runs claude, and it does so with no network.
 # Usage: claude-statusline.sh                          (the status line, JSON on stdin)
 #        claude-statusline.sh --install | --uninstall  (our statusLine in Claude Code's settings)
 #        claude-statusline.sh --check                  (exit 0 when Claude Code is here)
-#        claude-statusline.sh --auth                   (ok, out, other or unknown)
 # Exit of --install: 3 another statusLine is set, 4 no Claude Code, 5 unreadable settings.
 # Style: https://style.ysap.sh/
 
@@ -20,31 +18,12 @@ installed() {
 	[[ -x $(command -v claude) || -x $HOME/.local/bin/claude ]]
 }
 
-# One word about the login: out, other (no claude.ai limits), ok, or unknown. Nothing else of the account leaves.
-auth() {
-	local bin base reply
-	bin=$(command -v claude)
-	[[ -x $bin ]] || bin=$HOME/.local/bin/claude
-	[[ -x $bin ]] || { echo unknown; return; }
-	base=${ANTHROPIC_BASE_URL:-$(jq -r '.env.ANTHROPIC_BASE_URL // empty' "$dir/settings.json" 2> /dev/null)}
-	if [[ -n $base && ! $base =~ ^https://api\.anthropic\.com(/|$) ]]; then
-		echo other
-		return
-	fi
-	# No network namespace, no run: a token or API key login would go online otherwise.
-	reply=$(cd "$HOME" && CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 timeout 15 unshare --map-current-user --net "$bin" auth status --json 2> /dev/null < /dev/null)
-	jq -r 'if type != "object" then "unknown"
-		elif .loggedIn == false then "out"
-		elif .loggedIn != true then "unknown"
-		elif .authMethod == "claude.ai" then "ok"
-		elif .authMethod == "api_key" or .authMethod == "third_party" then "other"
-		else "unknown" end' <<< "$reply" 2> /dev/null | grep . || echo unknown
-}
-
 settings() { # <install|uninstall>
 	local file=$dir/settings.json self command current new tmp
 	if [[ $1 == install ]]; then
-		installed && [[ -d $dir ]] || return 4
+		installed || return 4
+		# A new install has neither folder yet: one for its settings, one the shell watches.
+		(umask 077 && mkdir -p "$dir" "$state") || return 1
 	else
 		[[ -f $file ]] || return 0
 	fi
@@ -74,15 +53,13 @@ case $1 in
 		installed
 		exit
 		;;
-	--auth)
-		auth
-		exit 0
-		;;
 	--install | --uninstall)
 		settings "${1#--}"
 		exit
 		;;
 esac
+
+input=$(cat)
 
 # One line per window that is there: window, percent, reset time, session. Anything odd is left out.
 readings=$(jq -r '
@@ -93,7 +70,16 @@ readings=$(jq -r '
 	| select((.[1].used_percentage | type) == "number" and (.[1].resets_at | type) == "number")
 	| select(.[1].used_percentage >= 0 and .[1].resets_at > 0)
 	| "\(.[0]) \([.[1].used_percentage, 100] | min) \(.[1].resets_at | floor) \($s)"
-' 2> /dev/null)
+' 2> /dev/null <<< "$input")
+
+# A reply with token counts but no limits at all: this login has none. Its size tells replies apart.
+spent=$(jq -r '
+	((.session_id // "") | if type == "string" and test("^[A-Za-z0-9-]{1,64}$") then . else "-" end) as $s
+	| select(((.rate_limits // {}) | .five_hour == null and .seven_day == null and .spend_limit == null))
+	| ([.context_window.current_usage | objects | .[] | numbers] | add // 0 | floor)
+	| select(. > 0)
+	| "\(.) \($s)"
+' 2> /dev/null <<< "$input")
 
 line=
 sql=
@@ -109,6 +95,15 @@ while read -r win pct resets session; do
 insert or replace into seen select '$session', '$win', $pct, $resets, $now where not exists ($said);
 "
 done <<< "$readings"
+
+if [[ -n $spent ]]; then
+	read -r size session <<< "$spent"
+	# A session that had limits and now shows none only saw its windows run out.
+	new="not exists (select 1 from seen where session = '$session' and (win != 'none' or pct = $size))"
+	sql+="insert into reading select $now, 'none', $size, 0 where $new;
+insert or replace into seen select '$session', 'none', $size, 0, $now where $new;
+"
+fi
 
 if [[ -n $sql ]]; then
 	umask 077

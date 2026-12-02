@@ -206,17 +206,12 @@ Singleton {
 
     // The Claude Code usage card (desktop/ClaudeCard.qml).
     readonly property QtObject claude: QtObject {
-        // How often the recorded readings are read from disk, in ms.
-        readonly property int tick: 10000
-        // Seconds between two sign-in checks.
-        readonly property int authGap: 600
+        // How often the countdown to a reset moves on, in ms.
+        readonly property int tick: 30000
         // Percent used at which a bar turns amber, then red.
         readonly property int warn: 75
         readonly property int high: 90
         readonly property int bar: 8
-        readonly property int dot: 8
-        readonly property real halo: 1.8
-        readonly property real haloOpacity: 0.35
     }
 
     // The DeepSeek card's balance graph (desktop/DeepSeekChart.qml).

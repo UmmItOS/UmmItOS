@@ -126,7 +126,6 @@ Variants {
                 id: claude
 
                 anchors.right: parent.right
-                seen: win.seen
             }
         }
     }

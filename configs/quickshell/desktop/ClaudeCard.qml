@@ -9,15 +9,13 @@ Rectangle {
     id: card
 
     readonly property bool wanted: Settings.claudeShow && card.face !== "wait"
-    // Whether the desktop shows, so the halo does not move under a window.
-    property bool seen: true
     readonly property var usage: ClaudeUsage.usage
     readonly property real latest: Math.max(card.usage.five?.at ?? 0, card.usage.week?.at ?? 0)
-    readonly property string face: ClaudeUsage.face(ClaudeUsage.detected, ClaudeUsage.available, ClaudeUsage.auth, ClaudeUsage.authAt, ClaudeUsage.problem, card.latest)
+    readonly property string face: ClaudeUsage.face(ClaudeUsage.detected, ClaudeUsage.available, ClaudeUsage.noneAt(ClaudeUsage.rows, ClaudeUsage.now / 1000), ClaudeUsage.problem, card.latest)
     readonly property bool absent: card.face === "absent"
-    // Nothing to measure: no Claude Code, no login, or a login without plan limits.
-    readonly property bool bare: card.absent || card.face === "out" || card.face === "other"
-    readonly property string note: card.absent ? I18n.t("You don't have Claude Code.") : card.face === "out" ? I18n.t("Claude Code is not logged in.") : card.face === "other" ? I18n.t("This login has no usage limits to show.") : card.face === "problem" ? I18n.t(ClaudeUsage.problem) : card.face === "empty" ? I18n.t("Numbers appear after Claude Code's next reply.") : ""
+    // Nothing to measure: no Claude Code, or a login without plan limits.
+    readonly property bool bare: card.absent || card.face === "other"
+    readonly property string note: card.absent ? I18n.t("You don't have Claude Code.") : card.face === "other" ? I18n.t("This login has no usage limits to show.") : card.face === "problem" ? I18n.t(ClaudeUsage.problem) : card.face === "empty" ? I18n.t("Numbers appear after Claude Code's next reply.") : ""
 
     implicitWidth: Theme.widgetWidth
     implicitHeight: body.implicitHeight + Theme.spacing.large * 2
@@ -156,60 +154,6 @@ Rectangle {
                 font.weight: Theme.weight.medium
             }
 
-            Rectangle {
-                id: dot
-
-                visible: !card.absent
-
-                implicitWidth: Theme.claude.dot
-                implicitHeight: Theme.claude.dot
-                radius: width / 2
-                color: ClaudeUsage.open ? Theme.good : Theme.dim
-
-                Behavior on color {
-                    FastColor {}
-                }
-
-                Rectangle {
-                    id: halo
-
-                    anchors.fill: parent
-                    radius: dot.radius
-                    color: dot.color
-                    opacity: 0
-
-                    ParallelAnimation {
-                        running: ClaudeUsage.open && card.seen && card.visible && !Lock.locked
-                        loops: Animation.Infinite
-                        onStopped: halo.opacity = 0
-
-                        NumberAnimation {
-                            target: halo
-                            property: "scale"
-                            from: 1
-                            to: Theme.claude.halo
-                            duration: Theme.duration.glow
-                        }
-
-                        NumberAnimation {
-                            target: halo
-                            property: "opacity"
-                            from: Theme.claude.haloOpacity
-                            to: 0
-                            duration: Theme.duration.glow
-                        }
-                    }
-                }
-            }
-
-            Text {
-                visible: !card.absent
-                textFormat: Text.PlainText
-                text: ClaudeUsage.open ? I18n.t("Running") : I18n.t("Not running")
-                color: Theme.dim
-                font.family: Theme.font
-                font.pixelSize: Theme.fontSize.smaller
-            }
         }
 
         Meter {
