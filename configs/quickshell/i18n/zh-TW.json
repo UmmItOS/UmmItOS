@@ -700,5 +700,6 @@
     "Kept by the status line script (script/misc/claude-statusline.sh) in ~/.local/state/ummitos/claude-usage.db.": "由狀態列腳本（script/misc/claude-statusline.sh）存放在 ~/.local/state/ummitos/claude-usage.db。",
     "Running": "執行中",
     "Not running": "未執行",
-    "Numbers from %1": "%1 的數字"
+    "Numbers from %1": "%1 的數字",
+    "You don't have Claude Code.": "你沒有 Claude Code。"
 }

@@ -11,8 +11,9 @@ Singleton {
 
     property var rows: []
     property bool open: false
-    // Claude Code is on this machine; without it nothing is shown, read or changed.
+    // Claude Code is on this machine; without it nothing is read or changed. Unknown until `detected`.
     property bool available: false
+    property bool detected: false
     // Why the status line could not be set up, in English; shown through I18n.t.
     property string problem: ""
     // When the files were last read, in ms.
@@ -56,6 +57,17 @@ Singleton {
             };
         }
         return out;
+    }
+
+    // What the card says; "wait" keeps it from claiming anything before the first look.
+    function face(detected: bool, available: bool, problem: string, latest: real): string {
+        if (!detected)
+            return "wait";
+        if (!available)
+            return "absent";
+        if (problem !== "")
+            return "problem";
+        return latest === 0 ? "empty" : "numbers";
     }
 
     function read(): void {
@@ -118,7 +130,10 @@ Singleton {
 
         command: ["sh", "-c", 'd=$(readlink -f "$1"); for s in "$d/../../script/misc/claude-statusline.sh" "$HOME/script/misc/claude-statusline.sh"; do [ -x "$s" ] && exec "$s" --check; done; exit 127', "sh", Quickshell.shellDir]
 
-        onExited: code => root.available = code === 0
+        onExited: code => {
+            root.available = code === 0;
+            root.detected = true;
+        }
     }
 
     Process {

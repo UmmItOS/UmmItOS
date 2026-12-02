@@ -8,12 +8,14 @@ import ".."
 Rectangle {
     id: card
 
-    readonly property bool wanted: Settings.claudeShow && ClaudeUsage.available
+    readonly property bool wanted: Settings.claudeShow && card.face !== "wait"
     // Whether the desktop shows, so the halo does not move under a window.
     property bool seen: true
     readonly property var usage: ClaudeUsage.usage
     readonly property real latest: Math.max(card.usage.five?.at ?? 0, card.usage.week?.at ?? 0)
-    readonly property string note: ClaudeUsage.problem !== "" ? I18n.t(ClaudeUsage.problem) : card.latest === 0 ? I18n.t("Numbers appear after Claude Code's next reply.") : ""
+    readonly property string face: ClaudeUsage.face(ClaudeUsage.detected, ClaudeUsage.available, ClaudeUsage.problem, card.latest)
+    readonly property bool absent: card.face === "absent"
+    readonly property string note: card.absent ? I18n.t("You don't have Claude Code.") : card.face === "problem" ? I18n.t(ClaudeUsage.problem) : card.face === "empty" ? I18n.t("Numbers appear after Claude Code's next reply.") : ""
 
     implicitWidth: Theme.widgetWidth
     implicitHeight: body.implicitHeight + Theme.spacing.large * 2
@@ -155,6 +157,8 @@ Rectangle {
             Rectangle {
                 id: dot
 
+                visible: !card.absent
+
                 implicitWidth: Theme.claude.dot
                 implicitHeight: Theme.claude.dot
                 radius: width / 2
@@ -197,6 +201,7 @@ Rectangle {
             }
 
             Text {
+                visible: !card.absent
                 textFormat: Text.PlainText
                 text: ClaudeUsage.open ? I18n.t("Running") : I18n.t("Not running")
                 color: Theme.dim
@@ -208,13 +213,13 @@ Rectangle {
         Meter {
             Layout.fillWidth: true
             title: I18n.t("5 hours")
-            entry: card.usage.five
+            entry: card.absent ? null : card.usage.five
         }
 
         Meter {
             Layout.fillWidth: true
             title: I18n.t("This week")
-            entry: card.usage.week
+            entry: card.absent ? null : card.usage.week
         }
 
         Text {
@@ -223,7 +228,7 @@ Rectangle {
             textFormat: Text.PlainText
             text: card.note !== "" ? card.note : I18n.t("Numbers from %1").arg(Qt.formatDateTime(new Date(card.latest * 1000), "ddd d MMM HH:mm"))
             wrapMode: Text.WordWrap
-            color: ClaudeUsage.problem !== "" ? Theme.warn : Theme.dim
+            color: card.face === "problem" ? Theme.warn : Theme.dim
             font.family: Theme.font
             font.pixelSize: Theme.fontSize.smaller
         }

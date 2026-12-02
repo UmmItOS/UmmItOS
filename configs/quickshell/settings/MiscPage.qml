@@ -74,7 +74,7 @@ ColumnLayout {
 
     SettingRow {
         title: I18n.t("Claude Code usage")
-        hint: !ClaudeUsage.available ? I18n.t("Claude Code is not set up on this machine.") : ClaudeUsage.problem !== "" ? I18n.t(ClaudeUsage.problem) : I18n.t("A desktop card with your 5-hour and weekly limits. It adds a status line to Claude Code and makes no requests of its own.")
+        hint: ClaudeUsage.detected && !ClaudeUsage.available ? I18n.t("You don't have Claude Code.") : ClaudeUsage.problem !== "" ? I18n.t(ClaudeUsage.problem) : I18n.t("A desktop card with your 5-hour and weekly limits. It adds a status line to Claude Code and makes no requests of its own.")
 
         Toggle {
             onToggled: Settings.setClaudeCard(!Settings.claudeShow)
@@ -82,9 +82,6 @@ ColumnLayout {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             checked: Settings.claudeShow
-            // Left on when Claude Code is removed, it can still be switched off.
-            enabled: ClaudeUsage.available || Settings.claudeShow
-            opacity: enabled ? 1 : Theme.disabledOpacity
         }
     }
 

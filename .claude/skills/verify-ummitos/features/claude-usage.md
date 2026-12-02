@@ -10,7 +10,7 @@ A desktop card with Claude Code's 5-hour and weekly usage. Claude Code hands the
 - `claude-states`: no numbers yet, bars with reset times, amber from 75% and red from 90%, and "Reset since last seen (estimate)" once a reset time passes.
 - `claude-open`: "Running" or "Not running", from `pgrep -x claude`.
 
-- `claude-absent`: without Claude Code there is no card and no menu row, the Settings switch says why, and nothing is written.
+- `claude-absent`: without Claude Code the card and the Settings switch say "You don't have Claude Code.", and nothing is written.
 
 ## How to get to it (user POV)
 
