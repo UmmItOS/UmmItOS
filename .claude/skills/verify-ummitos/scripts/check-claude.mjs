@@ -1,0 +1,56 @@
+#!/usr/bin/env node
+// check-claude.mjs: ClaudeUsage.view(), what the card shows from stored readings, on fixed and random input.
+// Usage: node check-claude.mjs [file]   (exit 0 = holds)
+import { relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { lift } from "./lift.mjs";
+
+const repo = fileURLToPath(new URL("../../../../", import.meta.url));
+const file = process.argv[2] ? relative(repo, resolve(process.argv[2])) : "configs/quickshell/services/ClaudeUsage.qml";
+const view = lift(file, ["view"]);
+
+let failures = 0;
+function eq(what, want, got) {
+    if (JSON.stringify(want) !== JSON.stringify(got) && failures++ < 8)
+        console.log(`FAIL ${what}\n     want ${JSON.stringify(want)}\n     got  ${JSON.stringify(got)}`);
+}
+const r = (win, pct, resets, at) => ({ win, pct, resets, at });
+const e = (pct, resets, at, reset) => ({ pct, resets, at, reset });
+
+eq("no rows", { five: null, week: null }, view([], 1000));
+eq("one window", { five: e(23.5, 5000, 900, false), week: null }, view([r("five", 23.5, 5000, 900)], 1000));
+eq("newest wins, whatever the order", e(30, 5000, 950, false), view([r("five", 30, 5000, 950), r("five", 20, 5000, 900)], 1000).five);
+eq("same second: the later row wins", e(31, 5000, 950, false), view([r("five", 30, 5000, 950), r("five", 31, 5000, 950)], 1000).five);
+eq("a lower newer number is believed", e(2, 5000, 960, false), view([r("five", 90, 5000, 950), r("five", 2, 5000, 960)], 1000).five);
+eq("just before the reset", e(80, 1001, 900, false), view([r("five", 80, 1001, 900)], 1000).five);
+eq("at the reset it is 0", e(0, 1000, 900, true), view([r("five", 80, 1000, 900)], 1000).five);
+eq("long after the reset", e(0, 1000, 900, true), view([r("week", 80, 1000, 900)], 99999999).week);
+eq("a reading from the future is ignored", e(10, 5000, 900, false), view([r("five", 10, 5000, 900), r("five", 99, 5000, 2000)], 1000).five);
+eq("a little clock skew is fine", e(11, 5000, 1030, false), view([r("five", 11, 5000, 1030)], 1000).five);
+eq("over 100 is capped", 100, view([r("five", 140, 5000, 900)], 1000).five.pct);
+eq("junk rows are ignored", { five: null, week: null },
+    view([r("year", 5, 5000, 900), r("five", NaN, 5000, 900), r("five", 5, null, 900), r("week", "7", 5000, 900), r("week", -1, 5000, 900), null], 1000));
+
+// Random: against a plain reference.
+let seed = 11;
+const below = n => (seed = (seed * 48271) % 2147483647) % n;
+for (let i = 0; i < 20000; i++) {
+    const now = 100000 + below(1000);
+    const rows = Array.from({ length: below(8) }, () => r(["five", "week"][below(2)], below(130), now - 500 + below(1000), now - 400 + below(600)));
+    const want = {};
+    for (const win of ["five", "week"]) {
+        let best = null;
+        for (const x of rows)
+            if (x.win === win && x.at <= now + 60 && (best === null || x.at >= best.at)) best = x;
+        want[win] = best === null ? null : e(now >= best.resets ? 0 : Math.min(best.pct, 100), best.resets, best.at, now >= best.resets);
+    }
+    const before = JSON.stringify(rows);
+    eq(`random ${i} ${before} now=${now}`, want, view(rows, now));
+    eq("rows are left as they were", before, JSON.stringify(rows));
+}
+
+if (failures) {
+    console.log(`${failures} failures`);
+    process.exit(1);
+}
+console.log("ok: view holds on the fixed cases and 20000 random series");
