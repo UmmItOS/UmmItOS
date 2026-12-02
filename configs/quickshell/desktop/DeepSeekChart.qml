@@ -75,7 +75,7 @@ ColumnLayout {
         Text {
             Layout.fillWidth: true
             textFormat: Text.PlainText
-            text: I18n.t("Since %1").arg(Qt.formatDateTime(new Date(DeepSeek.series[0].t * 1000), I18n.t("d MMM, HH:mm")))
+            text: DeepSeek.series.length > 0 ? I18n.t("Since %1").arg(Qt.formatDateTime(new Date(DeepSeek.series[0].t * 1000), I18n.t("d MMM, HH:mm"))) : ""
             color: Theme.dim
             font.family: Theme.font
             font.pixelSize: Theme.fontSize.smaller
