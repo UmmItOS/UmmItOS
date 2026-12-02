@@ -698,7 +698,7 @@
     "Claude Code's settings file could not be read.": "無法讀取 Claude Code 的設定檔。",
     "Could not change Claude Code's settings.": "無法變更 Claude Code 的設定。",
     "Claude Code usage history": "Claude Code 用量紀錄",
-    "How much of your limits was used and when, for the desktop card.": "限額用了多少、何時使用，供桌面卡片使用。",
+    "How much of your limits was used and when, with Claude Code's session IDs, for the desktop card.": "限額用了多少、何時使用，以及 Claude Code 的 session ID，供桌面卡片使用。",
     "Kept by the status line script (script/misc/claude-statusline.sh) in ~/.local/state/ummitos/claude-usage.db.": "由狀態列腳本（script/misc/claude-statusline.sh）存放在 ~/.local/state/ummitos/claude-usage.db。",
     "Running": "執行中",
     "Not running": "未執行"

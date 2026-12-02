@@ -9,6 +9,8 @@ Rectangle {
     id: card
 
     readonly property bool wanted: Settings.claudeShow
+    // Whether the desktop shows, so the halo does not move under a window.
+    property bool seen: true
     readonly property var usage: ClaudeUsage.usage
     readonly property real latest: Math.max(card.usage.five?.at ?? 0, card.usage.week?.at ?? 0)
     readonly property string note: ClaudeUsage.problem !== "" ? I18n.t(ClaudeUsage.problem) : card.latest === 0 ? I18n.t("Numbers appear after Claude Code's next reply.") : ""
@@ -171,7 +173,7 @@ Rectangle {
                     opacity: 0
 
                     ParallelAnimation {
-                        running: ClaudeUsage.open && card.visible && !Lock.locked
+                        running: ClaudeUsage.open && card.seen && card.visible && !Lock.locked
                         loops: Animation.Infinite
                         onStopped: halo.opacity = 0
 

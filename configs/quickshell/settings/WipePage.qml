@@ -82,7 +82,7 @@ ColumnLayout {
         {
             key: "claude",
             title: I18n.t("Claude Code usage history"),
-            hint: I18n.t("How much of your limits was used and when, for the desktop card."),
+            hint: I18n.t("How much of your limits was used and when, with Claude Code's session IDs, for the desktop card."),
             by: I18n.t("Kept by the status line script (script/misc/claude-statusline.sh) in ~/.local/state/ummitos/claude-usage.db.")
         },
         {
