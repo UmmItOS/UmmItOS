@@ -12,6 +12,8 @@ A desktop card with Claude Code's 5-hour and weekly usage. Claude Code hands the
 
 - `claude-absent`: without Claude Code the card and the Settings switch say "You don't have Claude Code.", and nothing is written.
 
+- `claude-login`: not logged in, or a login without plan limits, is said on the card; a stub `claude` in `~/.local/bin` of the fake HOME that prints the status JSON drives it.
+
 ## How to get to it (user POV)
 
 - Settings, Misc, "Claude Code usage", or the desktop right-click menu.

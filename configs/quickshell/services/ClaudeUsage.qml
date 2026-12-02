@@ -5,7 +5,7 @@ import Quickshell.Io
 import QtQuick
 import ".."
 
-// Claude Code's 5-hour and weekly usage for the desktop card, read from what its status line recorded; nothing here goes online.
+// Claude Code's 5-hour and weekly usage for the desktop card, read from what its status line recorded; nothing here goes online (the sign-in check runs with no network).
 Singleton {
     id: root
 
@@ -14,6 +14,9 @@ Singleton {
     // Claude Code is on this machine; without it nothing is read or changed. Unknown until `detected`.
     property bool available: false
     property bool detected: false
+    // "ok", "out", "other" or "unknown" from the last sign-in check, and when it was asked, in seconds.
+    property string auth: ""
+    property real authAt: 0
     // Why the status line could not be set up, in English; shown through I18n.t.
     property string problem: ""
     // When the files were last read, in ms.
@@ -60,11 +63,14 @@ Singleton {
     }
 
     // What the card says; "wait" keeps it from claiming anything before the first look.
-    function face(detected: bool, available: bool, problem: string, latest: real): string {
+    function face(detected: bool, available: bool, auth: string, checkedAt: real, problem: string, latest: real): string {
         if (!detected)
             return "wait";
         if (!available)
             return "absent";
+        // Numbers that arrived since the question was asked outweigh its answer.
+        if ((auth === "out" || auth === "other") && latest <= checkedAt)
+            return auth;
         if (problem !== "")
             return "problem";
         return latest === 0 ? "empty" : "numbers";
@@ -78,6 +84,15 @@ Singleton {
     function detect(): void {
         if (!detector.running)
             detector.running = true;
+    }
+
+    // Asks who is signed in: when the card comes on, and when Claude Code opens, at most once per gap.
+    function ask(force: bool): void {
+        const now = Math.floor(Date.now() / 1000);
+        if (asker.running || !Settings.claudeShow || !root.available || (!force && now - root.authAt < Theme.claude.authGap))
+            return;
+        root.authAt = now;
+        asker.running = true;
     }
 
     // Puts our status line into Claude Code's settings, or takes it out.
@@ -96,7 +111,12 @@ Singleton {
         if (available && Settings.claudeShow) {
             root.setup(true);
             root.read();
+            root.ask(true);
         }
+    }
+    onOpenChanged: {
+        if (open)
+            root.ask(false);
     }
     Component.onCompleted: {
         if (Settings.claudeShow)
@@ -114,7 +134,9 @@ Singleton {
                 const cut = text.indexOf("\n");
                 if (cut < 0)
                     return;
-                root.open = text.slice(0, cut) === "open";
+                // The sign-in check is a claude process too.
+                if (!asker.running)
+                    root.open = text.slice(0, cut) === "open";
                 root.now = Date.now();
                 try {
                     root.rows = JSON.parse(text.slice(cut + 1).trim() || "[]");
@@ -133,6 +155,16 @@ Singleton {
         onExited: code => {
             root.available = code === 0;
             root.detected = true;
+        }
+    }
+
+    Process {
+        id: asker
+
+        command: ["sh", "-c", 'd=$(readlink -f "$1"); for s in "$d/../../script/misc/claude-statusline.sh" "$HOME/script/misc/claude-statusline.sh"; do [ -x "$s" ] && exec "$s" --auth; done; exit 127', "sh", Quickshell.shellDir]
+
+        stdout: StdioCollector {
+            onStreamFinished: root.auth = text.trim()
         }
     }
 
@@ -160,6 +192,7 @@ Singleton {
 
         function onClaudeShowChanged(): void {
             root.setup(Settings.claudeShow);
+            root.ask(true);
         }
     }
 

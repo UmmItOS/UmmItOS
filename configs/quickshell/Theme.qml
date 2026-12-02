@@ -208,6 +208,8 @@ Singleton {
     readonly property QtObject claude: QtObject {
         // How often the recorded readings are read from disk, in ms.
         readonly property int tick: 10000
+        // Seconds between two sign-in checks.
+        readonly property int authGap: 600
         // Percent used at which a bar turns amber, then red.
         readonly property int warn: 75
         readonly property int high: 90

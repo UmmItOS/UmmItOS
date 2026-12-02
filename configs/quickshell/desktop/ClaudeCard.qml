@@ -13,9 +13,11 @@ Rectangle {
     property bool seen: true
     readonly property var usage: ClaudeUsage.usage
     readonly property real latest: Math.max(card.usage.five?.at ?? 0, card.usage.week?.at ?? 0)
-    readonly property string face: ClaudeUsage.face(ClaudeUsage.detected, ClaudeUsage.available, ClaudeUsage.problem, card.latest)
+    readonly property string face: ClaudeUsage.face(ClaudeUsage.detected, ClaudeUsage.available, ClaudeUsage.auth, ClaudeUsage.authAt, ClaudeUsage.problem, card.latest)
     readonly property bool absent: card.face === "absent"
-    readonly property string note: card.absent ? I18n.t("You don't have Claude Code.") : card.face === "problem" ? I18n.t(ClaudeUsage.problem) : card.face === "empty" ? I18n.t("Numbers appear after Claude Code's next reply.") : ""
+    // Nothing to measure: no Claude Code, no login, or a login without plan limits.
+    readonly property bool bare: card.absent || card.face === "out" || card.face === "other"
+    readonly property string note: card.absent ? I18n.t("You don't have Claude Code.") : card.face === "out" ? I18n.t("Claude Code is not logged in.") : card.face === "other" ? I18n.t("This login has no usage limits to show.") : card.face === "problem" ? I18n.t(ClaudeUsage.problem) : card.face === "empty" ? I18n.t("Numbers appear after Claude Code's next reply.") : ""
 
     implicitWidth: Theme.widgetWidth
     implicitHeight: body.implicitHeight + Theme.spacing.large * 2
@@ -213,13 +215,13 @@ Rectangle {
         Meter {
             Layout.fillWidth: true
             title: I18n.t("5 hours")
-            entry: card.absent ? null : card.usage.five
+            entry: card.bare ? null : card.usage.five
         }
 
         Meter {
             Layout.fillWidth: true
             title: I18n.t("This week")
-            entry: card.absent ? null : card.usage.week
+            entry: card.bare ? null : card.usage.week
         }
 
         Text {

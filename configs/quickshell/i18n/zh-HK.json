@@ -701,5 +701,7 @@
     "Running": "開緊",
     "Not running": "未開",
     "Numbers from %1": "%1 嘅數字",
-    "You don't have Claude Code.": "你冇 Claude Code。"
+    "You don't have Claude Code.": "你冇 Claude Code。",
+    "Claude Code is not logged in.": "Claude Code 未登入。",
+    "This login has no usage limits to show.": "呢個登入冇用量限額可以顯示。"
 }
