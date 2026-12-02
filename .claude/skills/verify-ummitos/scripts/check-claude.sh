@@ -174,7 +174,12 @@ mkdir -p "$work/user/.local/bin"; cp "$work/claude-stub" "$work/user/.local/bin/
 "$script" --check; is '--check finds the native install off PATH' 0 $?
 fresh; gone
 echo '{}' > "$work/user/.claude.json"
-"$script" --check; is '--check counts a Claude Code that has run here' 0 $?
+"$script" --check; is 'a leftover .claude.json is not an install' 1 $?
+# Running claude at all could go online, so detection only looks for the file.
+fresh
+printf '#!/bin/sh\necho ran >> "%s/ran"\n' "$work" > "$work/bin/claude"
+"$script" --check; "$script" --install; "$script" --uninstall
+[[ ! -e $work/ran ]] && ok 'claude is looked for, never run' || no 'claude is looked for, never run' ran
 
 # Taken away after the card was on: switching off still cleans up.
 fresh
