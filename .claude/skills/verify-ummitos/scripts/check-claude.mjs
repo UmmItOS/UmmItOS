@@ -21,7 +21,10 @@ eq("no rows", { five: null, week: null }, view([], 1000));
 eq("one window", { five: e(23.5, 5000, 900, false), week: null }, view([r("five", 23.5, 5000, 900)], 1000));
 eq("newest wins, whatever the order", e(30, 5000, 950, false), view([r("five", 30, 5000, 950), r("five", 20, 5000, 900)], 1000).five);
 eq("same second: the later row wins", e(31, 5000, 950, false), view([r("five", 30, 5000, 950), r("five", 31, 5000, 950)], 1000).five);
-eq("a lower newer number is believed", e(2, 5000, 960, false), view([r("five", 90, 5000, 950), r("five", 2, 5000, 960)], 1000).five);
+// Seen on a real account: usage cannot fall inside a window, so a lower number is a window with old news.
+eq("a lower number in the same window is stale", e(90, 5000, 960, false), view([r("five", 90, 5000, 950), r("five", 2, 5000, 960)], 1000).five);
+eq("a new window starts over", e(3, 23000, 960, false), view([r("five", 90, 5000, 950), r("five", 3, 23000, 960)], 1000).five);
+eq("a late report of an old window is ignored", e(3, 23000, 950, false), view([r("five", 3, 23000, 950), r("five", 90, 5000, 960)], 1000).five);
 eq("just before the reset", e(80, 1001, 900, false), view([r("five", 80, 1001, 900)], 1000).five);
 eq("at the reset it is 0", e(0, 1000, 900, true), view([r("five", 80, 1000, 900)], 1000).five);
 eq("long after the reset", e(0, 1000, 900, true), view([r("week", 80, 1000, 900)], 99999999).week);
@@ -36,13 +39,14 @@ let seed = 11;
 const below = n => (seed = (seed * 48271) % 2147483647) % n;
 for (let i = 0; i < 20000; i++) {
     const now = 100000 + below(1000);
-    const rows = Array.from({ length: below(8) }, () => r(["five", "week"][below(2)], below(130), now - 500 + below(1000), now - 400 + below(600)));
+    // Few reset times, so rows often share a window.
+    const rows = Array.from({ length: below(8) }, () => r(["five", "week"][below(2)], below(130), now - 200 + 150 * below(4), now - 400 + below(600)));
     const want = {};
     for (const win of ["five", "week"]) {
-        let best = null;
-        for (const x of rows)
-            if (x.win === win && x.at <= now + 60 && (best === null || x.at >= best.at)) best = x;
-        want[win] = best === null ? null : e(now >= best.resets ? 0 : Math.min(best.pct, 100), best.resets, best.at, now >= best.resets);
+        const seen = rows.filter(x => x.win === win && x.at <= now + 60);
+        const resets = Math.max(...seen.map(x => x.resets));
+        const same = seen.filter(x => x.resets === resets);
+        want[win] = seen.length === 0 ? null : e(now >= resets ? 0 : Math.min(Math.max(...same.map(x => x.pct)), 100), resets, Math.max(...same.map(x => x.at)), now >= resets);
     }
     const before = JSON.stringify(rows);
     eq(`random ${i} ${before} now=${now}`, want, view(rows, now));
