@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Claude Code's status line: keeps the 5-hour and weekly usage it hands over, for the desktop card.
 # It makes no request of its own. Claude Code has the numbers only after a successful reply.
+# --auth is the one mode that runs claude, and it does so with no network.
 # Usage: claude-statusline.sh                          (the status line, JSON on stdin)
 #        claude-statusline.sh --install | --uninstall  (our statusLine in Claude Code's settings)
 #        claude-statusline.sh --check                  (exit 0 when Claude Code is here)
+#        claude-statusline.sh --auth                   (ok, out, other or unknown)
 # Exit of --install: 3 another statusLine is set, 4 no Claude Code, 5 unreadable settings.
 # Style: https://style.ysap.sh/
 
@@ -16,6 +18,27 @@ keep=604800
 # Looked for, never run. The native folder too: the shell's PATH is not the terminal's.
 installed() {
 	[[ -x $(command -v claude) || -x $HOME/.local/bin/claude ]]
+}
+
+# One word about the login: out, other (no claude.ai limits), ok, or unknown. Nothing else of the account leaves.
+auth() {
+	local bin base reply
+	bin=$(command -v claude)
+	[[ -x $bin ]] || bin=$HOME/.local/bin/claude
+	[[ -x $bin ]] || { echo unknown; return; }
+	base=${ANTHROPIC_BASE_URL:-$(jq -r '.env.ANTHROPIC_BASE_URL // empty' "$dir/settings.json" 2> /dev/null)}
+	if [[ -n $base && ! $base =~ ^https://api\.anthropic\.com(/|$) ]]; then
+		echo other
+		return
+	fi
+	# No network namespace, no run: a token or API key login would go online otherwise.
+	reply=$(cd "$HOME" && CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 timeout 15 unshare --map-current-user --net "$bin" auth status --json 2> /dev/null < /dev/null)
+	jq -r 'if type != "object" then "unknown"
+		elif .loggedIn == false then "out"
+		elif .loggedIn != true then "unknown"
+		elif .authMethod == "claude.ai" then "ok"
+		elif .authMethod == "api_key" or .authMethod == "third_party" then "other"
+		else "unknown" end' <<< "$reply" 2> /dev/null | grep . || echo unknown
 }
 
 settings() { # <install|uninstall>
@@ -50,6 +73,10 @@ case $1 in
 	--check)
 		installed
 		exit
+		;;
+	--auth)
+		auth
+		exit 0
 		;;
 	--install | --uninstall)
 		settings "${1#--}"
