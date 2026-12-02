@@ -16,7 +16,7 @@ done
 chmod +x "$work/bin/"*
 # Only the tools the script needs, so a Claude Code installed on this machine is not seen.
 mkdir -p "$work/tools"
-for tool in env bash sh jq sqlite3 readlink cat cp mktemp chmod mv mkdir date rm sed seq stat awk grep ln find shred sync dirname basename sort wc tr cut timeout sleep unshare; do
+for tool in env bash sh jq sqlite3 readlink cat cp mktemp chmod mv mkdir date rm sed seq stat awk grep ln find shred sync dirname basename sort wc tr cut sleep; do
 	ln -s "$(command -v "$tool")" "$work/tools/$tool"
 done
 # A stand-in for an installed Claude Code; "gone" takes it away.
@@ -132,10 +132,13 @@ is 'install over another statusLine: untouched' '"mine.sh"' "$(cfg .statusLine.c
 fresh
 "$script" --install; is 'no settings file yet: exit 0' 0 $?
 is 'no settings file yet: created with the line' '"command"' "$(cfg .statusLine.type)"
+# A new install has no folder yet; it is made now, so nothing has to try again later.
 fresh
 rm -rf "$work/claude"
-"$script" --install; is 'no Claude Code folder: exit 4' 4 $?
-[[ ! -e $work/claude ]] && ok 'no Claude Code folder: none made' || no 'no Claude Code folder: none made' made
+"$script" --install; is 'installed but never run: install exit 0' 0 $?
+is 'installed but never run: a private folder is made' 700 "$(stat -c %a "$work/claude" 2> /dev/null)"
+is 'installed but never run: the line is there' command "$(cfg .statusLine.type | tr -d '"')"
+[[ -d $work/state/ummitos ]] && ok 'install makes the folder the shell watches' || no 'install makes the folder the shell watches' missing
 fresh
 echo '{broken' > "$work/claude/settings.json"
 "$script" --install; is 'unreadable settings: exit 5' 5 $?
@@ -216,11 +219,11 @@ is 'a path with a space still runs' '5h 7% · 7d 8%' "$out"
 # Other shapes of input.
 fresh
 out=$(echo '{"session_id":"a","model":{"display_name":"other"},"context_window":{"current_usage":{"input_tokens":9}}}' | feed)
-is 'another provider: nothing stored' 0 "$(rows | grep . || echo 0)"
+is 'another provider: no numbers stored' 0 "$(q "select count(*) from reading where win != 'none'" | grep . || echo 0)"
 fresh
 payload a 20 30 | feed > /dev/null
 echo '{"session_id":"b","context_window":{"current_usage":{"input_tokens":9}}}' | feed > /dev/null
-is 'another provider keeps the earlier numbers' 2 "$(rows)"
+is 'another provider keeps the earlier numbers' 2 "$(q "select count(*) from reading where win != 'none'")"
 fresh
 echo '{"rate_limits":{"spend_limit":{"used_percentage":5,"resets_at":9999999999}}}' | feed > /dev/null
 is 'a gateway spend limit alone: nothing stored' 0 "$(rows | grep . || echo 0)"
@@ -232,55 +235,35 @@ echo "{\"rate_limits\":{\"five_hour\":{\"used_percentage\":250,\"resets_at\":$so
 is 'over 100 is stored as 100' 100 "$(latest five)"
 is 'no session id: still stored' 1 "$(rows)"
 
-# --auth: the one mode that runs claude. One word out, nothing else of the account.
-# <exit> <json>
-signed() {
-	fresh
-	printf '#!/bin/sh\necho "$* $CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC" >> "%s/calls"\ncat "%s/reply"\nexit %s\n' "$work" "$work" "$1" > "$work/bin/claude"
-	printf '%s' "$2" > "$work/reply"
-	rm -f "$work/calls"
-}
-auth() { "$script" --auth 2> /dev/null < /dev/null; }
-plan='{"loggedIn":true,"authMethod":"claude.ai","apiProvider":"firstParty","email":"PRIVATE-MARK","orgName":"PRIVATE-MARK"}'
-signed 0 "$plan"
-is '--auth: a claude.ai login' ok "$(auth)"
-is '--auth: asks only for the status, with extra traffic off' 'auth status --json 1' "$(cat "$work/calls")"
-# A token or API key login tries to connect even with extra traffic off, so claude gets no network at all.
-printf '#!/bin/sh\ngrep -c : /proc/net/dev >> "%s/links"\ncat "%s/reply"\n' "$work" "$work" > "$work/bin/claude"
-auth > /dev/null
-is '--auth: claude sees no network but its own loopback' 1 "$(cat "$work/links" 2> /dev/null)"
-[[ ! -e $db ]] && ok '--auth: stores nothing' || no '--auth: stores nothing' made
-signed 1 '{"loggedIn":false,"authMethod":"none","apiProvider":"firstParty"}'
-is '--auth: not logged in' out "$(auth)"
-for method in api_key third_party; do
-	signed 0 "{\"loggedIn\":true,\"authMethod\":\"$method\",\"apiProvider\":\"firstParty\"}"
-	is "--auth: $method has no plan limits" other "$(auth)"
-done
-token='{"loggedIn":true,"authMethod":"oauth_token","apiProvider":"firstParty"}'
-signed 0 "$token"
-is '--auth: a token alone could be either' unknown "$(auth)"
-signed 0 "$token"
-echo '{"env":{"ANTHROPIC_BASE_URL":"https://api.deepseek.example/anthropic"}}' > "$work/claude/settings.json"
-is '--auth: another service set in settings' other "$(auth)"
-signed 1 '{"loggedIn":false}'
-echo '{"env":{"ANTHROPIC_BASE_URL":"https://api.deepseek.example/anthropic"}}' > "$work/claude/settings.json"
-is '--auth: another service, no login' other "$(auth)"
-signed 0 "$plan"
-echo '{"env":{"ANTHROPIC_BASE_URL":"https://api.anthropic.com"}}' > "$work/claude/settings.json"
-is '--auth: Anthropic'\''s own address is not another service' ok "$(auth)"
-signed 0 "$plan"
-is '--auth: another service from the environment' other "$(ANTHROPIC_BASE_URL=https://api.anthropic.com.example "$script" --auth < /dev/null)"
-for reply in '' 'not json' '[]' '{"loggedIn":"yes"}'; do
-	signed 0 "$reply"
-	is "--auth: reply '$reply'" unknown "$(auth)"
-done
-fresh; gone
-is '--auth without Claude Code' unknown "$(auth)"
+# A reply without limits is remembered once per reply, as "none": this login has no plan limits.
+# <session> <input tokens or null>
+reply() { echo "{\"session_id\":\"$1\",\"context_window\":{\"current_usage\":$([[ $2 == null ]] && echo null || echo "{\"input_tokens\":$2}")}}" | feed > /dev/null; }
+nones() { q "select count(*) from reading where win = 'none'" | grep . || echo 0; }
 fresh
-printf '#!/bin/sh\nsleep 40\n' > "$work/bin/claude"
-began=$SECONDS
-is '--auth: a claude that hangs' unknown "$(auth)"
-((SECONDS - began < 30)) && ok '--auth: and does not wait for it' || no '--auth: and does not wait for it' "$((SECONDS - began))s"
+reply a 9
+is 'a reply without limits is noted' 1 "$(nones)"
+reply a 9
+is 'the same reply is not noted twice' 1 "$(nones)"
+reply a 12
+is 'the next reply is' 2 "$(nones)"
+fresh
+reply a null
+is 'before the first reply: nothing noted' 0 "$(nones)"
+reply a 0
+is 'zero tokens, as after compact: nothing noted' 0 "$(nones)"
+fresh
+payload a 20 30 | feed > /dev/null
+reply a 50
+is 'a session that had limits and lost them is not another login' 0 "$(nones)"
+reply b 50
+is 'another session without limits is' 1 "$(nones)"
+
+# The sign-in check is gone: no mode runs claude.
+fresh
+printf '#!/bin/sh\necho ran >> "%s/ran"\n' "$work" > "$work/bin/claude"
+rm -f "$work/ran"
+"$script" --auth < /dev/null > /dev/null 2>&1
+[[ ! -e $work/ran ]] && ok 'no mode runs claude' || no 'no mode runs claude' ran
 
 [[ ! -e $work/network ]] && ok 'no request was ever made' || no 'no request was ever made' "$(< "$work/network")"
 ! grep -qE '(curl|wget|api\.anthropic|credentials)' "$script" 2> /dev/null && [[ -e $script ]] && ok 'the script names no network tool or credential' || no 'the script names no network tool or credential' "$script"

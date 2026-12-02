@@ -9,6 +9,7 @@ const repo = fileURLToPath(new URL("../../../../", import.meta.url));
 const file = process.argv[2] ? relative(repo, resolve(process.argv[2])) : "configs/quickshell/services/ClaudeUsage.qml";
 const view = lift(file, ["view"]);
 const face = lift(file, ["face"]);
+const noneAt = lift(file, ["noneAt"]);
 
 let failures = 0;
 function eq(what, want, got) {
@@ -39,20 +40,23 @@ eq("over 100 is capped", 100, view([r("five", 140, 5000, 900)], 1000).five.pct);
 eq("junk rows are ignored", { five: null, week: null },
     view([r("year", 5, 5000, 900), r("five", NaN, 5000, 900), r("five", 5, null, 900), r("week", "7", 5000, 900), r("week", -1, 5000, 900), null], 1000));
 
-// Which face the card wears: (looked yet, Claude Code here, sign-in, when that was asked, setup problem, newest number).
-eq("before it has looked, say nothing yet", "wait", face(false, false, "", 0, "", 0));
-eq("nor with old numbers", "wait", face(false, false, "out", 950, "", 900));
-eq("no Claude Code: say so", "absent", face(true, false, "", 0, "", 0));
-eq("no Claude Code beats everything else", "absent", face(true, false, "out", 950, "x", 900));
-eq("not logged in", "out", face(true, true, "out", 950, "", 900));
-eq("a login without plan limits", "other", face(true, true, "other", 950, "", 900));
-eq("sign-in comes before a setup problem", "out", face(true, true, "out", 950, "x", 0));
-eq("numbers newer than the question win: out", "numbers", face(true, true, "out", 950, "", 960));
-eq("numbers newer than the question win: other", "numbers", face(true, true, "other", 950, "", 960));
-eq("a setup problem is said", "problem", face(true, true, "ok", 950, "x", 900));
-eq("installed, nothing yet", "empty", face(true, true, "", 0, "", 0));
-for (const auth of ["", "ok", "unknown"])
-    eq(`sign-in '${auth}' claims nothing`, "numbers", face(true, true, auth, 950, "", 900));
+// Which face the card wears: (looked yet, Claude Code here, newest reply without limits, setup problem, newest number).
+eq("before it has looked, say nothing yet", "wait", face(false, false, 0, "", 0));
+eq("nor with old numbers", "wait", face(false, false, 950, "", 900));
+eq("no Claude Code: say so", "absent", face(true, false, 0, "", 0));
+eq("no Claude Code beats everything else", "absent", face(true, false, 950, "x", 900));
+eq("a reply without limits, nothing else", "other", face(true, true, 950, "", 0));
+eq("a reply without limits after the numbers", "other", face(true, true, 950, "", 900));
+eq("numbers after it win", "numbers", face(true, true, 950, "", 960));
+eq("it comes before a setup problem", "other", face(true, true, 950, "x", 0));
+eq("a setup problem is said", "problem", face(true, true, 0, "x", 900));
+eq("installed, nothing yet", "empty", face(true, true, 0, "", 0));
+eq("numbers", "numbers", face(true, true, 0, "", 900));
+
+eq("no such reply", 0, noneAt([r("five", 5, 5000, 900)], 1000));
+eq("the newest one", 950, noneAt([r("none", 9, 0, 950), r("none", 4, 0, 900)], 1000));
+eq("one from the future is ignored", 900, noneAt([r("none", 9, 0, 900), r("none", 4, 0, 2000), null], 1000));
+eq("such a reply is no number", { five: null, week: null }, view([r("none", 9, 0, 900)], 1000));
 
 // Random: against a plain reference.
 let seed = 11;
@@ -77,4 +81,4 @@ if (failures) {
     console.log(`${failures} failures`);
     process.exit(1);
 }
-console.log("ok: view holds on the fixed cases and 20000 random series; face on its fourteen");
+console.log("ok: view holds on the fixed cases and 20000 random series; face and noneAt on theirs");
