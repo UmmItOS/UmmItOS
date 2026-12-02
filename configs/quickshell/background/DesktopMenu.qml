@@ -140,6 +140,14 @@ Flyout {
     }
 
     Entry {
+        onTriggered: Settings.setClaudeCard(!Settings.claudeShow)
+
+        label: I18n.t("Claude Code usage")
+        checkable: true
+        ticked: Settings.claudeShow
+    }
+
+    Entry {
         onTriggered: Settings.setDeepseekCard(!Settings.deepseekShow)
 
         label: I18n.t("DeepSeek balance")

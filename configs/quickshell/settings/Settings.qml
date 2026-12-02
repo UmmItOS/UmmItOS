@@ -91,6 +91,8 @@ Singleton {
     property bool mediaShow: true
     // The next-up countdown card, shown only while something is coming.
     property bool countdownShow: true
+    // The Claude Code usage card; off until asked for, since it adds a status line to Claude Code.
+    property bool claudeShow: false
     // The DeepSeek balance card; off until asked for, since it needs a key.
     property bool deepseekShow: false
     // Which of the account's currencies the card shows: "CNY" or "USD".
@@ -164,7 +166,7 @@ Singleton {
     }
 
     function writeDesktop(): void {
-        desktopConf.setText("activate=" + (activateShow ? 1 : 0) + "\nweather=" + (weatherShow ? 1 : 0) + "\nmic=" + (micListen ? 1 : 0) + "\nmedia=" + (mediaShow ? 1 : 0) + "\nfps=" + (fpsShow ? 1 : 0) + "\nhog=" + (hogWarn ? 1 : 0) + "\ndeepseek=" + (deepseekShow ? 1 : 0) + "\ndeepseekcur=" + deepseekCurrency + "\ndeepseeksec=" + deepseekSeconds + "\ncountdown=" + (countdownShow ? 1 : 0) + "\n");
+        desktopConf.setText("activate=" + (activateShow ? 1 : 0) + "\nweather=" + (weatherShow ? 1 : 0) + "\nmic=" + (micListen ? 1 : 0) + "\nmedia=" + (mediaShow ? 1 : 0) + "\nfps=" + (fpsShow ? 1 : 0) + "\nhog=" + (hogWarn ? 1 : 0) + "\ndeepseek=" + (deepseekShow ? 1 : 0) + "\ndeepseekcur=" + deepseekCurrency + "\ndeepseeksec=" + deepseekSeconds + "\ncountdown=" + (countdownShow ? 1 : 0) + "\nclaude=" + (claudeShow ? 1 : 0) + "\n");
     }
 
     function setActivate(on: bool): void {
@@ -174,6 +176,11 @@ Singleton {
 
     function setMicListen(on: bool): void {
         micListen = on;
+        writeDesktop();
+    }
+
+    function setClaudeCard(on: bool): void {
+        claudeShow = on;
         writeDesktop();
     }
 
@@ -255,7 +262,7 @@ Singleton {
     function scanTraces(): void {
         if (traceScan.running || wiping)
             return;
-        traceScan.command = wiperCommand(["--list", "ocr", "clipboard", "changes", "launches", "place", "wifi", "deepseek", "temp"]);
+        traceScan.command = wiperCommand(["--list", "ocr", "clipboard", "changes", "launches", "place", "wifi", "deepseek", "claude", "temp"]);
         traceScan.running = true;
     }
 
@@ -277,6 +284,8 @@ Singleton {
             WifiStats.forget();
         if (names.includes("deepseek"))
             DeepSeek.forget();
+        if (names.includes("claude"))
+            ClaudeUsage.forget();
         if (names.includes("ocr"))
             Gallery.indexed = 0;
         wiper.counts = ({});
@@ -452,6 +461,8 @@ Singleton {
                     root.weatherShow = line.slice(8) !== "0";
                 else if (line.startsWith("mic="))
                     root.micListen = line.slice(4) !== "0";
+                else if (line.startsWith("claude="))
+                    root.claudeShow = line.slice(7) === "1";
                 else if (line.startsWith("countdown="))
                     root.countdownShow = line.slice(10) !== "0";
                 else if (line.startsWith("media="))
