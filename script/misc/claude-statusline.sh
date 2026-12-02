@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Claude Code's status line: keeps the 5-hour and weekly usage it hands over, for the desktop card.
+# It makes no request of its own. Claude Code has the numbers only after a successful reply.
+# Usage: claude-statusline.sh                          (the status line, JSON on stdin)
+#        claude-statusline.sh --install | --uninstall  (our statusLine in Claude Code's settings)
+# Exit of --install: 3 another statusLine is set, 4 no Claude Code folder, 5 unreadable settings.
+# Style: https://style.ysap.sh/
+
+dir=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
+state=${XDG_STATE_HOME:-$HOME/.local/state}/ummitos
+db=$state/claude-usage.db
+# Seconds a reading is kept: the longer window.
+keep=604800
+
+settings() { # <install|uninstall>
+	local file=$dir/settings.json self command current new tmp
+	[[ -d $dir ]] || return 4
+	self=$(readlink -f "${BASH_SOURCE[0]}")
+	command=$(printf %q "$self")
+	[[ -e $file ]] && file=$(readlink -f "$file")
+	current=$(cat "$file" 2> /dev/null)
+	current=${current:-'{}'}
+	jq -e 'type == "object"' <<< "$current" > /dev/null 2>&1 || return 5
+	# Ours is whatever runs a script of this name; anyone else's stays.
+	if jq -e '.statusLine != null and ((.statusLine.command // "") | endswith("/claude-statusline.sh") | not)' <<< "$current" > /dev/null; then
+		[[ $1 == install ]] && return 3
+		return 0
+	fi
+	if [[ $1 == install ]]; then
+		new=$(jq --arg c "$command" '.statusLine = {type: "command", command: $c}' <<< "$current") || return 5
+	else
+		new=$(jq 'del(.statusLine)' <<< "$current") || return 5
+	fi
+	tmp=$(mktemp "$file.XXXXXX") || return 1
+	[[ -e $file ]] && chmod --reference="$file" "$tmp"
+	printf '%s\n' "$new" > "$tmp" && mv "$tmp" "$file"
+}
+
+case $1 in
+	--install | --uninstall)
+		settings "${1#--}"
+		exit
+		;;
+esac
+
+# One line per window that is there: window, percent, reset time, session. Anything odd is left out.
+readings=$(jq -r '
+	((.session_id // "") | if type == "string" and test("^[A-Za-z0-9-]{1,64}$") then . else "-" end) as $s
+	| (.rate_limits // {}) as $l
+	| (["five", $l.five_hour], ["week", $l.seven_day])
+	| select((.[1].used_percentage | type) == "number" and (.[1].resets_at | type) == "number")
+	| select(.[1].used_percentage >= 0 and .[1].resets_at > 0)
+	| "\(.[0]) \([.[1].used_percentage, 100] | min) \(.[1].resets_at | floor) \($s)"
+' 2> /dev/null)
+
+line=
+sql=
+now=$(date +%s)
+while read -r win pct resets session; do
+	[[ -n $win ]] || continue
+	label=5h
+	[[ $win == week ]] && label=7d
+	line+="${line:+ · }$label ${pct%.*}%"
+	# Only what this session has not said before, so an idle window cannot bring old numbers back.
+	said="select 1 from seen where session = '$session' and win = '$win' and pct = $pct and resets = $resets"
+	sql+="insert into reading select $now, '$win', $pct, $resets where not exists ($said);
+insert or replace into seen select '$session', '$win', $pct, $resets, $now where not exists ($said);
+"
+done <<< "$readings"
+
+if [[ -n $sql ]]; then
+	umask 077
+	mkdir -p "$state"
+	sqlite3 -bail -cmd '.timeout 5000' "$db" > /dev/null 2>&1 <<- SQL
+		begin immediate;
+		create table if not exists reading (at integer, win text, pct real, resets integer);
+		create table if not exists seen (session text, win text, pct real, resets integer, at integer, primary key (session, win));
+		$sql
+		delete from reading where at < $now - $keep;
+		delete from seen where at < $now - $keep;
+		commit;
+	SQL
+fi
+
+# A status line that prints nothing, or fails, leaves its row blank.
+printf '%s\n' "${line:-usage shows after the first reply}"
+exit 0

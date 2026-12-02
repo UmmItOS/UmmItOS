@@ -46,7 +46,7 @@ feed() { "$script" 2> "$work/err"; }
 
 fresh
 out=$(payload a - - | feed); is 'no rate_limits: exit 0' 0 $?
-is 'no rate_limits: nothing stored' 0 "$(rows || echo 0)"
+is 'no rate_limits: nothing stored' 0 "$(rows | grep . || echo 0)"
 [[ -n $out ]] && ok 'no rate_limits: still prints a line' || no 'no rate_limits: still prints a line' "$out"
 
 for bad in '' 'not json' '{"rate_limits":{"five_hour":{"used_percentage":"x","resets_at":1}}}' '{"rate_limits":{"five_hour":{"used_percentage":-4,"resets_at":99}}}' '{"rate_limits":null}' '[1,2]'; do
