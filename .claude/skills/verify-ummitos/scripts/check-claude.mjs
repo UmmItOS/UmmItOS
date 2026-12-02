@@ -30,6 +30,10 @@ eq("at the reset it is 0", e(0, 1000, 900, true), view([r("five", 80, 1000, 900)
 eq("long after the reset", e(0, 1000, 900, true), view([r("week", 80, 1000, 900)], 99999999).week);
 eq("a reading from the future is ignored", e(10, 5000, 900, false), view([r("five", 10, 5000, 900), r("five", 99, 5000, 2000)], 1000).five);
 eq("a little clock skew is fine", e(11, 5000, 1030, false), view([r("five", 11, 5000, 1030)], 1000).five);
+eq("exactly a minute ahead still counts", 7, view([r("five", 7, 5000, 1060)], 1000).five.pct);
+eq("more than a minute ahead does not", null, view([r("five", 7, 5000, 1061)], 1000).five);
+eq("zero is a reading, not nothing", e(0, 5000, 900, false), view([r("five", 0, 5000, 900)], 1000).five);
+eq("one window junk, the other kept", 4, view([r("five", "x", 5000, 900), r("week", 4, 5000, 900)], 1000).week.pct);
 eq("over 100 is capped", 100, view([r("five", 140, 5000, 900)], 1000).five.pct);
 eq("junk rows are ignored", { five: null, week: null },
     view([r("year", 5, 5000, 900), r("five", NaN, 5000, 900), r("five", 5, null, 900), r("week", "7", 5000, 900), r("week", -1, 5000, 900), null], 1000));

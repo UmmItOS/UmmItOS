@@ -14,7 +14,15 @@ for tool in curl wget nc; do
 	printf '#!/bin/sh\necho %s >> "%s/network"\n' "$tool" "$work" > "$work/bin/$tool"
 done
 chmod +x "$work/bin/"*
-export PATH="$work/bin:$PATH"
+# Only the tools the script needs, so a Claude Code installed on this machine is not seen.
+mkdir -p "$work/tools"
+for tool in env bash sh jq sqlite3 readlink cat cp mktemp chmod mv mkdir date rm sed seq stat awk grep ln find shred sync dirname basename sort wc tr cut; do
+	ln -s "$(command -v "$tool")" "$work/tools/$tool"
+done
+# A stand-in for an installed Claude Code; "gone" takes it away.
+printf '#!/bin/sh\nexit 0\n' > "$work/claude-stub"
+chmod +x "$work/claude-stub"
+export PATH="$work/bin:$work/tools"
 
 ok() { echo "ok   $1"; }
 no() { echo "FAIL $1; got: ${2:-nothing}"; failed=1; }
@@ -23,11 +31,14 @@ is() { # <name> <want> <got>
 }
 
 fresh() {
-	rm -rf "$work/state" "$work/claude"
-	mkdir -p "$work/claude"
+	rm -rf "${work:?}/state" "${work:?}/claude" "${work:?}/user"
+	mkdir -p "$work/claude" "$work/user"
+	export HOME=$work/user
+	cp "$work/claude-stub" "$work/bin/claude"
 	export XDG_STATE_HOME=$work/state CLAUDE_CONFIG_DIR=$work/claude
 	db=$work/state/ummitos/claude-usage.db
 }
+gone() { rm -f "$work/bin/claude"; }
 q() { sqlite3 "$db" "$1" 2> /dev/null; }
 rows() { q "select count(*) from reading" || true; }
 latest() { q "select cast(pct as integer) from reading where win='$1' order by at desc, rowid desc limit 1"; }
@@ -138,6 +149,79 @@ fresh
 payload a 5 5 | feed > /dev/null
 got=$("$repo/script/misc/wipe-traces.sh" --list claude | awk -F'\t' '$1 == "file" { print $3 }')
 is 'the wipe page lists the database' "$db" "$got"
+
+# Without Claude Code.
+fresh; gone
+"$script" --check; is 'no Claude Code anywhere: --check says no' 1 $?
+"$script" --install; is 'no Claude Code: install exit 4' 4 $?
+[[ ! -e $work/claude/settings.json ]] && ok 'no Claude Code: no settings file made' || no 'no Claude Code: no settings file made' made
+echo '{"model":"m"}' > "$work/claude/settings.json"
+"$script" --install; is 'no Claude Code, settings present: exit 4' 4 $?
+is 'no Claude Code: settings untouched' '{"model":"m"}' "$(cfg .)"
+[[ ! -e $db ]] && ok 'no Claude Code: no database made' || no 'no Claude Code: no database made' made
+fresh; gone
+mkdir -p "$work/user/.claude"
+"$script" --check; is 'a lone .claude folder is not an install' 1 $?
+
+fresh
+"$script" --check; is '--check finds claude on PATH' 0 $?
+fresh; gone
+mkdir -p "$work/user/.local/bin"; cp "$work/claude-stub" "$work/user/.local/bin/claude"
+"$script" --check; is '--check finds the native install off PATH' 0 $?
+fresh; gone
+echo '{}' > "$work/user/.claude.json"
+"$script" --check; is '--check counts a Claude Code that has run here' 0 $?
+
+# Taken away after the card was on: switching off still cleans up.
+fresh
+"$script" --install
+gone
+"$script" --uninstall; is 'uninstall after Claude Code is gone: exit 0' 0 $?
+is 'uninstall after Claude Code is gone: our line removed' null "$(cfg .statusLine)"
+
+fresh
+"$script" --uninstall; is 'uninstall with no settings file: exit 0' 0 $?
+[[ ! -e $work/claude/settings.json ]] && ok 'uninstall with no settings file: none made' || no 'uninstall with no settings file: none made' made
+fresh
+rm -rf "$work/claude"
+"$script" --uninstall; is 'uninstall with no Claude folder: exit 0' 0 $?
+
+for other in '"mine"' 'false' '{"type":"command"}' '{"type":"command","command":"/x/claude-statusline.sh.bak"}'; do
+	fresh
+	echo "{\"statusLine\":$other}" > "$work/claude/settings.json"
+	"$script" --install 2> /dev/null; is "statusLine $other: install exit 3" 3 $?
+	"$script" --uninstall 2> /dev/null
+	is "statusLine $other: left as it was" "$other" "$(cfg .statusLine)"
+done
+fresh
+echo '{"statusLine":null}' > "$work/claude/settings.json"
+"$script" --install; is 'a null statusLine is free to take' '"command"' "$(cfg .statusLine.type)"
+
+# The installed command must run as Claude Code runs it, through a shell, from any folder.
+fresh
+mkdir -p "$work/with space"; cp "$script" "$work/with space/claude-statusline.sh"
+"$work/with space/claude-statusline.sh" --install
+out=$(payload a 7 8 | (cd / && sh -c "$(jq -r .statusLine.command "$work/claude/settings.json")"))
+is 'a path with a space still runs' '5h 7% · 7d 8%' "$out"
+
+# Other shapes of input.
+fresh
+out=$(echo '{"session_id":"a","model":{"display_name":"other"},"context_window":{"current_usage":{"input_tokens":9}}}' | feed)
+is 'another provider: nothing stored' 0 "$(rows | grep . || echo 0)"
+fresh
+payload a 20 30 | feed > /dev/null
+echo '{"session_id":"b","context_window":{"current_usage":{"input_tokens":9}}}' | feed > /dev/null
+is 'another provider keeps the earlier numbers' 2 "$(rows)"
+fresh
+echo '{"rate_limits":{"spend_limit":{"used_percentage":5,"resets_at":9999999999}}}' | feed > /dev/null
+is 'a gateway spend limit alone: nothing stored' 0 "$(rows | grep . || echo 0)"
+fresh
+echo "{\"rate_limits\":{\"five_hour\":5,\"seven_day\":{\"used_percentage\":9,\"resets_at\":$later}}}" | feed > /dev/null
+is 'one broken window does not lose the other' 'week' "$(q "select group_concat(win) from reading")"
+fresh
+echo "{\"rate_limits\":{\"five_hour\":{\"used_percentage\":250,\"resets_at\":$soon}}}" | feed > /dev/null
+is 'over 100 is stored as 100' 100 "$(latest five)"
+is 'no session id: still stored' 1 "$(rows)"
 
 [[ ! -e $work/network ]] && ok 'no request was ever made' || no 'no request was ever made' "$(< "$work/network")"
 ! grep -qE '(curl|wget|api\.anthropic|credentials)' "$script" 2> /dev/null && [[ -e $script ]] && ok 'the script names no network tool or credential' || no 'the script names no network tool or credential' "$script"
