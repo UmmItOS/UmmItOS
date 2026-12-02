@@ -56,12 +56,16 @@ Singleton {
         {
             name: "Misc",
             icon: "category"
+        },
+        {
+            name: "Countdown",
+            icon: "event"
         }
     ]
 
     // The sidebar's order, the same in every language: what you set up first, then your data, then the system, About last.
     // Indices into pages, which keeps its own order for the page stack and `ipc call settings page`.
-    readonly property var order: ["Wi-Fi", "Bar", "Screenshots", "Record", "Privacy", "Anti-forensics", "Packages", "Update", "Language", "Misc", "About"].map(n => pages.findIndex(p => p.name === n))
+    readonly property var order: ["Wi-Fi", "Bar", "Screenshots", "Countdown", "Record", "Privacy", "Anti-forensics", "Packages", "Update", "Language", "Misc", "About"].map(n => pages.findIndex(p => p.name === n))
 
     readonly property string home: Quickshell.env("HOME")
     // Plain key=value lines, so the script can read them without the shell.
@@ -85,6 +89,8 @@ Singleton {
     property bool activateShow: true
     property bool weatherShow: true
     property bool mediaShow: true
+    // The next-up countdown card, shown only while something is coming.
+    property bool countdownShow: true
     // The DeepSeek balance card; off until asked for, since it needs a key.
     property bool deepseekShow: false
     // Which of the account's currencies the card shows: "CNY" or "USD".
@@ -158,7 +164,7 @@ Singleton {
     }
 
     function writeDesktop(): void {
-        desktopConf.setText("activate=" + (activateShow ? 1 : 0) + "\nweather=" + (weatherShow ? 1 : 0) + "\nmic=" + (micListen ? 1 : 0) + "\nmedia=" + (mediaShow ? 1 : 0) + "\nfps=" + (fpsShow ? 1 : 0) + "\nhog=" + (hogWarn ? 1 : 0) + "\ndeepseek=" + (deepseekShow ? 1 : 0) + "\ndeepseekcur=" + deepseekCurrency + "\ndeepseeksec=" + deepseekSeconds + "\n");
+        desktopConf.setText("activate=" + (activateShow ? 1 : 0) + "\nweather=" + (weatherShow ? 1 : 0) + "\nmic=" + (micListen ? 1 : 0) + "\nmedia=" + (mediaShow ? 1 : 0) + "\nfps=" + (fpsShow ? 1 : 0) + "\nhog=" + (hogWarn ? 1 : 0) + "\ndeepseek=" + (deepseekShow ? 1 : 0) + "\ndeepseekcur=" + deepseekCurrency + "\ndeepseeksec=" + deepseekSeconds + "\ncountdown=" + (countdownShow ? 1 : 0) + "\n");
     }
 
     function setActivate(on: bool): void {
@@ -168,6 +174,11 @@ Singleton {
 
     function setMicListen(on: bool): void {
         micListen = on;
+        writeDesktop();
+    }
+
+    function setCountdownCard(on: bool): void {
+        countdownShow = on;
         writeDesktop();
     }
 
@@ -441,6 +452,8 @@ Singleton {
                     root.weatherShow = line.slice(8) !== "0";
                 else if (line.startsWith("mic="))
                     root.micListen = line.slice(4) !== "0";
+                else if (line.startsWith("countdown="))
+                    root.countdownShow = line.slice(10) !== "0";
                 else if (line.startsWith("media="))
                     root.mediaShow = line.slice(6) !== "0";
                 else if (line.startsWith("fps="))

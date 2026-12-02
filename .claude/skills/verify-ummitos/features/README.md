@@ -38,6 +38,7 @@ This is the maintained source for verifying the user-facing behaviour of the Umm
 | [desktop-menu.md](desktop-menu.md) | Desktop right-click menu: actions, show-on-desktop switches, keyboard | yes (2026-11-18) |
 | [weather.md](weather.md) | Weather card and the widget column: place, forecast, cards closing up when one hides (needs network) | yes (2026-11-27) |
 | [media.md](media.md) | Now playing card: show, switch, scrolling title with faded edges, cover without a frame, progress (needs a fake MPRIS player) | yes (2026-11-27) |
+| [countdown.md](countdown.md) | Countdown card: next exam or deadline, pager, Settings page, notices at 1 day, 1 hour and 10 minutes | yes (2026-12-02) |
 | [deepseek.md](deepseek.md) | DeepSeek balance card: switch, key field in Settings, refresh interval, CNY or USD, too low, refused, remove (needs a stub `curl`) | yes (2026-11-27) |
 | [wallpaper.md](wallpaper.md) | Wallpaper pickers: Alt+W carousel and the right-click drawer (chips, preview, set, shuffle) | yes (2026-11-18) |
 | [heavy-process.md](heavy-process.md) | Heavy process warning on the bar (CPU proven; GPU not drivable here) | partly (2026-11-18) |

@@ -296,6 +296,8 @@ OverlayWindow {
                 AboutPage {}
 
                 MiscPage {}
+
+                CountdownPage {}
             }
         }
     }

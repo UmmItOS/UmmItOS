@@ -66,6 +66,6 @@ Steps (proven 2026-11-27, at 1920×1080):
 ## Gotchas
 
 - The start-up health-check toast sits top right and pushes the column down, so crop below it when reading a screenshot.
-- In the right-click menu, five Down presses land on "Now playing card", not on the DeepSeek row; it takes six.
+- In the right-click menu, six Down presses land on "Countdown card", not on the DeepSeek row; it takes seven.
 - `desktop.conf` is read once at start and the stack does not reload on `touch`, so set the switch through the UI, not by writing the file.
 - Never put a real key in the stack: the fake HOME is deleted by `down.sh`, but the request would still leave the machine.
