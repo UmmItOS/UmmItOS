@@ -258,6 +258,34 @@ is 'a session that had limits and lost them is not another login' 0 "$(nones)"
 reply b 50
 is 'another session without limits is' 1 "$(nones)"
 
+# A reply is told apart by its token counts, so unchanged numbers from a new reply still count.
+# <session> <five percent> <input tokens>
+turn() { payload "$1" "$2" - | jq -c --argjson t "$3" '.context_window.current_usage = {input_tokens: $t}' | feed > /dev/null; }
+fives() { q "select count(*) from reading where win = 'five'"; }
+# Whether the newest numbers are newer than the newest reply without limits.
+cleared() { q "select (select max(at) from reading where win = 'five') > (select max(at) from reading where win = 'none')"; }
+fresh
+turn a 20 100
+turn a 20 100
+is 'a redraw of the same reply is not stored' 1 "$(fives)"
+turn a 20 140
+is 'a new reply with the same numbers is' 2 "$(fives)"
+turn a 20 0
+is 'zero tokens, as after compact, are not a new reply' 2 "$(fives)"
+fresh
+turn plan 20 100
+sleep 1
+reply other 9
+sleep 1
+turn plan 20 100
+is 'an idle plan window does not clear "no limits"' 0 "$(cleared)"
+turn plan 20 160
+is 'the next plan reply does, numbers unchanged' 1 "$(cleared)"
+sleep 1
+reply other 15
+turn plan 20 160
+is 'and another login can take over again' 0 "$(cleared)"
+
 # The sign-in check is gone: no mode runs claude.
 fresh
 printf '#!/bin/sh\necho ran >> "%s/ran"\n' "$work" > "$work/bin/claude"
