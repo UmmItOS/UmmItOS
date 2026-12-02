@@ -61,6 +61,10 @@ esac
 
 input=$(cat)
 
+# The reply's token counts: they tell a new reply from a redraw of the last one.
+size=$(jq -r '[.context_window.current_usage | objects | .[] | numbers] | add // 0 | floor' 2> /dev/null <<< "$input")
+[[ $size =~ ^[0-9]+$ ]] || size=0
+
 # One line per window that is there: window, percent, reset time, session. Anything odd is left out.
 readings=$(jq -r '
 	((.session_id // "") | if type == "string" and test("^[A-Za-z0-9-]{1,64}$") then . else "-" end) as $s
@@ -83,18 +87,25 @@ spent=$(jq -r '
 
 line=
 sql=
+by=
 now=$(date +%s)
 while read -r win pct resets session; do
 	[[ -n $win ]] || continue
 	label=5h
 	[[ $win == week ]] && label=7d
 	line+="${line:+ · }$label ${pct%.*}%"
-	# Only what this session has not said before, so an idle window cannot bring old numbers back.
+	# Only a new reply or new numbers, so an idle window cannot bring old ones back.
 	said="select 1 from seen where session = '$session' and win = '$win' and pct = $pct and resets = $resets"
-	sql+="insert into reading select $now, '$win', $pct, $resets where not exists ($said);
-insert or replace into seen select '$session', '$win', $pct, $resets, $now where not exists ($said);
+	new="not exists ($said)"
+	((size > 0)) && new+=" or not exists (select 1 from seen where session = '$session' and win = 'reply' and pct = $size)"
+	sql+="insert into reading select $now, '$win', $pct, $resets where $new;
+insert or replace into seen select '$session', '$win', $pct, $resets, $now where $new;
 "
+	by=$session
 done <<< "$readings"
+# After the windows, which compare with the reply before this one.
+[[ -n $by ]] && ((size > 0)) && sql+="insert or replace into seen select '$by', 'reply', $size, 0, $now where not exists (select 1 from seen where session = '$by' and win = 'reply' and pct = $size);
+"
 
 if [[ -n $spent ]]; then
 	read -r size session <<< "$spent"
