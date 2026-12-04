@@ -60,12 +60,16 @@ Singleton {
         {
             name: "Countdown",
             icon: "event"
+        },
+        {
+            name: "Agent",
+            icon: "smart_toy"
         }
     ]
 
     // The sidebar's order, the same in every language: what you set up first, then your data, then the system, About last.
     // Indices into pages, which keeps its own order for the page stack and `ipc call settings page`.
-    readonly property var order: ["Wi-Fi", "Bar", "Screenshots", "Countdown", "Record", "Privacy", "Anti-forensics", "Packages", "Update", "Language", "Misc", "About"].map(n => pages.findIndex(p => p.name === n))
+    readonly property var order: ["Wi-Fi", "Bar", "Screenshots", "Countdown", "Record", "Privacy", "Anti-forensics", "Packages", "Update", "Language", "Agent", "Misc", "About"].map(n => pages.findIndex(p => p.name === n))
 
     readonly property string home: Quickshell.env("HOME")
     // Plain key=value lines, so the script can read them without the shell.

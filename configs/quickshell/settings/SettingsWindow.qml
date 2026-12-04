@@ -298,6 +298,8 @@ OverlayWindow {
                 MiscPage {}
 
                 CountdownPage {}
+
+                AgentPage {}
             }
         }
     }

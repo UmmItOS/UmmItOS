@@ -18,6 +18,7 @@ FastColor 1.0 FastColor.qml
 FastFade 1.0 FastFade.qml
 PressAnim 1.0 PressAnim.qml
 Segmented 1.0 Segmented.qml
+Select 1.0 Select.qml
 SlideList 1.0 SlideList.qml
 singleton Players 1.0 services/Players.qml
 Reveal 1.0 Reveal.qml
@@ -45,6 +46,7 @@ singleton Weather 1.0 services/Weather.qml
 singleton DeepSeek 1.0 services/DeepSeek.qml
 singleton Countdown 1.0 services/Countdown.qml
 singleton ClaudeUsage 1.0 services/ClaudeUsage.qml
+ClaudeProfile 1.0 services/ClaudeProfile.qml
 singleton Settings 1.0 settings/Settings.qml
 singleton Scan 1.0 scan/Scan.qml
 singleton Convert 1.0 convert/Convert.qml
