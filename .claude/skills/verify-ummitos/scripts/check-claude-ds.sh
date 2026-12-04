@@ -9,7 +9,7 @@ work=$(mktemp -d) || exit 2
 trap 'rm -rf "$work"' EXIT
 failed=0
 mkdir -p "$work/bin" "$work/ummitos"
-printf '#!/bin/sh\nenv | grep -E "^(ANTHROPIC|CLAUDE_CODE)_" | sort > "%s/env"\nprintf "[%%s]" "$@" > "%s/args"\nexit 7\n' "$work" "$work" > "$work/bin/claude"
+printf '#!/bin/sh\nenv | grep -E "^(ANTHROPIC|CLAUDE_CODE|API|DISABLE)_" | sort > "%s/env"\nprintf "[%%s]" "$@" > "%s/args"\nexit 7\n' "$work" "$work" > "$work/bin/claude"
 chmod +x "$work/bin/claude"
 conf=$work/ummitos/claude-ds.conf
 ok() { echo "ok   $1"; }
@@ -58,4 +58,27 @@ for bad in 'ANTHROPIC_BASE_URL=https://api.example.test' 'ANTHROPIC_AUTH_TOKEN=t
 	run; is "refused (${bad//$'\n'/, }): exit 1" 1 $?
 	[[ ! -e $work/env ]] && ok '  and claude is not run' || no '  and claude is not run' ran
 done
+# claude-glm: the same script, its own file, so one provider's key never reaches the other.
+glm=$repo/script/misc/claude-glm.sh
+gconf=$work/ummitos/claude-glm.conf
+runglm() {
+	rm -f "$work/env" "$work/args"
+	env -i PATH="$work/bin:/usr/bin:/bin" HOME="$work" XDG_CONFIG_HOME="$work" "$glm" "$@" > "$work/out" 2>&1
+}
+write "$good"
+rm -f "$gconf"
+runglm; is 'glm without its file: exit 1' 1 $?
+[[ ! -e $work/env ]] && ok 'glm never uses the DeepSeek file' || no 'glm never uses the DeepSeek file' ran
+grep -q claude-glm.conf "$work/out" && ok 'glm names its own file' || no 'glm names its own file' "$(< "$work/out")"
+printf '%s\n' 'ANTHROPIC_BASE_URL=https://api.example.test/glm' 'ANTHROPIC_AUTH_TOKEN=glm-456' 'API_TIMEOUT_MS=3000000' \
+	'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1' 'CLAUDE_CODE_MAX_CONTEXT_TOKENS=1000000' 'DISABLE_TELEMETRY=1' 'CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT=0' > "$gconf"
+runglm 'x y'; is 'glm runs claude' 7 $?
+is 'glm gets its own key' glm-456 "$(got ANTHROPIC_AUTH_TOKEN)"
+is 'its extra settings reach claude' 7 "$(grep -c . "$work/env")"
+is 'arguments pass through' '[x y]' "$(< "$work/args")"
+run; is 'DeepSeek still gets its own key' tok-123 "$(got ANTHROPIC_AUTH_TOKEN)"
+rm -f "$work/env"
+env -i PATH="$work/bin:/usr/bin:/bin" HOME="$work" XDG_CONFIG_HOME="$work" CLAUDE_PROVIDER=../x "$script" > "$work/out" 2>&1
+is 'an unknown provider: exit 1' 1 $?
+[[ ! -e $work/env ]] && ok '  and claude is not run' || no '  and claude is not run' ran
 exit "$failed"

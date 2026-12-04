@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// check-claude-ds.mjs: ClaudeDs.parse(), compose() and problem(), what Settings writes into claude-ds.conf.
+// check-claude-ds.mjs: ClaudeProfile.parse(), compose(), problem() and choices(), what Settings writes into claude-ds.conf.
 // Usage: node check-claude-ds.mjs [file]   (exit 0 = holds)
 import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lift } from "./lift.mjs";
 
 const repo = fileURLToPath(new URL("../../../../", import.meta.url));
-const file = process.argv[2] ? relative(repo, resolve(process.argv[2])) : "configs/quickshell/services/ClaudeDs.qml";
+const file = process.argv[2] ? relative(repo, resolve(process.argv[2])) : "configs/quickshell/services/ClaudeProfile.qml";
 const parse = lift(file, ["parse"]);
 const compose = lift(file, ["compose"]);
 const problem = lift(file, ["problem"]);
