@@ -16,6 +16,8 @@ Scope {
     // The file's text; it holds the key, which no field shows again.
     property string text: ""
     readonly property var values: root.parse(root.text)
+    // The last write failed, so what the page shows is not in the file.
+    property bool failed: false
     readonly property bool tokenSaved: (root.values.ANTHROPIC_AUTH_TOKEN ?? "") !== ""
     // NAME=value lines; a later line wins, one pair of quotes comes off. The same rules as the script.
     function parse(text: string): var {
@@ -100,6 +102,8 @@ Scope {
     }
 
     FileView {
+        id: view
+
         path: root.file
         watchChanges: true
         printErrors: false
@@ -132,10 +136,12 @@ Scope {
             stdinEnabled = false;
         }
         onExited: code => {
-            if (code !== 0)
-                console.warn("claude-" + root.name + ": could not save the config file");
+            root.failed = code !== 0;
             if (pending)
                 save();
+            else if (root.failed)
+                // Show what the file really holds again.
+                view.reload();
         }
     }
 }

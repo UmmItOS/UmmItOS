@@ -42,4 +42,6 @@ done < "$conf"
 [[ $base == https://?* ]] || die 'the address must start with https://'
 [[ -n $token ]] || die 'no key saved'
 
+# A real Anthropic key from the shell would otherwise go to the other service.
+unset ANTHROPIC_API_KEY
 exec claude "$@"

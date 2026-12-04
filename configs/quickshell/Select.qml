@@ -49,6 +49,21 @@ Item {
     Accessible.role: Accessible.ComboBox
     Accessible.name: root.label
 
+    // Under the field and list, reaching across the window: a press there closes the list and goes on to what is below.
+    MouseArea {
+        x: -Theme.fallbackScreen.width
+        y: -Theme.fallbackScreen.height
+        width: Theme.fallbackScreen.width * 2
+        height: Theme.fallbackScreen.height * 2
+        enabled: root.open
+        onPressed: mouse => {
+            const at = mapToItem(root, mouse.x, mouse.y);
+            if (!root.contains(at))
+                root.open = false;
+            mouse.accepted = false;
+        }
+    }
+
     Rectangle {
         anchors.fill: parent
         radius: Theme.rounding.full

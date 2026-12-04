@@ -13,6 +13,7 @@ ColumnLayout {
     readonly property ClaudeProfile profile: page.provider === "glm" ? glm : deepseek
 
     spacing: Theme.spacing.large
+    Layout.fillHeight: true
 
     // One value of the config file: Enter saves, and the hint says why when it will not.
     component Field: SettingRow {
@@ -146,9 +147,9 @@ ColumnLayout {
         Text {
             Layout.fillWidth: true
             textFormat: Text.PlainText
-            text: I18n.t("What %1 runs Claude Code with. Press Enter to save a field. Kept in %2, for you only.").arg("claude-" + page.profile.name).arg(page.profile.file.replace(Settings.home, "~"))
+            text: page.profile.failed ? I18n.t("Could not save %1. The fields show what it really holds.").arg(page.profile.file.replace(Settings.home, "~")) : I18n.t("What %1 runs Claude Code with. Press Enter to save a field. Kept in %2, for you only.").arg("claude-" + page.profile.name).arg(page.profile.file.replace(Settings.home, "~"))
             wrapMode: Text.Wrap
-            color: Theme.dim
+            color: page.profile.failed ? Theme.urgent : Theme.dim
             font.family: Theme.font
             font.pixelSize: Theme.fontSize.small
         }
@@ -220,6 +221,11 @@ ColumnLayout {
         names: ["CLAUDE_CODE_AUTO_COMPACT_WINDOW"]
         title: I18n.t("Compact window")
         about: I18n.t("Tokens in the conversation before Claude Code summarises it.")
+    }
+
+    // Fills the page, so a press below the last row still lands here and closes an open list.
+    Item {
+        Layout.fillHeight: true
     }
 
     // Names from each service's Claude Code docs; "[1m]" asks for the long context.

@@ -23,5 +23,8 @@ Steps (proven 2026-12-04, at 1920×1080, with no key saved):
 
 ## Gotchas
 
+- Check that the list is open before testing a close: a second click on the field also closes it, which reads as a pass.
+- Items are not reached by a press below their parent's height, so the page fills the settings area.
+
 - The key row grows a "Remove the key" button below once saved, so the rows under it move down.
 - Never type a real key in the stack.

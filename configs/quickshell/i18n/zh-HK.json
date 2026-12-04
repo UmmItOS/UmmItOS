@@ -720,5 +720,6 @@
     "Use one word, without spaces or quotes.": "只可以一個詞，唔好有空格或引號。",
     "What %1 runs Claude Code with. Press Enter to save a field. Kept in %2, for you only.": "%1 用乜設定行 Claude Code。撳 Enter 儲存欄位。存喺 %2，只有你讀到。",
     "Provider": "供應商",
-    "Each has its own key and settings.": "各自有自己嘅金鑰同設定。"
+    "Each has its own key and settings.": "各自有自己嘅金鑰同設定。",
+    "Could not save %1. The fields show what it really holds.": "儲存唔到 %1。欄位顯示返檔案實際內容。"
 }
