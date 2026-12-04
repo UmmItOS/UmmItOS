@@ -4,9 +4,13 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// Coding agents. Claude Code: what `claude-ds` runs it with (services/ClaudeDs.qml).
+// Coding agents. Claude Code: what `claude-ds` and `claude-glm` run it with (services/ClaudeProfile.qml).
 ColumnLayout {
     id: page
+
+    // The provider whose file the fields below show: "ds" or "glm".
+    property string provider: "ds"
+    readonly property ClaudeProfile profile: page.provider === "glm" ? glm : deepseek
 
     spacing: Theme.spacing.large
 
@@ -18,11 +22,21 @@ ColumnLayout {
         property string about: ""
         property bool secret: false
         property string problem: ""
-        readonly property string saved: field.secret ? "" : ClaudeDs.values[field.names[0]] ?? ""
+        readonly property string saved: field.secret ? "" : page.profile.values[field.names[0]] ?? ""
 
         hint: field.problem !== "" ? I18n.t(field.problem) : field.about
         warn: field.problem !== ""
         onSavedChanged: input.text = field.saved
+
+        // What was typed for one provider must not be saved into the other's file.
+        Connections {
+            target: page
+
+            function onProviderChanged(): void {
+                field.problem = "";
+                input.text = field.saved;
+            }
+        }
 
         Rectangle {
             anchors.fill: parent
@@ -34,7 +48,7 @@ ColumnLayout {
                 visible: input.text === ""
                 verticalAlignment: Text.AlignVCenter
                 textFormat: Text.PlainText
-                text: field.secret ? "" : ClaudeDs.defaults[field.names[0]] ?? ""
+                text: field.secret ? "" : page.profile.defaults[field.names[0]] ?? ""
                 elide: Text.ElideRight
                 color: Theme.dim
                 font: input.font
@@ -44,7 +58,7 @@ ColumnLayout {
                 id: input
 
                 function save(): void {
-                    field.problem = ClaudeDs.set(field.names, text);
+                    field.problem = page.profile.set(field.names, text);
                     if (field.problem === "" && field.secret)
                         text = "";
                 }
@@ -78,17 +92,18 @@ ColumnLayout {
         id: model
 
         required property var names
-        readonly property string saved: ClaudeDs.values[model.names[0]] ?? ClaudeDs.defaults[model.names[0]]
+        // A hand-made file may set only some of the names; the defaults show only before there is a file.
+        readonly property string saved: model.names.map(n => page.profile.values[n]).find(v => v) ?? (page.profile.text === "" ? page.profile.defaults[model.names[0]] : "")
 
         z: select.open ? 1 : 0
 
         Select {
             id: select
 
-            onPicked: value => ClaudeDs.set(model.names, value)
+            onPicked: value => page.profile.set(model.names, value)
 
             anchors.fill: parent
-            values: ClaudeDs.choices(ClaudeDs.models, model.saved)
+            values: page.profile.choices(page.profile.models, model.saved)
             current: model.saved
             label: model.title
         }
@@ -131,7 +146,7 @@ ColumnLayout {
         Text {
             Layout.fillWidth: true
             textFormat: Text.PlainText
-            text: I18n.t("What claude-ds runs Claude Code with. Press Enter to save a field. Kept in %1, for you only.").arg(ClaudeDs.file.replace(Settings.home, "~"))
+            text: I18n.t("What %1 runs Claude Code with. Press Enter to save a field. Kept in %2, for you only.").arg("claude-" + page.profile.name).arg(page.profile.file.replace(Settings.home, "~"))
             wrapMode: Text.Wrap
             color: Theme.dim
             font.family: Theme.font
@@ -139,18 +154,32 @@ ColumnLayout {
         }
     }
 
+    SettingRow {
+        title: I18n.t("Provider")
+        hint: I18n.t("Each has its own key and settings.")
+
+        Segmented {
+            onPicked: value => page.provider = value
+
+            anchors.fill: parent
+            values: ["ds", "glm"]
+            labels: ["DeepSeek", "GLM"]
+            current: page.provider
+        }
+    }
+
     Field {
         names: ["ANTHROPIC_AUTH_TOKEN"]
         title: I18n.t("API key")
         secret: true
-        about: ClaudeDs.tokenSaved ? I18n.t("A key is saved. Paste a new one and press Enter to replace it.") : I18n.t("Paste your key, then press Enter.")
+        about: page.profile.tokenSaved ? I18n.t("A key is saved. Paste a new one and press Enter to replace it.") : I18n.t("Paste your key, then press Enter.")
     }
 
     Action {
-        onClicked: ClaudeDs.clearToken()
+        onClicked: page.profile.clearToken()
 
         Layout.alignment: Qt.AlignRight
-        visible: ClaudeDs.tokenSaved
+        visible: page.profile.tokenSaved
         icon: "delete"
         label: I18n.t("Remove the key")
     }
@@ -178,12 +207,12 @@ ColumnLayout {
         hint: I18n.t("How hard the model thinks before it answers.")
 
         Segmented {
-            onPicked: value => ClaudeDs.set(["CLAUDE_CODE_EFFORT_LEVEL"], value)
+            onPicked: value => page.profile.set(["CLAUDE_CODE_EFFORT_LEVEL"], value)
 
             anchors.fill: parent
             values: ["low", "medium", "high", "max"]
             labels: ["low", "medium", "high", "max"]
-            current: ClaudeDs.values.CLAUDE_CODE_EFFORT_LEVEL ?? ClaudeDs.defaults.CLAUDE_CODE_EFFORT_LEVEL
+            current: page.profile.values.CLAUDE_CODE_EFFORT_LEVEL ?? (page.profile.text === "" ? page.profile.defaults.CLAUDE_CODE_EFFORT_LEVEL : "")
         }
     }
 
@@ -191,5 +220,44 @@ ColumnLayout {
         names: ["CLAUDE_CODE_AUTO_COMPACT_WINDOW"]
         title: I18n.t("Compact window")
         about: I18n.t("Tokens in the conversation before Claude Code summarises it.")
+    }
+
+    // Names from each service's Claude Code docs; "[1m]" asks for the long context.
+    ClaudeProfile {
+        id: deepseek
+
+        name: "ds"
+        models: ["deepseek-flash[1m]", "deepseek-flash", "deepseek-v4-pro[1m]", "deepseek-v4-pro"]
+        defaults: ({
+                ANTHROPIC_BASE_URL: "https://api.deepseek.com/anthropic",
+                ANTHROPIC_MODEL: "deepseek-flash[1m]",
+                ANTHROPIC_DEFAULT_OPUS_MODEL: "deepseek-flash[1m]",
+                ANTHROPIC_DEFAULT_SONNET_MODEL: "deepseek-flash[1m]",
+                ANTHROPIC_DEFAULT_HAIKU_MODEL: "deepseek-flash",
+                CLAUDE_CODE_SUBAGENT_MODEL: "deepseek-flash",
+                CLAUDE_CODE_EFFORT_LEVEL: "max",
+                CLAUDE_CODE_AUTO_COMPACT_WINDOW: "786432"
+            })
+    }
+
+    ClaudeProfile {
+        id: glm
+
+        name: "glm"
+        models: ["glm-5.4[1m]", "glm-5.4", "glm-5.3-flash[1m]", "glm-5.3-flash"]
+        defaults: ({
+                ANTHROPIC_BASE_URL: "https://api.z.ai/api/anthropic",
+                ANTHROPIC_MODEL: "glm-5.4[1m]",
+                ANTHROPIC_DEFAULT_OPUS_MODEL: "glm-5.4[1m]",
+                ANTHROPIC_DEFAULT_SONNET_MODEL: "glm-5.4[1m]",
+                ANTHROPIC_DEFAULT_HAIKU_MODEL: "glm-5.3-flash[1m]",
+                CLAUDE_CODE_SUBAGENT_MODEL: "glm-5.3-flash[1m]",
+                CLAUDE_CODE_EFFORT_LEVEL: "max",
+                CLAUDE_CODE_AUTO_COMPACT_WINDOW: "1000000",
+                CLAUDE_CODE_MAX_CONTEXT_TOKENS: "1000000",
+                CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
+                DISABLE_TELEMETRY: "1",
+                API_TIMEOUT_MS: "3000000"
+            })
     }
 }

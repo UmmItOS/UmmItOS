@@ -1,33 +1,22 @@
-pragma Singleton
-
 import Quickshell
 import Quickshell.Io
 import QtQuick
 import ".."
 
-// The one file claude-ds reads (script/misc/claude-ds.sh), as Settings → Agent shows and changes it.
-Singleton {
+// One provider's file, which claude-ds or claude-glm reads (script/misc/), as Settings → Agent shows and changes it.
+Scope {
     id: root
 
-    readonly property string file: (Quickshell.env("XDG_CONFIG_HOME") || Settings.home + "/.config") + "/ummitos/claude-ds.conf"
+    // "ds" or "glm": the file's and the command's name. Fixed for each instance, so a key cannot land in the other file.
+    required property string name
+    // The models offered, and what a new file starts from.
+    required property var models
+    required property var defaults
+    readonly property string file: (Quickshell.env("XDG_CONFIG_HOME") || Settings.home + "/.config") + "/ummitos/claude-" + root.name + ".conf"
     // The file's text; it holds the key, which no field shows again.
     property string text: ""
     readonly property var values: root.parse(root.text)
     readonly property bool tokenSaved: (root.values.ANTHROPIC_AUTH_TOKEN ?? "") !== ""
-    // DeepSeek's models, from its docs; "[1m]" asks Claude Code for the long context.
-    readonly property var models: ["deepseek-flash[1m]", "deepseek-flash", "deepseek-v4-pro[1m]", "deepseek-v4-pro"]
-    // What a new file starts from.
-    readonly property var defaults: ({
-            ANTHROPIC_BASE_URL: "https://api.deepseek.com/anthropic",
-            ANTHROPIC_MODEL: "deepseek-flash[1m]",
-            ANTHROPIC_DEFAULT_OPUS_MODEL: "deepseek-flash[1m]",
-            ANTHROPIC_DEFAULT_SONNET_MODEL: "deepseek-flash[1m]",
-            ANTHROPIC_DEFAULT_HAIKU_MODEL: "deepseek-flash",
-            CLAUDE_CODE_SUBAGENT_MODEL: "deepseek-flash",
-            CLAUDE_CODE_EFFORT_LEVEL: "max",
-            CLAUDE_CODE_AUTO_COMPACT_WINDOW: "786432"
-        })
-
     // NAME=value lines; a later line wins, one pair of quotes comes off. The same rules as the script.
     function parse(text: string): var {
         const out = {};
@@ -144,7 +133,7 @@ Singleton {
         }
         onExited: code => {
             if (code !== 0)
-                console.warn("claude-ds: could not save the config file");
+                console.warn("claude-" + root.name + ": could not save the config file");
             if (pending)
                 save();
         }

@@ -703,7 +703,6 @@
     "This login has no usage limits to show.": "呢個登入冇用量限額可以顯示。",
     "Agent": "Agent",
     "Coding agents you run in a terminal.": "喺終端機行嘅寫 code 助手。",
-    "What claude-ds runs Claude Code with. Press Enter to save a field. Kept in %1, for you only.": "claude-ds 用乜設定行 Claude Code。撳 Enter 儲存欄位。存喺 %1，只有你讀到。",
     "API key": "API 金鑰",
     "Paste your key, then press Enter.": "貼上金鑰，再撳 Enter。",
     "API address": "API 位址",
@@ -718,5 +717,8 @@
     "Tokens in the conversation before Claude Code summarises it.": "對話去到幾多 token，Claude Code 就做摘要。",
     "The address must start with https://.": "位址一定要以 https:// 開頭。",
     "Use a whole number of tokens.": "請填整數嘅 token 數目。",
-    "Use one word, without spaces or quotes.": "只可以一個詞，唔好有空格或引號。"
+    "Use one word, without spaces or quotes.": "只可以一個詞，唔好有空格或引號。",
+    "What %1 runs Claude Code with. Press Enter to save a field. Kept in %2, for you only.": "%1 用乜設定行 Claude Code。撳 Enter 儲存欄位。存喺 %2，只有你讀到。",
+    "Provider": "供應商",
+    "Each has its own key and settings.": "各自有自己嘅金鑰同設定。"
 }

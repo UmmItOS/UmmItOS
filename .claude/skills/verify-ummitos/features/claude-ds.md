@@ -8,6 +8,7 @@ The page that writes `~/.config/ummitos/claude-ds.conf`, which `script/misc/clau
 
 - `agent-key`: a key saved with Enter; the field empties and "Remove the key" appears.
 - `agent-model`: two dropdowns; a pick writes every model name it covers.
+- `agent-provider`: a DeepSeek | GLM switch; each has its own file (`claude-ds.conf`, `claude-glm.conf`) and the rows below Provider sit one row lower than the positions below.
 
 ## How to get to it (user POV)
 
