@@ -10,6 +10,7 @@ const file = process.argv[2] ? relative(repo, resolve(process.argv[2])) : "confi
 const parse = lift(file, ["parse"]);
 const compose = lift(file, ["compose"]);
 const problem = lift(file, ["problem"]);
+const choices = lift(file, ["choices"]);
 
 let failures = 0;
 function eq(what, want, got) {
@@ -31,6 +32,13 @@ for (const [key, value] of [["ANTHROPIC_BASE_URL", "https://api.deepseek.com/ant
     eq(`accepts ${key}`, "", problem(key, value));
 for (const [key, value] of [["ANTHROPIC_BASE_URL", "http://x.test"], ["ANTHROPIC_BASE_URL", "https://"], ["ANTHROPIC_BASE_URL", "https://a b"], ["ANTHROPIC_AUTH_TOKEN", "short"], ["ANTHROPIC_AUTH_TOKEN", "has space in it"], ["ANTHROPIC_MODEL", "a\nPATH=/x"], ["ANTHROPIC_MODEL", 'a"b'], ["ANTHROPIC_MODEL", ""], ["CLAUDE_CODE_AUTO_COMPACT_WINDOW", "12k"], ["CLAUDE_CODE_AUTO_COMPACT_WINDOW", "0"]])
     eq(`refuses ${key}=${JSON.stringify(value)}`, true, problem(key, value) !== "");
+
+eq("the known models", ["a", "b"], choices(["a", "b"], "a"));
+eq("a model typed into the file stays offered", ["a", "b", "mine"], choices(["a", "b"], "mine"));
+eq("nothing saved adds nothing", ["a", "b"], choices(["a", "b"], ""));
+const known = ["a", "b"];
+choices(known, "c");
+eq("the list is not changed", ["a", "b"], known);
 
 // Random: what compose writes, parse reads back.
 let seed = 5;
@@ -54,4 +62,4 @@ if (failures) {
     console.log(`${failures} failures`);
     process.exit(1);
 }
-console.log("ok: parse, compose and problem hold, with 5000 random edits");
+console.log("ok: parse, compose, problem and choices hold, with 5000 random edits");
