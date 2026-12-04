@@ -38,6 +38,7 @@ This is the maintained source for verifying the user-facing behaviour of the Umm
 | [desktop-menu.md](desktop-menu.md) | Desktop right-click menu: actions, show-on-desktop switches, keyboard | yes (2026-11-18) |
 | [weather.md](weather.md) | Weather card and the widget column: place, forecast, cards closing up when one hides (needs network) | yes (2026-11-27) |
 | [media.md](media.md) | Now playing card: show, switch, scrolling title with faded edges, cover without a frame, progress (needs a fake MPRIS player) | yes (2026-11-27) |
+| [claude-ds.md](claude-ds.md) | Settings, Agent: key, address, model dropdowns, effort and compact window for `claude-ds` | yes (2026-12-04) |
 | [claude-usage.md](claude-usage.md) | Claude Code usage card: install and removal of the status line, 5-hour and weekly bars, reset estimate | yes (2026-12-02) |
 | [countdown.md](countdown.md) | Countdown card: next exam or deadline, pager, Settings page, notices at 1 day, 1 hour and 10 minutes | yes (2026-12-02) |
 | [deepseek.md](deepseek.md) | DeepSeek balance card: switch, key field in Settings, refresh interval, CNY or USD, too low, refused, remove (needs a stub `curl`) | yes (2026-11-27) |
