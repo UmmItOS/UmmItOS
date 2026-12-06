@@ -62,3 +62,21 @@ hl.window_rule({
     border_size = 0,
     no_shadow = true,
 })
+
+-- Avoid crowding a workspace past two tiled windows.
+hl.on("window.open", function(w)
+    if not w or w.floating or not w.workspace or w.workspace.special then
+        return
+    end
+
+    local tiled = 0
+    for _, win in ipairs(hl.get_workspace_windows(w.workspace.id)) do
+        if not win.floating then
+            tiled = tiled + 1
+        end
+    end
+
+    if tiled > 2 then
+        hl.dispatch(hl.dsp.window.move({ workspace = "empty", follow = true }))
+    end
+end)
