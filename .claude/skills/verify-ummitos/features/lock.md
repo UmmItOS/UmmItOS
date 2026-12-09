@@ -35,6 +35,8 @@ Steps:
 
 ## Gotchas
 
+- The lock's clock is a Quickshell `SystemClock`, whose timer is monotonic and stands still in sleep, so after a suspend it showed the old minute until its next tick (up to a minute, with the lock up the whole time). `LockContent.qml` turns it off and on when `Wake.woke` fires (hypridle's `after_sleep_cmd` calls `wake play`). Proven by reading `core/clock.cpp`; a real suspend was not driven. `check-lock-clock.mjs` holds the wiring, and `ipc.sh wake play` on a lock preview must leave the right time and no log errors (proven 2026-12-10).
+
 - Never type or ask for the user's real password. Unlocking cannot be proven in this stack.
 - **Never send a second wrong password, and never call `lock alarm`.** Either one sets `intruder`, and that loads a Qt `Camera` inside the test shell itself (`Lock.qml`). `ipc.sh` refuses `lock alarm`; the second wrong password is only covered by `up.sh` masking `/dev/video*` and `/dev/media*` with `/dev/null` for the test `qs` (via `bwrap`), which is unproven against a real camera node. The clip from `script/misc/intruder.sh` lands in the fake HOME and dies with `down.sh`.
 - `lock lock` while a preview's capture is still running waits for it and locks from it; a PAM success that lands after the lock state changed is ignored (`checkLocked`). `lock alarm` is a preview alarm and returns at once when already locked. When the shell never answers, `script/hypr/lock/lock.sh` sends the critical notice "Could not lock the screen" and exits 1 (source, not driven).
