@@ -44,6 +44,7 @@ $V/check-claude-ds.sh && node $V/check-claude-ds.mjs  # claude-ds: its config fi
 $V/check-hypr-workspaces.sh      # The workspace rule in the nested Hyprland: two per workspace, or one each, even when the focus is elsewhere (about 3 min)
 node $V/check-hypr-rules.mjs       # Settings tells a current windowrules.lua from an older one (the switch's warning)
 $V/check-hook-zsh.sh              # The hook refuses a command zsh reads differently from bash ("$c:path"), and lets its look-alikes through
+node $V/check-wake-cursor.mjs       # After waking, the pointer is placed again where it is (a stale cursor plane is cleared)
 node $V/check-workspace-tidy.mjs   # The bar's tidy-workspaces button: its renumbering plan, its Lua, and that it has no hotkey
 node $V/check-doctor-docker.mjs  # The health check warns about a Docker health check every few seconds, on a stub docker
 node $V/check-powersave.mjs     # Power saving: when it turns on (battery, heat), what it stops, and no wait, division or loop breaks at 0

@@ -688,6 +688,7 @@ Singleton {
         readonly property int wakeTrial: 400
         readonly property int micDebounce: 200
         readonly property int shotSettle: 400
+        readonly property int cursorSettle: 1500
         // One turn of a spinner.
         readonly property int spin: 900
         // One breath of a status dot's glow.
