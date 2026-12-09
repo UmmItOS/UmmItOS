@@ -41,6 +41,7 @@ node $V/check-countdown.mjs       # The countdown card: parsing, formatting and 
 $V/check-claude.sh && node $V/check-claude.mjs  # The Claude usage card: the status line script, install, and what it shows
 $V/check-claude-quiet.sh          # That card runs nothing on its own: no claude, no polling (strace, about 3 min)
 $V/check-claude-ds.sh && node $V/check-claude-ds.mjs  # claude-ds: its config file, what Settings → Agent writes and what reaches claude
+$V/check-hypr-workspaces.sh      # The workspace rule in the nested Hyprland: two per workspace, or one each, even when the focus is elsewhere (about 3 min)
 python3 $V/check-update.py        # The updater in a pseudo-terminal with a stub paru: AUR picks, auto-yes, scrolling (about 2 min)
 python3 .claude/hooks/lint.py     # The repeated mistakes below, as checks; runs before every agent `git commit`
 ```
