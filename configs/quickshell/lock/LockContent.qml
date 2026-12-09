@@ -174,6 +174,16 @@ Item {
             precision: SystemClock.Minutes
         }
 
+        Connections {
+            // Its timer stops in sleep, so it would show the time of going to sleep for up to a minute.
+            function onWoke(): void {
+                clock.enabled = false;
+                clock.enabled = true;
+            }
+
+            target: Wake
+        }
+
         Text {
             anchors.centerIn: parent
             anchors.verticalCenterOffset: root.at(Theme.lock.dateAt)
