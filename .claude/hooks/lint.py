@@ -106,6 +106,49 @@ def check(root, base):
     return problems
 
 
+def literal_free(command):
+    """The command with what the shell never expands blanked: single-quoted text, a quoted heredoc's body, escaped characters."""
+    lines, kept, skip = command.split("\n"), [], None
+    for line in lines:
+        if skip is not None:
+            if line.strip() == skip:
+                skip = None
+            continue
+        kept.append(line)
+        m = re.search(r"<<-?\s*(\\?)(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\2", line)
+        if m and (m.group(1) or m.group(2)):
+            skip = m.group(3)
+    out, single, double, esc = [], False, False, False
+    for ch in "\n".join(kept):
+        if esc:
+            esc = False
+            out.append(" ")
+        elif single:
+            single = ch != "'"
+            out.append(" ")
+        elif ch == "\\":
+            esc = True
+        elif ch == "'" and not double:
+            single = True
+        else:
+            if ch == '"':
+                double = not double
+            out.append(ch)
+    return "".join(out)
+
+
+def zsh_trap(command):
+    """A message when zsh, the login shell here, would read the command differently from bash; else None."""
+    try:
+        m = re.search(r"\$([A-Za-z_][A-Za-z0-9_]*):([A-Za-z&])", literal_free(command))
+    except Exception:
+        return None
+    if m:
+        name, mod = m.groups()
+        return f'zsh reads "${name}:{mod}..." as a history modifier (:{mod}), not as the variable, a colon and text. Write "${{{name}}}:{mod}..." (zsh is this machine\'s shell: CLAUDE.md, Rules).'
+    return None
+
+
 def main():
     args = sys.argv[1:]
     here = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -114,6 +157,11 @@ def main():
     if "--hook" in args:
         payload = json.load(sys.stdin)
         command = payload.get("tool_input", {}).get("command", "")
+        if payload.get("tool_name") == "Bash":
+            trap = zsh_trap(command)
+            if trap:
+                print(trap, file=sys.stderr)
+                return 2
         is_commit = re.search(r"(^|[\s;&|(])git\s+(-C\s+\S+\s+)?commit\b", command)
         is_push = re.search(r"(^|[\s;&|(])git\s+(-C\s+\S+\s+)?push\b", command)
         if payload.get("tool_name") != "Bash" or not (is_commit or is_push):

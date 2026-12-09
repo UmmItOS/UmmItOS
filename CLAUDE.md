@@ -43,6 +43,7 @@ $V/check-claude-quiet.sh          # That card runs nothing on its own: no claude
 $V/check-claude-ds.sh && node $V/check-claude-ds.mjs  # claude-ds: its config file, what Settings → Agent writes and what reaches claude
 $V/check-hypr-workspaces.sh      # The workspace rule in the nested Hyprland: two per workspace, or one each, even when the focus is elsewhere (about 3 min)
 node $V/check-hypr-rules.mjs       # Settings tells a current windowrules.lua from an older one (the switch's warning)
+$V/check-hook-zsh.sh              # The hook refuses a command zsh reads differently from bash ("$c:path"), and lets its look-alikes through
 python3 $V/check-update.py        # The updater in a pseudo-terminal with a stub paru: AUR picks, auto-yes, scrolling (about 2 min)
 python3 .claude/hooks/lint.py     # The repeated mistakes below, as checks; runs before every agent `git commit`
 ```
@@ -78,6 +79,7 @@ Each rule here was broken at least twice. `.claude/hooks/lint.py` runs as a PreT
 | Stop a process in the verify stack by name, never by matching a command line (it matched the agent's own shell three times) | `scripts/stop.sh` is the one way; `lint.py` check `kill` rejects `pkill` or `pgrep` with `-f` in recipes and rules |
 | Never commit to or push `master`: work on a branch and open a pull request | `lint.py` hook blocks `git commit` on `master` and any `git push` to it |
 | A linked machine runs the repo's scripts, never an old copy in `~/script` | `doctor.sh --fix scripts` links them; the start-up health check fails on a script that differs; `check-scripts.sh` tests both |
+| Commands you run are read by **zsh**, the login shell here, not bash: `"$c:path"` is a history modifier (write `"${c}:path"`), and a glob that matches nothing is an error (`find`, or `setopt nonomatch` first). Repo scripts keep their `#!/usr/bin/env bash` and are unaffected | the `lint.py` hook refuses `$name:letter` in any Bash command (`check-hook-zsh.sh`); the glob case is judgment |
 | Never start a second `qs -c ummitos` | the verify stack runs `qs -c ummitos-test`; otherwise this rule |
 | Hyprland's look (animations, borders, the cursor trail) is the owner's choice | judgment; five reverts so far |
 | A new feature starts with `/poteto-mode`; every change is checked on screen | judgment; `verify-ummitos` |
