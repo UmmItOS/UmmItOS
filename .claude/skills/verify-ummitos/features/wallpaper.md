@@ -7,7 +7,7 @@ There are two pickers over the one `Wallpapers` singleton. Alt+W opens a keyboar
 - `wall-carousel`: Alt+W shows the cards along the bottom. Left and Right move, Return sets, Escape closes, and typing filters.
 - `wall-drawer`: the drawer has the title "Wallpaper", a caption "N pictures · hover to preview, click to set", Shuffle and Close buttons, and a row of folder chips over a two-column grid of named thumbnails.
 - `wall-current`: the current wallpaper's thumbnail has a check badge, and its name is in the accent colour.
-- `wall-chips`: "All" plus the top-level folders. Picking a folder that has subfolders adds a second row ("↳ Alya", "Alya/Old"). A folder chip shows its whole subtree.
+- `wall-chips`: "All" plus the top-level folders. Picking a folder that has subfolders adds a second row led by a subdirectory arrow icon (chips "Alya", "Alya/Old"). A folder chip shows its whole subtree.
 - `wall-preview`: hovering a thumbnail shows that wallpaper on the desktop behind the drawer. Escape, × or a click outside restores the wallpaper that was set.
 - `wall-set`: a click sets the wallpaper and closes the drawer.
 - `wall-shuffle`: the Shuffle button's tip reads "Shuffle <folder>". Each press picks a random wallpaper from that folder and makes it the bar's shuffle pool.
@@ -25,7 +25,7 @@ Preconditions:
 - The stack has no `~/.wallpaper`. Make one, with a nested folder:
 
   ```sh
-  source .claude/skills/verify-ummitos/scripts/env.sh; W=$STACK/home/.wallpaper
+  source .claude/skills/verify-ummitos/scripts/env.sh; H=$STACK/home; W=$H/.wallpaper
   mkdir -p $W/Anime/Alya $W/Land
   for c in red gold; do magick -size 640x360 gradient:$c-black $W/Land/$c.jpg; done
   magick -size 640x360 gradient:purple-navy $W/Anime/a.jpg; magick -size 640x360 plasma:fractal $W/Anime/Alya/b.jpg

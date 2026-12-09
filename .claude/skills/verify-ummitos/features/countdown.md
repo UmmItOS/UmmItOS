@@ -6,7 +6,7 @@ A desktop card (top right, in the widget column) that counts down to the next ex
 
 ## Sub-features
 
-- `cd-card`: with items in `countdown.conf` the card shows "Next up", the soonest title, the time left ("10d 15h 38m", "9m"), a divider and "1 of N" with arrows. With one item there is no pager.
+- `cd-card`: with items in `countdown.conf` the card shows "Next up", the soonest title, the time left ("10d 15h 38m", "9m"), a divider and "Item 1 of N" with arrows. With one item there is no pager.
 - `cd-pager`: the arrows go to the next or previous item and wrap round; the title and time change with a short slide and fade.
 - `cd-add`: Settings → Countdown, a name and "2026-12-12 09:00", Enter or Add. An empty name, an unreal date or one in the past shows its message in the warning colour. A good one clears both fields and the list and card update.
 - `cd-remove`: Remove on a row takes it out of the list, the file and the card.

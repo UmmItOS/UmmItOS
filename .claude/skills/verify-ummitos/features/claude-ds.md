@@ -2,7 +2,7 @@
 
 ## What it is
 
-The page that writes `~/.config/ummitos/claude-ds.conf`, which `script/misc/claude-ds.sh` runs Claude Code from. Code: `configs/quickshell/settings/AgentPage.qml`, `services/ClaudeDs.qml`, `Select.qml`.
+The page that writes `~/.config/ummitos/claude-ds.conf`, which `script/misc/claude-ds.sh` runs Claude Code from. Code: `configs/quickshell/settings/AgentPage.qml`, `services/ClaudeProfile.qml`, `Select.qml`.
 
 ## Sub-features
 
