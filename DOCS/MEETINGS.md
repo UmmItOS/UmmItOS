@@ -41,6 +41,17 @@ After editing Hyprland Lua files, reload and verify there are no config errors:
 hyprctl reload && hyprctl configerrors
 ```
 
+## Updating an existing install
+
+The installer copies `configs/hypr` once. Later changes in this repository do not reach `~/.config/hypr`, so a new rule, or the **One window per workspace** switch, only works after your copy is updated. Until then the switch does nothing.
+
+1. Back it up: `cp ~/.config/hypr/hyprland/windowrules.lua ~/.config/hypr/hyprland/windowrules.lua.bak`
+2. If you never edited that file, copy `configs/hypr/hyprland/windowrules.lua` from this repository over it. If you did, replace only the old `hl.on("window.open", ...)` handler with the block that starts at the comment `-- Settings → Misc keeps` and runs to the end of the repository file.
+3. Check that `~/.config/hypr/hyprland.lua` has `require("hyprland.windowrules")`.
+4. Reload and check: `hyprctl reload && hyprctl configerrors`.
+
+The rule only moves windows opened after the reload.
+
 ## 5. Repeated share prompts and choppy screen sharing
 
 Check `xdg-desktop-portal-hyprland` logs when troubleshooting repeated `Select what to share` prompts:
