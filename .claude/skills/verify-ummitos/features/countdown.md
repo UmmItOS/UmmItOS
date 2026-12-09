@@ -10,6 +10,7 @@ A desktop card (top right, in the widget column) that counts down to the next ex
 - `cd-pager`: the arrows go to the next or previous item and wrap round; the title and time change with a short slide and fade.
 - `cd-add`: Settings → Countdown, a name and "2026-12-12 09:00", Enter or Add. An empty name, an unreal date or one in the past shows its message in the warning colour. A good one clears both fields and the list and card update.
 - `cd-remove`: Remove on a row takes it out of the list, the file and the card.
+- `cd-edit`: Edit on a row fills the fields, Save replaces that item in the list, the file and the card (which also shows its date and time), Cancel puts the page back to adding. With the 1920×1080 seed of three items, Edit on the first row is at (731, 382) and the Save button at (873, 316).
 - `cd-notice`: when an item reaches 1 day, 1 hour or 10 minutes before it, one notice from "Countdown" ("In 10 minutes", the title and its time). The 10-minute one is critical. Nothing is said at start, so an item already inside a lead gets no notice for it.
 - `cd-switch`: the desktop menu's "Countdown card" and the page's "Show on desktop" hide and show the card (`countdown=` in `desktop.conf`).
 

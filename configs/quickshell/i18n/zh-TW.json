@@ -721,5 +721,8 @@
     "What %1 runs Claude Code with. Press Enter to save a field. Kept in %2, for you only.": "%1 以哪些設定執行 Claude Code。按 Enter 儲存欄位。存放在 %2，只有你能讀取。",
     "Provider": "供應商",
     "Each has its own key and settings.": "各自擁有自己的金鑰與設定。",
-    "Could not save %1. The fields show what it really holds.": "無法儲存 %1。欄位顯示檔案實際內容。"
+    "Could not save %1. The fields show what it really holds.": "無法儲存 %1。欄位顯示檔案實際內容。",
+    "Edit": "編輯",
+    "Save": "儲存",
+    "That one is gone.": "那一項已經不見了。"
 }

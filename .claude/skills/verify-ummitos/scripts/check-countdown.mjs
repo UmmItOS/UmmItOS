@@ -187,8 +187,8 @@ function suite(zone) {
         if (ctx.saved.length) fail(`[${tag}] edit saved on a rejection`, ctx.saved);
         if (ctx.edit(123, "nothing", "x", "2099-01-01 09:00") !== "That one is gone." || ctx.saved.length) fail(`[${tag}] edit of a missing item`, ctx.saved);
         ctx = mkEdit(rows());
-        if (ctx.edit(A.at, A.title, " Algebra ", "2099-04-01 10:30") !== "") fail(`[${tag}] edit refused a valid change`, 0);
-        else if (!same(ctx.saved[0], [{ title: "Java", at: B.at }, { title: "Algebra", at: seconds(2099, 4, 1, 10, 30) }].sort((x, y) => x.at - y.at))) fail(`[${tag}] edit saved the wrong list`, ctx.saved[0]);
+        if (ctx.edit(A.at, A.title, " Algebra ", "2099-07-01 10:30") !== "") fail(`[${tag}] edit refused a valid change`, 0);
+        else if (!same(ctx.saved[0], [{ title: "Java", at: B.at }, { title: "Algebra", at: seconds(2099, 7, 1, 10, 30) }].sort((x, y) => x.at - y.at))) fail(`[${tag}] edit saved the wrong list`, ctx.saved[0]);
         ctx = mkEdit(rows());
         ctx.edit(A.at, A.title, "Maths", "2099-03-01 09:00");
         if (!same(ctx.saved[0], rows())) fail(`[${tag}] saving an item unchanged altered it`, ctx.saved[0]);
