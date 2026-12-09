@@ -26,15 +26,16 @@ esac
 `);
         chmodSync(bin + "/docker", 0o755);
     }
-    const r = spawnSync("bash", [repo + "script/misc/doctor.sh"], { env: { PATH: bin + ":" + process.env.PATH.split(":").filter(p => !/docker/.test(p)).join(":"), HOME: home, XDG_CONFIG_HOME: home + "/.config", XDG_STATE_HOME: home + "/state" }, encoding: "utf8", timeout: 90000 });
+    // With no docker asked for, a real one on this machine is hidden behind an empty file.
+    const hide = containers === null ? ["--dev-bind", "/", "/", "--ro-bind", "/dev/null", "/usr/bin/docker"] : [];
+    const r = spawnSync(hide.length ? "bwrap" : "bash", hide.length ? [...hide, "bash", repo + "script/misc/doctor.sh"] : [repo + "script/misc/doctor.sh"], { env: { PATH: bin + ":" + process.env.PATH.split(":").filter(p => !/docker/.test(p)).join(":"), HOME: home, XDG_CONFIG_HOME: home + "/.config", XDG_STATE_HOME: home + "/state" }, encoding: "utf8", timeout: 90000 });
     rmSync(home, { recursive: true, force: true });
     return (r.stdout ?? "").split("\n").filter(l => l.split("\t")[1] === "Docker");
 }
 const kind = l => l.split("\t")[0], title = l => l.split("\t")[2];
 
-// A real docker on this machine must not leak in: the stub's folder comes first, and a missing one hides it.
 const none = lines(null);
-eq("no docker: nothing said", [], none.length && /(^|:)\/usr\/bin\/docker/.test(process.env.PATH) ? "skipped, a real docker is on PATH" : none.length ? none : []);
+eq("no docker: nothing said", [], none);
 eq("a daemon that is down: nothing said", [], lines("down"));
 eq("nothing running: nothing said", [], lines([]));
 
