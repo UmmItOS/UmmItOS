@@ -87,6 +87,34 @@ ColumnLayout {
     }
 
     SettingRow {
+        title: I18n.t("Power saving")
+        hint: I18n.t("Below this battery level and not charging: no animations, no frame counter, no audio spectrum, no blur. They come back 5 points higher, or when you plug in.")
+
+        Segmented {
+            onPicked: value => Settings.setPowerSave(value)
+
+            anchors.fill: parent
+            values: [0, 20, 30, 40]
+            labels: [I18n.t("Off"), "20%", "30%", "40%"]
+            current: Settings.powerSaveBelow
+        }
+    }
+
+    SettingRow {
+        title: I18n.t("Power saving when hot")
+        hint: I18n.t("The same, when the CPU or the graphics chip gets this hot. It also stops the frame counter and the audio spectrum and switches the blur off, and they come back 10 degrees lower.")
+
+        Segmented {
+            onPicked: value => Settings.setPowerSaveHot(value)
+
+            anchors.fill: parent
+            values: [0, 50, 60, 70, 85]
+            labels: [I18n.t("Off"), "50°", "60°", "70°", "85°"]
+            current: Settings.powerSaveHot
+        }
+    }
+
+    SettingRow {
         title: I18n.t("Claude Code usage")
         hint: ClaudeUsage.detected && !ClaudeUsage.available ? I18n.t("You don't have Claude Code.") : ClaudeUsage.problem !== "" ? I18n.t(ClaudeUsage.problem) : I18n.t("A desktop card with your 5-hour and weekly limits. It adds a status line to Claude Code and makes no requests of its own.")
 

@@ -727,5 +727,9 @@
     "That one is gone.": "那一項已經不見了。",
     "One window per workspace": "每個視窗一個工作區",
     "Every new window opens on a workspace of its own. Off, a workspace keeps at most two tiled windows.": "每個新視窗都會開在自己的工作區。關閉時，一個工作區最多兩個平鋪視窗。",
-    "Your Hyprland rules are older, so this does nothing yet. See DOCS/MEETINGS.md, Updating an existing install.": "你的 Hyprland 規則是舊版，所以暫時沒有效果。見 DOCS/MEETINGS.md 的「Updating an existing install」。"
+    "Your Hyprland rules are older, so this does nothing yet. See DOCS/MEETINGS.md, Updating an existing install.": "你的 Hyprland 規則是舊版，所以暫時沒有效果。見 DOCS/MEETINGS.md 的「Updating an existing install」。",
+    "Power saving": "省電模式",
+    "Power saving when hot": "過熱時的省電模式",
+    "The same, when the CPU or the graphics chip gets this hot. It also stops the frame counter and the audio spectrum and switches the blur off, and they come back 10 degrees lower.": "相同做法，CPU 或顯示晶片達到此溫度時啟動。同時停用 FPS 計數器與音訊頻譜並關閉 blur，降低 10 度後恢復。",
+    "Below this battery level and not charging: no animations, no frame counter, no audio spectrum, no blur. They come back 5 points higher, or when you plug in.": "電量低於此數且未充電時：無動畫、無 FPS 計數器、無音訊頻譜、無 blur。回升 5 個百分點或插電後恢復。"
 }

@@ -24,7 +24,7 @@ Singleton {
     readonly property bool muted: source?.audio?.muted ?? false
     // Another app records from a microphone (our own cava stream does not count).
     readonly property bool inUse: Pipewire.nodes.values.some(n => n.isStream && !n.isSink && n.name !== "cava")
-    readonly property bool running: viewers > 0 && (Settings.micListen || inUse) && !muted && present
+    readonly property bool running: viewers > 0 && (Settings.micListen || inUse) && !muted && present && !Theme.powerSaving
 
     readonly property string config: `[general]
 bars = ${bars}
@@ -119,7 +119,7 @@ noise_reduction = 30
     Timer {
         id: availDebounce
 
-        interval: Theme.duration.small
+        interval: Theme.duration.micDebounce
         onTriggered: avail.running = true
     }
 

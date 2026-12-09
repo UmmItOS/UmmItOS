@@ -9,7 +9,7 @@ MaterialIcon {
     size: Theme.icon.small
 
     RotationAnimation on rotation {
-        running: root.visible
+        running: root.visible && !Theme.calm
         loops: Animation.Infinite
         from: 0
         to: 360

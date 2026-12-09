@@ -95,6 +95,12 @@ Singleton {
     property bool mediaShow: true
     // The next-up countdown card, shown only while something is coming.
     property bool countdownShow: true
+    // Animations go off below this battery percent when not charging; 0 is never.
+    property int powerSaveBelow: 40
+    // Power saving also starts above this temperature in degrees C; 0 is never.
+    property int powerSaveHot: 70
+    // The frame counter as drawn: the saved choice, unless power saving has it off.
+    readonly property bool fpsActive: fpsShow && !Theme.powerSaving
     // The Claude Code usage card; off until asked for, since it adds a status line to Claude Code.
     property bool claudeShow: false
     // The DeepSeek balance card; off until asked for, since it needs a key.
@@ -185,7 +191,7 @@ Singleton {
     }
 
     function writeDesktop(): void {
-        desktopConf.setText("activate=" + (activateShow ? 1 : 0) + "\nweather=" + (weatherShow ? 1 : 0) + "\nmic=" + (micListen ? 1 : 0) + "\nmedia=" + (mediaShow ? 1 : 0) + "\nfps=" + (fpsShow ? 1 : 0) + "\nhog=" + (hogWarn ? 1 : 0) + "\ndeepseek=" + (deepseekShow ? 1 : 0) + "\ndeepseekcur=" + deepseekCurrency + "\ndeepseeksec=" + deepseekSeconds + "\ncountdown=" + (countdownShow ? 1 : 0) + "\nclaude=" + (claudeShow ? 1 : 0) + "\nperworkspace=" + (perWorkspace ? 1 : 0) + "\n");
+        desktopConf.setText("activate=" + (activateShow ? 1 : 0) + "\nweather=" + (weatherShow ? 1 : 0) + "\nmic=" + (micListen ? 1 : 0) + "\nmedia=" + (mediaShow ? 1 : 0) + "\nfps=" + (fpsShow ? 1 : 0) + "\nhog=" + (hogWarn ? 1 : 0) + "\ndeepseek=" + (deepseekShow ? 1 : 0) + "\ndeepseekcur=" + deepseekCurrency + "\ndeepseeksec=" + deepseekSeconds + "\ncountdown=" + (countdownShow ? 1 : 0) + "\nclaude=" + (claudeShow ? 1 : 0) + "\npowersave=" + powerSaveBelow + "\npowerhot=" + powerSaveHot + "\nperworkspace=" + (perWorkspace ? 1 : 0) + "\n");
     }
 
     function setActivate(on: bool): void {
@@ -195,6 +201,16 @@ Singleton {
 
     function setMicListen(on: bool): void {
         micListen = on;
+        writeDesktop();
+    }
+
+    function setPowerSaveHot(above: int): void {
+        powerSaveHot = above;
+        writeDesktop();
+    }
+
+    function setPowerSave(below: int): void {
+        powerSaveBelow = below;
         writeDesktop();
     }
 
@@ -480,6 +496,10 @@ Singleton {
                     root.weatherShow = line.slice(8) !== "0";
                 else if (line.startsWith("mic="))
                     root.micListen = line.slice(4) !== "0";
+                else if (line.startsWith("powerhot=") && [0, 50, 60, 70, 85].includes(Number(line.slice(9))))
+                    root.powerSaveHot = Number(line.slice(9));
+                else if (line.startsWith("powersave=") && [0, 20, 30, 40].includes(Number(line.slice(10))))
+                    root.powerSaveBelow = Number(line.slice(10));
                 else if (line.startsWith("claude="))
                     root.claudeShow = line.slice(7) === "1";
                 else if (line.startsWith("countdown="))

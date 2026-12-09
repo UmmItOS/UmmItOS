@@ -133,6 +133,8 @@ ShellRoot {
     MicNotifier {}
     // A battery sample a minute, for the battery screen.
     BatteryLog {}
+    // No animations on a low battery that is not charging.
+    PowerSave {}
     GreeterSync {}
 
     // A nudge once the last full upgrade is over a week old.

@@ -138,6 +138,38 @@ check_scripts() {
 
 # Every bind of the repo's shortcuts must be in the live file: the live copy is
 # the user's own, so only missing binds are reported, never overwritten.
+# What is switched on that costs CPU and heat all the time.
+check_load() {
+	local conf=${XDG_CONFIG_HOME:-$HOME/.config}/ummitos/desktop.conf
+	if grep -qx 'fps=1' "$conf" 2> /dev/null; then
+		say warn Performance 'FPS counter' 'On: it redraws the shell on every frame, which costs CPU and heat. Settings, Misc turns it off'
+	else
+		say ok Performance 'Nothing costly is on' 'The FPS counter is off'
+	fi
+}
+
+# A health check starts a process every few seconds for as long as the container runs.
+check_docker() {
+	command -v docker > /dev/null || return 0
+	local ids name every secs total=0 frequent=0
+	ids=$(timeout 5 docker ps -q 2> /dev/null) || return 0
+	[[ -n $ids ]] || return 0
+	# shellcheck disable=SC2086 # One id per word.
+	while IFS=$'\t' read -r name every; do
+		[[ -n $name ]] || continue
+		((total++))
+		[[ -n $every ]] || continue
+		# Docker prints a duration such as 5s, 1m30s or 500ms; 0s means its default of 30 s.
+		secs=$(awk -v d="$every" 'BEGIN { s = 0; while (match(d, /^[0-9.]+(h|ms|m|s)/)) { n = substr(d, 1, RLENGTH); u = n; sub(/^[0-9.]+/, "", u); sub(/(h|ms|m|s)$/, "", n); s += n * (u == "h" ? 3600 : u == "m" ? 60 : u == "ms" ? 0.001 : 1); d = substr(d, RLENGTH + 1) } print (s == 0 ? 30 : s) }')
+		if awk -v s="$secs" 'BEGIN { exit !(s < 30) }'; then
+			((frequent++))
+			say warn Docker "${name#/}" "Checks itself every $every, which starts a process all day (a mongosh check measured about 9% of a core). Use 30s or more in the compose file, or: docker stop ${name#/}"
+		fi
+	done < <(timeout 5 docker inspect --format '{{.Name}}	{{if .Config.Healthcheck}}{{.Config.Healthcheck.Interval}}{{end}}' $ids 2> /dev/null)
+	((frequent == 0 && total > 0)) && say ok Docker 'Health checks' "$total container(s) running, none checked more often than every 30 s"
+	return 0
+}
+
 check_hypr() {
 	local live=$home_cfg/hypr/hyprland/shortcuts.lua desc missing=0
 	if [[ ! -f $live ]]; then
@@ -292,6 +324,8 @@ check_scripts
 check_hypr
 check_packages
 check_tools
+check_load
+check_docker
 check_input
 check_dotfiles
 check_system

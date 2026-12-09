@@ -134,7 +134,7 @@ OverlayWindow {
                 }
 
                 RotationAnimation on rotation {
-                    running: win.visible
+                    running: win.visible && !Theme.calm
                     from: 0
                     to: 360
                     duration: Theme.duration.ringTurn
@@ -151,7 +151,7 @@ OverlayWindow {
             opacity: 0.01
 
             NumberAnimation on opacity {
-                running: win.visible
+                running: win.visible && !Theme.calm
                 from: 0.01
                 to: 0.02
                 duration: Theme.duration.ringTurn

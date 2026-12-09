@@ -97,7 +97,7 @@ Singleton {
 
         onTriggered: root.play()
 
-        interval: Theme.duration.normal
+        interval: Theme.duration.wakeTrial
     }
 
     // The pictures live in $XDG_RUNTIME_DIR, which is RAM; gone once used.

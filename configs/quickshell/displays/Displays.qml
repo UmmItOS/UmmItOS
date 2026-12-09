@@ -27,7 +27,7 @@ Singleton {
 
     // The revert waits here too, so a watchdog that outlives the shell can run it; the signature keeps a restarted compositor from running another session's file.
     readonly property string undoFile: Quickshell.env("XDG_RUNTIME_DIR") + "/ummitos-displays-revert-" + Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") + ".lua"
-    readonly property int seconds: Math.round(Theme.duration.displayConfirm / Theme.duration.extraLarge)
+    readonly property int seconds: Math.round(Theme.duration.displayConfirm / Theme.duration.second)
     readonly property bool confirming: root.snapshot !== null
     // An output already on comes first: a connected but switched-off one may show nothing.
     readonly property string secondary: (root.outputs.find(o => o.name !== root.primary && !o.disabled) ?? root.outputs.find(o => o.name !== root.primary))?.name ?? ""
@@ -210,7 +210,7 @@ Singleton {
         }
 
         running: root.confirming
-        interval: Theme.duration.extraLarge
+        interval: Theme.duration.second
         repeat: true
     }
 

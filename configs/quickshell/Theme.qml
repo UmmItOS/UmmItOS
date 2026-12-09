@@ -9,6 +9,10 @@ Singleton {
 
     // The desktop's "animations" switch (GNOME's key, which GTK apps follow too); false means reduce motion.
     property bool reduceMotion: false
+    // Set by services/PowerSave.qml: a low battery that is not charging.
+    property bool powerSaving: false
+    // No animation: the system asks for less, or the battery is low.
+    readonly property bool calm: reduceMotion || powerSaving
 
     readonly property color bg: Qt.rgba(20 / 255, 20 / 255, 35 / 255, 0.72)
     readonly property color bgAlt: Qt.rgba(30 / 255, 25 / 255, 45 / 255, 0.82)
@@ -116,7 +120,7 @@ Singleton {
     readonly property real landScale: 1.6
     // How out of focus a surface is when it starts to arrive (MotionBlur).
     // None when the system asks for less motion: things fade in sharp.
-    readonly property int motionBlur: reduceMotion ? 0 : 40
+    readonly property int motionBlur: calm ? 0 : 40
     // Pointer travel under this is jitter, not a move.
     readonly property int pointerSlop: 2
     // How far a small target's click area reaches past what it draws.
@@ -202,6 +206,21 @@ Singleton {
         // How often the countdown moves, in ms.
         readonly property int tick: 20000
         readonly property int titleMax: 80
+    }
+
+    // Power saving (services/PowerSave.qml).
+    readonly property QtObject powerSave: QtObject {
+        // Points above the limit at which animations come back.
+        readonly property int margin: 5
+        // Degrees below the heat limit at which they come back.
+        readonly property int cooldown: 10
+        // How often the temperature is read, in ms.
+        readonly property int heatPoll: 10000
+    }
+
+    // The audio spectrum (services/Cava.qml): frames a second, a bar needs no more.
+    readonly property QtObject cava: QtObject {
+        readonly property int framerate: 30
     }
 
     // The Claude Code usage card (desktop/ClaudeCard.qml).
@@ -653,15 +672,22 @@ Singleton {
         readonly property int accentTick: 60000
         // How often the heavy process sampler runs.
         readonly property int hogPoll: 4000
-        readonly property int small: 200
-        readonly property int normal: 400
-        readonly property int extraLarge: 1000
-        // Slides, scales and zooms; instant when the system asks for less motion, so only fades remain.
-        readonly property int expressiveFastSpatial: root.reduceMotion ? 0 : 350
-        readonly property int expressiveDefaultSpatial: root.reduceMotion ? 0 : 500
-        readonly property int expressiveFastEffects: 150
-        readonly property int expressiveDefaultEffects: 200
-        readonly property int expressiveSlowEffects: 300
+        // Animation times: all 0 when calm. Never wait or divide by one of these; use the fixed times below.
+        readonly property int small: root.calm ? 0 : 200
+        readonly property int normal: root.calm ? 0 : 400
+        readonly property int extraLarge: root.calm ? 0 : 1000
+        readonly property int expressiveFastSpatial: root.calm ? 0 : 350
+        readonly property int expressiveDefaultSpatial: root.calm ? 0 : 500
+        readonly property int expressiveFastEffects: root.calm ? 0 : 150
+        readonly property int expressiveDefaultEffects: root.calm ? 0 : 200
+        readonly property int expressiveSlowEffects: root.calm ? 0 : 300
+        // Waits that are not animations, so they stay when everything else is 0.
+        readonly property int second: 1000
+        readonly property int cutLimit: 2000
+        readonly property int copyHold: 2000
+        readonly property int wakeTrial: 400
+        readonly property int micDebounce: 200
+        readonly property int shotSettle: 400
         // One turn of a spinner.
         readonly property int spin: 900
         // One breath of a status dot's glow.

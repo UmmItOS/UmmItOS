@@ -88,7 +88,7 @@ RowLayout {
 
         SequentialAnimation on opacity {
             // Not behind the lock, where nobody sees the bar it redraws.
-            running: root.charging && !Lock.locked
+            running: root.charging && !Lock.locked && !Theme.calm
             loops: Animation.Infinite
             alwaysRunToEnd: true
 

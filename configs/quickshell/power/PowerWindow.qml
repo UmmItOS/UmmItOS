@@ -35,7 +35,7 @@ OverlayWindow {
 
     // How far card number `order` has risen in, 0 to 1.
     function shownAt(order: int): real {
-        return Math.min(1, Math.max(0, (rise * span - order * Theme.power.stagger) / Theme.duration.expressiveDefaultSpatial));
+        return Math.min(1, Math.max(0, (rise * span - order * Theme.power.stagger) / Math.max(1, Theme.duration.expressiveDefaultSpatial)));
     }
 
     onOpened: {
