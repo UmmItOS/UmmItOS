@@ -726,5 +726,6 @@
     "Save": "儲存",
     "That one is gone.": "那一項已經不見了。",
     "One window per workspace": "每個視窗一個工作區",
-    "Every new window opens on a workspace of its own. Off, a workspace keeps at most two tiled windows.": "每個新視窗都會開在自己的工作區。關閉時，一個工作區最多兩個平鋪視窗。"
+    "Every new window opens on a workspace of its own. Off, a workspace keeps at most two tiled windows.": "每個新視窗都會開在自己的工作區。關閉時，一個工作區最多兩個平鋪視窗。",
+    "Your Hyprland rules are older, so this does nothing yet. See DOCS/MEETINGS.md, Updating an existing install.": "你的 Hyprland 規則是舊版，所以暫時沒有效果。見 DOCS/MEETINGS.md 的「Updating an existing install」。"
 }

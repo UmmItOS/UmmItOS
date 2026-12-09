@@ -107,6 +107,9 @@ Singleton {
     property bool fpsShow: false
     // Every new window gets a workspace of its own; Hyprland's windowrules.lua reads this line of desktop.conf on each open.
     property bool perWorkspace: false
+    // This user's Hyprland rules can read that switch; an install from before it was added keeps its old copy.
+    property bool rulesReady: true
+    readonly property string rulesFile: (Quickshell.env("XDG_CONFIG_HOME") || home + "/.config") + "/hypr/hyprland/windowrules.lua"
     // The bar and a notice warn when one process keeps the CPU or GPU busy.
     property bool hogWarn: true
     // Keeps the microphone open so the bar's mic disc can show its level.
@@ -150,6 +153,11 @@ Singleton {
         conf.setText(["folder=" + folder, "quality=" + quality, "fps=" + fps, "codec=" + codec, "cursor=" + (cursor ? 1 : 0)].join("\n") + "\n");
         if (key === "folder")
             refresh();
+    }
+
+    // Whether a windowrules.lua reads the switch: it names the setting and the file it lives in.
+    function rulesCurrent(text: string): bool {
+        return text.includes("perworkspace=") && text.includes("desktop.conf");
     }
 
     function setPerWorkspace(on: bool): void {
@@ -636,5 +644,14 @@ Singleton {
         }
 
         target: "settings"
+    }
+
+    FileView {
+        path: root.rulesFile
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.rulesReady = root.rulesCurrent(text())
+        onLoadFailed: root.rulesReady = false
     }
 }

@@ -61,7 +61,8 @@ ColumnLayout {
 
     SettingRow {
         title: I18n.t("One window per workspace")
-        hint: I18n.t("Every new window opens on a workspace of its own. Off, a workspace keeps at most two tiled windows.")
+        hint: Settings.rulesReady ? I18n.t("Every new window opens on a workspace of its own. Off, a workspace keeps at most two tiled windows.") : I18n.t("Your Hyprland rules are older, so this does nothing yet. See DOCS/MEETINGS.md, Updating an existing install.")
+        warn: !Settings.rulesReady
 
         Toggle {
             onToggled: Settings.setPerWorkspace(!Settings.perWorkspace)
