@@ -46,6 +46,7 @@ singleton Weather 1.0 services/Weather.qml
 singleton DeepSeek 1.0 services/DeepSeek.qml
 singleton Countdown 1.0 services/Countdown.qml
 singleton ClaudeUsage 1.0 services/ClaudeUsage.qml
+singleton WorkspaceTidy 1.0 services/WorkspaceTidy.qml
 ClaudeProfile 1.0 services/ClaudeProfile.qml
 singleton Settings 1.0 settings/Settings.qml
 singleton Scan 1.0 scan/Scan.qml
