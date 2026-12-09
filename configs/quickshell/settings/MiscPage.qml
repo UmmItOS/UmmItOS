@@ -60,6 +60,19 @@ ColumnLayout {
     }
 
     SettingRow {
+        title: I18n.t("One window per workspace")
+        hint: I18n.t("Every new window opens on a workspace of its own. Off, a workspace keeps at most two tiled windows.")
+
+        Toggle {
+            onToggled: Settings.setPerWorkspace(!Settings.perWorkspace)
+
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            checked: Settings.perWorkspace
+        }
+    }
+
+    SettingRow {
         title: I18n.t("Warn about heavy processes")
         hint: I18n.t("When one process keeps the CPU above %1% or the GPU above %2% for %3 seconds, the bar says so. It never kills anything.").arg(Theme.hog.cpu).arg(Theme.hog.gpu).arg(Theme.hog.samples * Theme.duration.hogPoll / 1000)
 

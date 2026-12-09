@@ -92,6 +92,7 @@ copy_all_configs() {
             "$PARENT_DIR/.wallpaper|$HOME/.wallpaper|Wallpapers"
             "$PARENT_DIR/configs/.zshrc|$HOME/.zshrc|zsh"
             "$PARENT_DIR/configs/starship.toml|$config_dir/starship.toml|Starship"
+            "$PARENT_DIR/configs/brave-flags.conf|$config_dir/brave-flags.conf|Brave flags"
         )
         local i src dest name
         for i in "${!steps[@]}"; do
