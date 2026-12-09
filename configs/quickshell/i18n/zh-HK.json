@@ -723,5 +723,6 @@
     "Each has its own key and settings.": "各自有自己嘅金鑰同設定。",
     "Could not save %1. The fields show what it really holds.": "儲存唔到 %1。欄位顯示返檔案實際內容。",
     "One window per workspace": "每個視窗一個 workspace",
-    "Every new window opens on a workspace of its own. Off, a workspace keeps at most two tiled windows.": "每個新視窗都會開喺自己嘅 workspace。關閉嘅話，一個 workspace 最多兩個平鋪視窗。"
+    "Every new window opens on a workspace of its own. Off, a workspace keeps at most two tiled windows.": "每個新視窗都會開喺自己嘅 workspace。關閉嘅話，一個 workspace 最多兩個平鋪視窗。",
+    "Your Hyprland rules are older, so this does nothing yet. See DOCS/MEETINGS.md, Updating an existing install.": "你嘅 Hyprland 規則係舊版，所以暫時冇效。見 DOCS/MEETINGS.md 嘅「Updating an existing install」。"
 }
