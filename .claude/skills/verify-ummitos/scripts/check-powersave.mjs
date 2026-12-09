@@ -59,7 +59,7 @@ eq("in the band, was on", true, decideHot(80, 85, true));
 eq("ten below leaves", false, decideHot(75, 85, true));
 eq("nine below stays", true, decideHot(76, 85, true));
 for (let i = 0; i < 20000; i++) {
-    const limit = [0, 80, 85, 90][below(4)];
+    const limit = [0, 50, 60, 70, 85][below(5)];
     let was = below(2) === 0;
     for (let step = 0; step < 12; step++) {
         const t = below(8) === 0 ? NaN : 30 + below(7000) / 100;
@@ -69,6 +69,16 @@ for (let i = 0; i < 20000; i++) {
         was = now;
     }
 }
+
+// The heat choices must be the same on the page, in what is read back from the file, and the default must be one.
+const settingsQml = readFileSync(qml + "settings/Settings.qml", "utf8"), miscQml = readFileSync(qml + "settings/MiscPage.qml", "utf8");
+const listIn = (text, re) => { const m = re.exec(text); return m ? JSON.parse(m[1].replace(/ /g, "")) : null; };
+const accepted = listIn(settingsQml, /powerhot="\) && (\[[^\]]*\])\.includes/);
+const offered = listIn(miscQml, /Settings\.setPowerSaveHot[\s\S]*?values: (\[[^\]]*\])/);
+const chosen = Number(/property int powerSaveHot: (\d+)/.exec(settingsQml)?.[1]);
+eq("the heat choices on the page are the ones accepted from the file", accepted, offered);
+eq("the heat choices", [0, 50, 60, 70, 85], accepted);
+eq("the default heat limit is one of them, and not so low that rest trips it", [true, true], [accepted?.includes(chosen), chosen >= 70]);
 
 // blurPlan(active, blurIsOn, markerExists): what to do to Hyprland's blur. Only ever undo what we did.
 eq("saving, blur on, nothing done yet: turn it off", "off", blurPlan(true, true, false));
