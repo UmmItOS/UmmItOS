@@ -144,6 +144,19 @@ PanelWindow {
                     }
 
                     BarButton {
+                        onClicked: WorkspaceTidy.tidy()
+
+                        icon: "format_list_numbered"
+                        label: WorkspaceTidy.needed ? "Tidy workspaces" : "Workspaces are already tidy"
+                        enabled: WorkspaceTidy.needed
+                        opacity: WorkspaceTidy.needed ? 1 : Theme.disabledOpacity
+
+                        Behavior on opacity {
+                            FastFade {}
+                        }
+                    }
+
+                    BarButton {
                         onClicked: Updates.update()
 
                         icon: "system_update_alt"

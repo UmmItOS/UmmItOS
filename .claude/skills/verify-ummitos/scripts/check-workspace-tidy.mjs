@@ -11,6 +11,7 @@ const repo = fileURLToPath(new URL("../../../../", import.meta.url));
 const file = "configs/quickshell/services/WorkspaceTidy.qml";
 const plan = lift(file, ["plan"]);
 const lua = lift(file, ["lua"]);
+const whole = lift(file, ["whole"]);
 
 let failures = 0;
 function fail(what, detail) {
@@ -40,6 +41,9 @@ p = run(st([[1], [2, "N"], [3]], [[1, 3]], { ws: 3, monitor: "M", window: A(1) }
 eq("a number held by another monitor is skipped", [[{ address: A(1), to: 1 }], 1], [p.moves, p.focus]);
 p = run(st([[2], [3, "N"], [4]], [[1, 4]], { ws: 4, monitor: "M", window: A(1) }));
 eq("1 is free, 2 is ours but 3 is not", [[{ address: A(1), to: 1 }], 1], [p.moves, p.focus]);
+
+// Quickshell may give an address with or without 0x.
+eq("an address with no 0x gets one", ["0x55ae60", "0x55ae60", "", ""], [whole("55ae60"), whole("0x55ae60"), whole(""), whole(undefined)]);
 
 // The Lua: only what is safe goes in.
 eq("one move and the focus", 'hl.dispatch(hl.dsp.window.move({ workspace = 2, follow = false, window = "address:0xa1" }))\nhl.dispatch(hl.dsp.focus({ workspace = 2 }))', lua({ moves: [{ address: "0xa1", to: 2 }], focus: 2 }, 4));

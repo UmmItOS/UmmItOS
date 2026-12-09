@@ -731,5 +731,7 @@
     "Power saving": "省電模式",
     "Power saving when hot": "過熱時的省電模式",
     "The same, when the CPU or the graphics chip gets this hot. It also stops the frame counter and the audio spectrum and switches the blur off, and they come back 10 degrees lower.": "相同做法，CPU 或顯示晶片達到此溫度時啟動。同時停用 FPS 計數器與音訊頻譜並關閉 blur，降低 10 度後恢復。",
-    "Below this battery level and not charging: no animations, no frame counter, no audio spectrum, no blur. They come back 5 points higher, or when you plug in.": "電量低於此數且未充電時：無動畫、無 FPS 計數器、無音訊頻譜、無 blur。回升 5 個百分點或插電後恢復。"
+    "Below this battery level and not charging: no animations, no frame counter, no audio spectrum, no blur. They come back 5 points higher, or when you plug in.": "電量低於此數且未充電時：無動畫、無 FPS 計數器、無音訊頻譜、無 blur。回升 5 個百分點或插電後恢復。",
+    "Tidy workspaces": "整理 workspace 編號",
+    "Workspaces are already tidy": "Workspace 已經整齊"
 }
