@@ -30,9 +30,9 @@ The body follows `.github/pull_request_template.md` with "Tested on my system" t
 
 ## 4. Write the release note
 
-in a scratch file, never in the repo. Base it on `git log --format=%s vPREV..origin/master`, and follow the layout of the earlier releases (`gh release view vPREV`):
+Write it in a scratch file, never in the repo. Base it on `git log --format=%s vPREV..origin/master`, and follow the layout of the earlier releases (`gh release view vPREV`):
 - one short summary paragraph
-- `## New`, grouped by area
+- `## New`, grouped by area: each item gets its own `###` heading and a plain paragraph under it, not a bold label. A one-line item stays a plain bullet
 - `## Security`
 - `## Fixes`
 - `## Install notes`:
