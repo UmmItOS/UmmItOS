@@ -138,6 +138,16 @@ check_scripts() {
 
 # Every bind of the repo's shortcuts must be in the live file: the live copy is
 # the user's own, so only missing binds are reported, never overwritten.
+# What is switched on that costs CPU and heat all the time.
+check_load() {
+	local conf=${XDG_CONFIG_HOME:-$HOME/.config}/ummitos/desktop.conf
+	if grep -qx 'fps=1' "$conf" 2> /dev/null; then
+		say warn Performance 'FPS counter' 'On: it redraws the shell on every frame, which costs CPU and heat. Settings, Misc turns it off'
+	else
+		say ok Performance 'Nothing costly is on' 'The FPS counter is off'
+	fi
+}
+
 check_hypr() {
 	local live=$home_cfg/hypr/hyprland/shortcuts.lua desc missing=0
 	if [[ ! -f $live ]]; then
@@ -292,6 +302,7 @@ check_scripts
 check_hypr
 check_packages
 check_tools
+check_load
 check_input
 check_dotfiles
 check_system

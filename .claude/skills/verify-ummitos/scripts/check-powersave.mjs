@@ -2,7 +2,7 @@
 // check-powersave.mjs: when the shell turns its animations off, and that turning them off breaks nothing.
 // Usage: node check-powersave.mjs   (exit 0 = holds)
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -92,6 +92,9 @@ if (!cava || cava[2] || !/Theme\.cava\.framerate/.test(cava[1])) fail("the spect
 function doctor(fpsOn) {
     const home = mkdtempSync(join(tmpdir(), "ps-doctor-"));
     mkdirSync(home + "/.config/ummitos", { recursive: true });
+    mkdirSync(home + "/.config/quickshell", { recursive: true });
+    // Linked to this checkout, as on a machine that updates with git pull, so the repository is found.
+    symlinkSync(repo + "configs/quickshell", home + "/.config/quickshell/ummitos");
     writeFileSync(home + "/.config/ummitos/desktop.conf", `fps=${fpsOn ? 1 : 0}\n`);
     const r = spawnSync("bash", [repo + "script/misc/doctor.sh"], { env: { PATH: process.env.PATH, HOME: home, XDG_CONFIG_HOME: home + "/.config", XDG_STATE_HOME: home + "/state" }, encoding: "utf8", timeout: 60000 });
     rmSync(home, { recursive: true, force: true });
@@ -136,4 +139,4 @@ if (failures) {
     console.log(`${failures} failures`);
     process.exit(1);
 }
-console.log("ok: decide holds on 20000 random battery runs; no wait or division depends on a time that can be 0; every loop stops");
+console.log("ok: both decisions hold on 20000 random runs, the blur plan and its users are right, no wait or division depends on a time that can be 0, every loop stops");

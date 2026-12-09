@@ -212,6 +212,15 @@ Singleton {
     readonly property QtObject powerSave: QtObject {
         // Points above the limit at which animations come back.
         readonly property int margin: 5
+        // Degrees below the heat limit at which they come back.
+        readonly property int cooldown: 10
+        // How often the temperature is read, in ms.
+        readonly property int heatPoll: 10000
+    }
+
+    // The audio spectrum (services/Cava.qml): frames a second, a bar needs no more.
+    readonly property QtObject cava: QtObject {
+        readonly property int framerate: 30
     }
 
     // The Claude Code usage card (desktop/ClaudeCard.qml).

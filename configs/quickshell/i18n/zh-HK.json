@@ -729,5 +729,7 @@
     "Every new window opens on a workspace of its own. Off, a workspace keeps at most two tiled windows.": "每個新視窗都會開喺自己嘅 workspace。關閉嘅話，一個 workspace 最多兩個平鋪視窗。",
     "Your Hyprland rules are older, so this does nothing yet. See DOCS/MEETINGS.md, Updating an existing install.": "你嘅 Hyprland 規則係舊版，所以暫時冇效。見 DOCS/MEETINGS.md 嘅「Updating an existing install」。",
     "Power saving": "省電模式",
-    "No animations while the battery is below this and not charging. They come back 5 points higher, or when you plug in.": "電量低過呢個數而且冇插電，就冇動畫。高 5 點，或者插電，動畫就返嚟。"
+    "Power saving when hot": "太熱時嘅省電模式",
+    "The same, when the CPU or the graphics chip gets this hot. It also stops the frame counter and the audio spectrum and switches the blur off, and they come back 10 degrees lower.": "同一樣，CPU 或顯示晶片去到呢個溫度就開。亦會停埋 FPS 計數器同音頻頻譜、閂咗 blur，低 10 度後返嚟。",
+    "Below this battery level and not charging: no animations, no frame counter, no audio spectrum, no blur. They come back 5 points higher, or when you plug in.": "電量低過呢個數而且冇插電：冇動畫、冇 FPS 計數器、冇音頻頻譜、冇 blur。高 5 點或者插電就返嚟。"
 }

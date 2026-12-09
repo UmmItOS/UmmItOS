@@ -28,7 +28,7 @@ Scope {
 
             required property var modelData
 
-            property real shown: Settings.fpsShow ? 1 : 0
+            property real shown: Settings.fpsActive ? 1 : 0
             property int fps: 0
             // Frames this window has swapped, and the count and wall-clock time at the last reading.
             property int swaps: 0
@@ -71,18 +71,18 @@ Scope {
                     win.swaps++;
                 }
 
-                target: Settings.fpsShow ? pill.Window.window : null
+                target: Settings.fpsActive ? pill.Window.window : null
             }
 
             // Redraws every tick so a frame is swapped each time the compositor allows one.
             FrameAnimation {
-                running: Settings.fpsShow
+                running: Settings.fpsActive
                 onTriggered: pill.Window.window?.update()
             }
 
             Timer {
                 interval: Theme.fps.interval
-                running: Settings.fpsShow
+                running: Settings.fpsActive
                 repeat: true
                 triggeredOnStart: true
                 onTriggered: {

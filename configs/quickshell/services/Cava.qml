@@ -3,6 +3,7 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import ".."
 
 // Runs only while shown and playing.
 Singleton {
@@ -11,12 +12,12 @@ Singleton {
     readonly property int bars: 24
     property list<real> levels: []
 
-    readonly property bool running: (Players.watched || Players.barViewers > 0 || Players.cardViewers > 0) && (Players.active?.isPlaying ?? false)
+    readonly property bool running: (Players.watched || Players.barViewers > 0 || Players.cardViewers > 0) && (Players.active?.isPlaying ?? false) && !Theme.powerSaving
 
     // Own config, not the user's; noise_reduction 20 follows the beat.
     readonly property string config: `[general]
 bars = ${bars}
-framerate = 60
+framerate = ${Theme.cava.framerate}
 [input]
 method = pipewire
 [output]
