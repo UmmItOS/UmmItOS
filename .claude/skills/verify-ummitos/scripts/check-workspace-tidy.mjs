@@ -44,8 +44,10 @@ eq("1 is free, 2 is ours but 3 is not", [[{ address: A(1), to: 1 }], 1], [p.move
 // The Lua: only what is safe goes in.
 eq("one move and the focus", 'hl.dispatch(hl.dsp.window.move({ workspace = 2, follow = false, window = "address:0xa1" }))\nhl.dispatch(hl.dsp.focus({ workspace = 2 }))', lua({ moves: [{ address: "0xa1", to: 2 }], focus: 2 }, 4));
 eq("no focus change when already there", 'hl.dispatch(hl.dsp.window.move({ workspace = 1, follow = false, window = "address:0xa1" }))', lua({ moves: [{ address: "0xa1", to: 1 }], focus: 4 }, 4));
-eq("an address that is not hex is dropped", "", lua({ moves: [{ address: '0x1" }))\nos.execute("x")--', to: 1 }, { address: "0xZZ", to: 1 }, { address: "", to: 1 }], focus: 0 }, 1));
-eq("a workspace that is not a small whole number is dropped", "", lua({ moves: [{ address: "0xa1", to: 0 }, { address: "0xa1", to: -3 }, { address: "0xa1", to: 1.5 }, { address: "0xa1", to: "2); x(" }, { address: "0xa1", to: 100000 }], focus: 0 }, 1));
+eq("an address that is not hex cancels it", "", lua({ moves: [{ address: '0x1" }))\nos.execute("x")--', to: 1 }, { address: "0xZZ", to: 1 }, { address: "", to: 1 }], focus: 0 }, 1));
+eq("one bad move cancels all of it, even the focus change", "", lua({ moves: [{ address: "0xa1", to: 2 }, { address: "", to: 2 }], focus: 2 }, 4));
+eq("an address Quickshell gives without 0x is made whole by the caller, never guessed here", "", lua({ moves: [{ address: "55ae60d5", to: 1 }], focus: 1 }, 4));
+eq("a workspace that is not a small whole number cancels it", "", lua({ moves: [{ address: "0xa1", to: 0 }, { address: "0xa1", to: -3 }, { address: "0xa1", to: 1.5 }, { address: "0xa1", to: "2); x(" }, { address: "0xa1", to: 100000 }], focus: 0 }, 1));
 
 // Random: every property on 20000 shapes.
 let seed = 9;
