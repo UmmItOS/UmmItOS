@@ -162,6 +162,16 @@ Rectangle {
                         tnum: 1
                     })
             }
+
+            Text {
+                Layout.fillWidth: true
+                textFormat: Text.PlainText
+                text: card.held ? Countdown.stamp(card.held.at) : ""
+                elide: Text.ElideRight
+                color: Theme.dim
+                font.family: Theme.font
+                font.pixelSize: Theme.fontSize.smaller
+            }
         }
 
         Rectangle {

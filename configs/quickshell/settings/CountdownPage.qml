@@ -10,13 +10,28 @@ ColumnLayout {
 
     // What the last Add said was wrong, in English; shown through I18n.t.
     property string problem: ""
+    // The item whose fields are open for change, or null while adding.
+    property var editing: null
 
     function add(): void {
-        page.problem = Countdown.add(nameField.text, whenField.text);
-        if (page.problem === "") {
-            nameField.text = "";
-            whenField.text = "";
-        }
+        page.problem = page.editing ? Countdown.edit(page.editing.at, page.editing.title, nameField.text, whenField.text) : Countdown.add(nameField.text, whenField.text);
+        if (page.problem === "")
+            page.clear();
+    }
+
+    function clear(): void {
+        page.editing = null;
+        nameField.text = "";
+        whenField.text = "";
+        page.problem = "";
+    }
+
+    function change(item: var): void {
+        page.editing = item;
+        nameField.text = item.title;
+        whenField.text = Countdown.input(item.at);
+        page.problem = "";
+        nameField.forceActiveFocus();
     }
 
     spacing: Theme.spacing.large
@@ -145,11 +160,19 @@ ColumnLayout {
         }
 
         Action {
+            onClicked: page.clear()
+
+            visible: page.editing !== null
+            icon: "close"
+            label: I18n.t("Cancel")
+        }
+
+        Action {
             onClicked: page.add()
 
             primary: true
-            icon: "add"
-            label: I18n.t("Add")
+            icon: page.editing ? "check" : "add"
+            label: page.editing ? I18n.t("Save") : I18n.t("Add")
         }
     }
 
@@ -212,7 +235,7 @@ ColumnLayout {
                     Text {
                         Layout.fillWidth: true
                         textFormat: Text.PlainText
-                        text: new Date((card.modelData?.at ?? 0) * 1000).toLocaleString(I18n.locale, I18n.t("ddd d MMM yyyy, HH:mm"))
+                        text: Countdown.stamp(card.modelData?.at ?? 0)
                         elide: Text.ElideRight
                         color: Theme.dim
                         font.family: Theme.font
@@ -230,6 +253,13 @@ ColumnLayout {
                     font.features: ({
                             tnum: 1
                         })
+                }
+
+                Action {
+                    onClicked: page.change(card.modelData)
+
+                    icon: "edit"
+                    label: I18n.t("Edit")
                 }
 
                 Action {

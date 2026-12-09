@@ -14,11 +14,21 @@ const parse = lift(file, ["parse"], { state: { root: { seconds } } });
 const serialize = lift(file, ["serialize"]);
 const format = lift(file, ["format"]);
 const crossed = lift(file, ["crossed"]);
+const theme = { Theme: { countdown: { titleMax: TITLE_MAX } } };
+// add and edit share read(), which checks the name and the time.
+const read = lift(file, ["read"], { state: { root: { seconds } }, stubs: theme });
 function mkAdd(list) {
     const saved = [];
-    const add = lift(file, ["add"], { state: { root: { seconds, list, save: l => saved.push(l) } }, stubs: { Theme: { countdown: { titleMax: TITLE_MAX } } } });
+    const add = lift(file, ["add"], { state: { root: { seconds, read, list, save: l => saved.push(l) } } });
     return { add, saved };
 }
+function mkEdit(list, pin = null) {
+    const saved = [];
+    const root = { seconds, read, list, pin, save: l => saved.push(l) };
+    const edit = lift(file, ["edit"], { state: { root } });
+    return { edit, saved, root };
+}
+const input = lift(file, ["input"]);
 
 // Seeded, so a failure repeats.
 let seed = 11;
@@ -165,6 +175,38 @@ function suite(zone) {
         if (add("  Final \t exam\n", "2099-12-12 09:00") !== "" || saved.length !== 1) fail(`[${tag}] add did not accept a valid one`, saved);
         else if (saved[0][0].title !== "Final   exam" || saved[0][0].at !== seconds(2099, 12, 12, 9, 0)) fail(`[${tag}] add saved the wrong entry`, saved);
         if (add("T", " 2099-1-2 3:04 ") !== "" || saved[1][0].at !== seconds(2099, 1, 2, 3, 4)) fail(`[${tag}] add did not accept a short form`, saved);
+    }
+    // 6b. edit, and the text it puts back in the fields.
+    {
+        const A = { title: "Maths", at: seconds(2099, 3, 1, 9, 0) }, B = { title: "Java", at: seconds(2099, 5, 1, 9, 0) };
+        const rows = () => [A, B].map(e => ({ ...e }));
+        let ctx = mkEdit(rows());
+        for (const t of ["", " ", "\t\n"]) if (ctx.edit(A.at, A.title, t, "2099-01-01 09:00") !== NAME) fail(`[${tag}] edit empty title`, t);
+        for (const w of ["", "tomorrow", "2099-02-30 10:00", "2099-12-12 24:00", "2099-12-12"]) if (ctx.edit(A.at, A.title, "x", w) !== REAL) fail(`[${tag}] edit malformed date`, w);
+        for (const w of ["2000-01-01 00:00", fmt(now / 1000 - 3600 * 24, " ", true)]) if (ctx.edit(A.at, A.title, "x", w) !== PAST) fail(`[${tag}] edit past date`, w);
+        if (ctx.saved.length) fail(`[${tag}] edit saved on a rejection`, ctx.saved);
+        if (ctx.edit(123, "nothing", "x", "2099-01-01 09:00") !== "That one is gone." || ctx.saved.length) fail(`[${tag}] edit of a missing item`, ctx.saved);
+        ctx = mkEdit(rows());
+        if (ctx.edit(A.at, A.title, " Algebra ", "2099-07-01 10:30") !== "") fail(`[${tag}] edit refused a valid change`, 0);
+        else if (!same(ctx.saved[0], [{ title: "Java", at: B.at }, { title: "Algebra", at: seconds(2099, 7, 1, 10, 30) }].sort((x, y) => x.at - y.at))) fail(`[${tag}] edit saved the wrong list`, ctx.saved[0]);
+        ctx = mkEdit(rows());
+        ctx.edit(A.at, A.title, "Maths", "2099-03-01 09:00");
+        if (!same(ctx.saved[0], rows())) fail(`[${tag}] saving an item unchanged altered it`, ctx.saved[0]);
+        ctx = mkEdit(rows(), { at: A.at, title: A.title });
+        ctx.edit(A.at, A.title, "Algebra", "2099-07-01 08:00");
+        if (!ctx.root.pin || ctx.root.pin.title !== "Algebra" || ctx.root.pin.at !== seconds(2099, 7, 1, 8, 0)) fail(`[${tag}] the card's pin did not follow the edit`, ctx.root.pin);
+        ctx = mkEdit(rows(), { at: B.at, title: B.title });
+        ctx.edit(A.at, A.title, "Algebra", "2099-07-01 08:00");
+        if (ctx.root.pin.title !== "Java") fail(`[${tag}] editing another item moved the pin`, ctx.root.pin);
+        for (let i = 0; i < 300; i++) {
+            const at = Math.floor(now / 60000) * 60 + range(2, 400) * 86400 + below(1440) * 60;
+            const back = parse(serialize([{ title: "x", at }]))[0];
+            if (!back) continue;
+            const text = input(back.at);
+            if (!/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(text)) fail(`[${tag}] input has the wrong shape`, text);
+            const { add, saved } = mkAdd([]);
+            if (add("x", text) !== "" || saved[0][0].at !== back.at) fail(`[${tag}] input does not round-trip through add`, { text, at: back.at });
+        }
     }
     for (let i = 0; i < 3000; i++) {
         // Only times that local text can name: the repeated hour when clocks go back has no unique text, and add() never makes one.

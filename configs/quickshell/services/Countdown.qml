@@ -87,24 +87,64 @@ Singleton {
         return out;
     }
 
-    // "" when added, else the English text of what to fix; the page translates it.
-    function add(title: string, when: string): string {
+    // The checked item for what was typed, or why not: {why: "", item} or {why: "<English text>"}; the page translates it.
+    function read(title: string, when: string): var {
         const name = Array.from(title.replace(/[\t\r\n\u2028\u2029]+/g, " ").trim()).slice(0, Theme.countdown.titleMax).join("").trim();
         if (name === "")
-            return "Give it a name.";
+            return {
+                why: "Give it a name."
+            };
         const m = when.trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d\d)$/);
         const at = m ? root.seconds(Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4]), Number(m[5])) : NaN;
         if (isNaN(at))
-            return "Use a real date and time, written YYYY-MM-DD HH:MM.";
+            return {
+                why: "Use a real date and time, written YYYY-MM-DD HH:MM."
+            };
         if (at * 1000 <= Date.now())
-            return "That time has already passed.";
-        root.save(root.list.concat([
-            {
+            return {
+                why: "That time has already passed."
+            };
+        return {
+            why: "",
+            item: {
                 title: name,
                 at: at
             }
-        ]).sort((a, b) => a.at - b.at));
+        };
+    }
+
+    // "" when added, else the English text of what to fix.
+    function add(title: string, when: string): string {
+        const got = root.read(title, when);
+        if (got.why === "")
+            root.save(root.list.concat([got.item]).sort((a, b) => a.at - b.at));
+        return got.why;
+    }
+
+    // Changes one item; "" when saved, else what to fix. The card keeps showing it if it was the one it showed.
+    function edit(at: real, title: string, newTitle: string, when: string): string {
+        const i = root.list.findIndex(e => e.at === at && e.title === title);
+        if (i < 0)
+            return "That one is gone.";
+        const got = root.read(newTitle, when);
+        if (got.why !== "")
+            return got.why;
+        if (root.pin && root.pin.at === at && root.pin.title === title)
+            root.pin = got.item;
+        root.save(root.list.map((e, j) => j === i ? got.item : e).sort((a, b) => a.at - b.at));
         return "";
+    }
+
+    // The local time as the Date and time field writes it, "YYYY-MM-DD HH:MM".
+    function input(at: real): string {
+        const d = new Date(at * 1000);
+        const two = n => String(n).padStart(2, "0");
+        return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()) + " " + two(d.getHours()) + ":" + two(d.getMinutes());
+    }
+
+    // The date and time for a person, in their language.
+    function stamp(at: real): string {
+        return new Date(at * 1000).toLocaleString(I18n.locale, I18n.t("ddd d MMM yyyy, HH:mm"));
     }
 
     function remove(at: real, title: string): void {
