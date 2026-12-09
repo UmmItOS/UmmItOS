@@ -39,6 +39,7 @@ This is the maintained source for verifying the user-facing behaviour of the Umm
 | [weather.md](weather.md) | Weather card and the widget column: place, forecast, cards closing up when one hides (needs network) | yes (2026-11-27) |
 | [media.md](media.md) | Now playing card: show, switch, scrolling title with faded edges, cover without a frame, progress (needs a fake MPRIS player) | yes (2026-11-27) |
 | [workspace-tidy.md](workspace-tidy.md) | The bar button that renumbers workspaces 1, 2, 3 and leaves an empty one | yes (2026-12-10) |
+| [wake-cursor.md](wake-cursor.md) | The pointer is placed again after waking, to clear a stale cursor plane | command only (2026-12-10) |
 | [power-save.md](power-save.md) | Power saving: animations off on a low battery, IPC and system setting, the Misc row | yes (2026-12-09) |
 | [claude-ds.md](claude-ds.md) | Settings, Agent: key, address, model dropdowns, effort and compact window for `claude-ds` | yes (2026-12-04) |
 | [claude-usage.md](claude-usage.md) | Claude Code usage card: install and removal of the status line, 5-hour and weekly bars, reset estimate | yes (2026-12-02) |

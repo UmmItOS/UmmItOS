@@ -35,6 +35,12 @@ Singleton {
         return "file://" + shotDir + "/" + screenName + ".ppm?" + shot;
     }
 
+    // Lua that puts the pointer where `hyprctl cursorpos` says it is; nothing for text that is not a position.
+    function nudge(where: string): string {
+        const m = /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/.exec(where);
+        return m ? `hl.dispatch(hl.dsp.cursor.move({ x = ${Math.round(m[1])}, y = ${Math.round(m[2])} }))` : "";
+    }
+
     function hold(): void {
         safety.restart();
         pending = false;
@@ -65,6 +71,7 @@ Singleton {
             dark = 1;
         woke();
         fade.restart();
+        settle.restart();
     }
 
     // Black only once the picture is taken, or it would picture the black.
@@ -98,6 +105,34 @@ Singleton {
         onTriggered: root.play()
 
         interval: Theme.duration.wakeTrial
+    }
+
+    // Hyprland leaves a cursor plane alone while its screen is off, so waking can show the old cursor beside the real one.
+    Timer {
+        id: settle
+
+        onTriggered: where.running = true
+
+        interval: Theme.duration.cursorSettle
+    }
+
+    Process {
+        id: where
+
+        command: ["hyprctl", "cursorpos"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const lua = root.nudge(text);
+                if (lua !== "") {
+                    put.command = ["hyprctl", "eval", lua];
+                    put.running = true;
+                }
+            }
+        }
+    }
+
+    Process {
+        id: put
     }
 
     // The pictures live in $XDG_RUNTIME_DIR, which is RAM; gone once used.
