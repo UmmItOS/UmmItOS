@@ -108,8 +108,8 @@ ColumnLayout {
             onPicked: value => Settings.setPowerSaveHot(value)
 
             anchors.fill: parent
-            values: [0, 80, 85, 90]
-            labels: [I18n.t("Off"), "80°", "85°", "90°"]
+            values: [0, 50, 60, 70, 85]
+            labels: [I18n.t("Off"), "50°", "60°", "70°", "85°"]
             current: Settings.powerSaveHot
         }
     }

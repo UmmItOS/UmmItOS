@@ -2,7 +2,7 @@
 
 ## What it is
 
-Below a battery level (Settings → Misc, 40% by default) and not charging, or above a temperature (85 °C by default), the shell has no animations, no frame counter, no audio spectrum and no blur. Code: `configs/quickshell/services/PowerSave.qml`, `Theme.calm`.
+Below a battery level (Settings → Misc, 40% by default) and not charging, or above a temperature (70 °C by default), the shell has no animations, no frame counter, no audio spectrum and no blur. Code: `configs/quickshell/services/PowerSave.qml`, `Theme.calm`.
 
 ## Sub-features
 

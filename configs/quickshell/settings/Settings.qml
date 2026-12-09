@@ -98,7 +98,7 @@ Singleton {
     // Animations go off below this battery percent when not charging; 0 is never.
     property int powerSaveBelow: 40
     // Power saving also starts above this temperature in degrees C; 0 is never.
-    property int powerSaveHot: 85
+    property int powerSaveHot: 70
     // The frame counter as drawn: the saved choice, unless power saving has it off.
     readonly property bool fpsActive: fpsShow && !Theme.powerSaving
     // The Claude Code usage card; off until asked for, since it adds a status line to Claude Code.
@@ -496,7 +496,7 @@ Singleton {
                     root.weatherShow = line.slice(8) !== "0";
                 else if (line.startsWith("mic="))
                     root.micListen = line.slice(4) !== "0";
-                else if (line.startsWith("powerhot=") && [0, 80, 85, 90].includes(Number(line.slice(9))))
+                else if (line.startsWith("powerhot=") && [0, 50, 60, 70, 85].includes(Number(line.slice(9))))
                     root.powerSaveHot = Number(line.slice(9));
                 else if (line.startsWith("powersave=") && [0, 20, 30, 40].includes(Number(line.slice(10))))
                     root.powerSaveBelow = Number(line.slice(10));
