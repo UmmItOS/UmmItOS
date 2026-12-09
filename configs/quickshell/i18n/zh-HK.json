@@ -721,5 +721,7 @@
     "What %1 runs Claude Code with. Press Enter to save a field. Kept in %2, for you only.": "%1 用乜設定行 Claude Code。撳 Enter 儲存欄位。存喺 %2，只有你讀到。",
     "Provider": "供應商",
     "Each has its own key and settings.": "各自有自己嘅金鑰同設定。",
-    "Could not save %1. The fields show what it really holds.": "儲存唔到 %1。欄位顯示返檔案實際內容。"
+    "Could not save %1. The fields show what it really holds.": "儲存唔到 %1。欄位顯示返檔案實際內容。",
+    "One window per workspace": "每個視窗一個 workspace",
+    "Every new window opens on a workspace of its own. Off, a workspace keeps at most two tiled windows.": "每個新視窗都會開喺自己嘅 workspace。關閉嘅話，一個 workspace 最多兩個平鋪視窗。"
 }

@@ -105,6 +105,8 @@ Singleton {
     property int deepseekSeconds: 60
     // A frame-rate counter in the corner; off until asked for.
     property bool fpsShow: false
+    // Every new window gets a workspace of its own; Hyprland's windowrules.lua reads this line of desktop.conf on each open.
+    property bool perWorkspace: false
     // The bar and a notice warn when one process keeps the CPU or GPU busy.
     property bool hogWarn: true
     // Keeps the microphone open so the bar's mic disc can show its level.
@@ -150,6 +152,11 @@ Singleton {
             refresh();
     }
 
+    function setPerWorkspace(on: bool): void {
+        perWorkspace = on;
+        writeDesktop();
+    }
+
     function setFps(on: bool): void {
         fpsShow = on;
         writeDesktop();
@@ -170,7 +177,7 @@ Singleton {
     }
 
     function writeDesktop(): void {
-        desktopConf.setText("activate=" + (activateShow ? 1 : 0) + "\nweather=" + (weatherShow ? 1 : 0) + "\nmic=" + (micListen ? 1 : 0) + "\nmedia=" + (mediaShow ? 1 : 0) + "\nfps=" + (fpsShow ? 1 : 0) + "\nhog=" + (hogWarn ? 1 : 0) + "\ndeepseek=" + (deepseekShow ? 1 : 0) + "\ndeepseekcur=" + deepseekCurrency + "\ndeepseeksec=" + deepseekSeconds + "\ncountdown=" + (countdownShow ? 1 : 0) + "\nclaude=" + (claudeShow ? 1 : 0) + "\n");
+        desktopConf.setText("activate=" + (activateShow ? 1 : 0) + "\nweather=" + (weatherShow ? 1 : 0) + "\nmic=" + (micListen ? 1 : 0) + "\nmedia=" + (mediaShow ? 1 : 0) + "\nfps=" + (fpsShow ? 1 : 0) + "\nhog=" + (hogWarn ? 1 : 0) + "\ndeepseek=" + (deepseekShow ? 1 : 0) + "\ndeepseekcur=" + deepseekCurrency + "\ndeepseeksec=" + deepseekSeconds + "\ncountdown=" + (countdownShow ? 1 : 0) + "\nclaude=" + (claudeShow ? 1 : 0) + "\nperworkspace=" + (perWorkspace ? 1 : 0) + "\n");
     }
 
     function setActivate(on: bool): void {
@@ -471,6 +478,8 @@ Singleton {
                     root.countdownShow = line.slice(10) !== "0";
                 else if (line.startsWith("media="))
                     root.mediaShow = line.slice(6) !== "0";
+                else if (line.startsWith("perworkspace="))
+                    root.perWorkspace = line.slice(13) === "1";
                 else if (line.startsWith("fps="))
                     root.fpsShow = line.slice(4) === "1";
                 else if (line.startsWith("hog="))

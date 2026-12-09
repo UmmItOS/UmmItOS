@@ -31,6 +31,8 @@ The `is sharing your screen.` bar is moved to `special:sharing silent` so it sta
 
 ## 4. Moving a third tiled window to an empty workspace
 
+A workspace keeps at most two tiled windows. To give every window a workspace of its own, switch on Settings → Misc → **One window per workspace**; it takes effect with the next window you open.
+
 To move the window without switching to the new workspace, change `follow = true` to `follow = false` in `~/.config/hypr/hyprland/windowrules.lua`.
 
 After editing Hyprland Lua files, reload and verify there are no config errors:

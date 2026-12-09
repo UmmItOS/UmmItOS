@@ -63,20 +63,44 @@ hl.window_rule({
     no_shadow = true,
 })
 
--- Avoid crowding a workspace past two tiled windows.
-hl.on("window.open", function(w)
-    if not w or w.floating or not w.workspace or w.workspace.special then
-        return
+-- Settings → Misc keeps "perworkspace=1" in desktop.conf; read on every open, so the switch needs no reload.
+local function one_each()
+    local base = os.getenv("XDG_CONFIG_HOME") or ((os.getenv("HOME") or "") .. "/.config")
+    local file = io.open(base .. "/ummitos/desktop.conf", "r")
+    if not file then
+        return false
     end
+    local text = file:read("*a")
+    file:close()
+    return text:match("perworkspace=1") ~= nil
+end
 
-    local tiled = 0
-    for _, win in ipairs(hl.get_workspace_windows(w.workspace.id)) do
-        if not win.floating then
-            tiled = tiled + 1
+-- Moves each tiled window past the limit to an empty workspace, naming it so a changed focus cannot redirect the move.
+local function relieve(workspace, newest)
+    local limit = one_each() and 1 or 2
+    local tiled = {}
+    for _, win in ipairs(hl.get_workspace_windows(workspace.id)) do
+        if not win.floating and win.mapped then
+            table.insert(tiled, win)
         end
     end
-
-    if tiled > 2 then
-        hl.dispatch(hl.dsp.window.move({ workspace = "empty", follow = true }))
+    for i = limit + 1, #tiled do
+        hl.dispatch(hl.dsp.window.move({
+            workspace = "empty",
+            window = "address:" .. tiled[i].address,
+            follow = newest ~= nil and tiled[i].address == newest.address,
+        }))
     end
+end
+
+-- A window may have no workspace yet when it opens, so look again a moment later as well.
+hl.on("window.open", function(w)
+    local function check()
+        local ws = w and w.workspace
+        if ws and not ws.special and not w.floating then
+            relieve(ws, w)
+        end
+    end
+    check()
+    hl.timer(check, { timeout = 150, type = "oneshot" })
 end)
