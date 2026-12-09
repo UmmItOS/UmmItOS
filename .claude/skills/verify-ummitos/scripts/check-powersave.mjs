@@ -69,7 +69,8 @@ for (const file of files) {
             fail("a wait on a time that can be 0", `${at}: ${line.trim()}`);
         if (line.includes("Animation.Infinite")) {
             const block = lines.slice(Math.max(0, i - 8), i + 8).join("\n");
-            if (!/running:[^\n]*!Theme\.calm/.test(block))
+            // The lock's alarm is a warning, not decoration; it says so with calm-exempt.
+            if (!/running:[^\n]*!Theme\.calm/.test(block) && !block.includes("calm-exempt"))
                 fail("a loop that keeps going when animations are off", `${at}: add !Theme.calm to its running`);
         }
     });
