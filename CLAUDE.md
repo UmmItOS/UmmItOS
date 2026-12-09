@@ -44,6 +44,7 @@ $V/check-claude-ds.sh && node $V/check-claude-ds.mjs  # claude-ds: its config fi
 $V/check-hypr-workspaces.sh      # The workspace rule in the nested Hyprland: two per workspace, or one each, even when the focus is elsewhere (about 3 min)
 node $V/check-hypr-rules.mjs       # Settings tells a current windowrules.lua from an older one (the switch's warning)
 $V/check-hook-zsh.sh              # The hook refuses a command zsh reads differently from bash ("$c:path"), and lets its look-alikes through
+node $V/check-powersave.mjs     # Power saving: when animations turn off, and no wait, division or loop breaks when they do
 python3 $V/check-update.py        # The updater in a pseudo-terminal with a stub paru: AUR picks, auto-yes, scrolling (about 2 min)
 python3 .claude/hooks/lint.py     # The repeated mistakes below, as checks; runs before every agent `git commit`
 ```

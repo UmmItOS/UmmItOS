@@ -119,7 +119,7 @@ noise_reduction = 30
     Timer {
         id: availDebounce
 
-        interval: Theme.duration.small
+        interval: Theme.duration.micDebounce
         onTriggered: avail.running = true
     }
 

@@ -189,7 +189,7 @@ Rectangle {
                         font.weight: Theme.weight.medium
 
                         SequentialAnimation on x {
-                            running: title.overflow > 0 && card.playing && card.visible
+                            running: title.overflow > 0 && card.playing && card.visible && !Theme.calm
                             loops: Animation.Infinite
 
                             PauseAnimation {

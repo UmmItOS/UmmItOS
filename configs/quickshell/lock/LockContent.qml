@@ -467,6 +467,7 @@ Item {
             anchors.fill: parent
 
             SequentialAnimation on opacity {
+                // calm-exempt: the lock\'s alarm flashes whatever the battery.
                 running: alarm.visible
                 loops: Animation.Infinite
 
@@ -679,6 +680,7 @@ Item {
                         color: Theme.urgent
 
                         SequentialAnimation on opacity {
+                            // calm-exempt: the lock\'s alarm flashes whatever the battery.
                             running: alarm.visible
                             loops: Animation.Infinite
 

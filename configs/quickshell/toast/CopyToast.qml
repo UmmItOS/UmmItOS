@@ -109,7 +109,7 @@ Scope {
 
                     // Held while a screenshot is being taken, so the pill can be in it.
                     running: !Screenshot.holding
-                    interval: Theme.duration.extraLarge * 2
+                    interval: Theme.duration.copyHold
                 }
 
                 Surface {

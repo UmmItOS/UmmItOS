@@ -259,7 +259,7 @@ OverlayWindow {
     }
 
     NumberAnimation on phase {
-        running: win.visible
+        running: win.visible && !Theme.calm
         from: 0
         to: 1
         duration: Theme.duration.sway
@@ -290,7 +290,7 @@ OverlayWindow {
         onTriggered: win.commit()
 
         // Long enough to see the frame fill the screen before it is taken.
-        interval: win.sproutDelay + win.sproutDuration + Theme.duration.normal
+        interval: win.sproutDelay + win.sproutDuration + Theme.duration.shotSettle
     }
 
     SequentialAnimation {
@@ -644,7 +644,7 @@ OverlayWindow {
 
         onTriggered: win.cutFailed()
 
-        interval: Theme.duration.extraLarge * 2
+        interval: Theme.duration.cutLimit
     }
 
     // Off screen, clipped to Hyprland's rounding; keeps transparency.

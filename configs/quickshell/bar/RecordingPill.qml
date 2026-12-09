@@ -48,7 +48,7 @@ Rectangle {
             color: Theme.urgent
 
             SequentialAnimation on opacity {
-                running: Recorder.recording && !Lock.locked
+                running: Recorder.recording && !Lock.locked && !Theme.calm
                 loops: Animation.Infinite
                 alwaysRunToEnd: true
 

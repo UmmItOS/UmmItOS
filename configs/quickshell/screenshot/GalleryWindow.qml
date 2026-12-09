@@ -369,7 +369,7 @@ OverlayWindow {
                     id: landing
 
                     PauseAnimation {
-                        duration: Theme.reduceMotion ? 0 : Math.min(cell.index, 40) * Theme.gallery.stagger
+                        duration: Theme.calm ? 0 : Math.min(cell.index, 40) * Theme.gallery.stagger
                     }
 
                     NumberAnimation {

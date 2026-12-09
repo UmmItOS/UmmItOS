@@ -102,7 +102,7 @@ Singleton {
     Timer {
         id: shotMargin
 
-        interval: Theme.duration.extraLarge
+        interval: Theme.duration.second
     }
 
     // ppm, since PNG encoding is slow enough to read as lag before the overlay.

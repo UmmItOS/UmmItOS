@@ -91,7 +91,7 @@ ColumnLayout {
                 color: dot.color
 
                 ParallelAnimation {
-                    running: Settings.open && page.visible
+                    running: Settings.open && page.visible && !Theme.calm
                     loops: Animation.Infinite
 
                     NumberAnimation {
