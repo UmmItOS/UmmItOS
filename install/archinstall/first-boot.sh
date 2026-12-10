@@ -4,7 +4,8 @@
 set -euo pipefail
 
 UMMITOS_REPO=https://github.com/UmmItOS/UmmItOS
-UMMITOS_REF=master
+# latest is the newest vX.Y.Z release tag; anything else is a branch or tag to clone as it is.
+UMMITOS_REF=latest
 UMMITOS_DEPTH=1
 UMMITOS_DRY_RUN=
 conf=/etc/ummitos-first-boot.conf
@@ -21,7 +22,7 @@ log=/var/log/ummitos-first-boot.log
 trap 'rm -f "$rule"' EXIT
 
 main() {
-	local user home dir depth=() tries
+	local user home dir depth=() tries ref
 	user=$(getent passwd 1000 | cut -d: -f1)
 	[[ -n $user ]] || { echo "no user with uid 1000 to install for"; return 1; }
 	home=$(getent passwd "$user" | cut -d: -f6)
@@ -40,7 +41,13 @@ main() {
 
 	if [[ ! -d $dir/.git ]]; then
 		((UMMITOS_DEPTH > 0)) && depth=(--depth "$UMMITOS_DEPTH" --shallow-submodules)
-		runuser -u "$user" -- git clone --branch "$UMMITOS_REF" --recurse-submodules "${depth[@]}" "$UMMITOS_REPO" "$dir" || return 1
+		ref=$UMMITOS_REF
+		if [[ $ref == latest ]]; then
+			# The same filter as script/misc/release.sh, which does not exist before the clone.
+			ref=$(git ls-remote --tags --refs "$UMMITOS_REPO" | sed 's|.*refs/tags/||' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n1)
+			[[ -n $ref ]] || { echo "no release tag in $UMMITOS_REPO"; return 1; }
+		fi
+		runuser -u "$user" -- git clone --branch "$ref" --recurse-submodules "${depth[@]}" "$UMMITOS_REPO" "$dir" || return 1
 	fi
 
 	# TERM=dumb: there is no terminal, and the installer's colour setup asks tput for one.

@@ -37,6 +37,7 @@ node $V/check-fixes.mjs           # Properties past fixes restored; each must ho
 $V/check-scripts.sh               # The same for scripts: microphone check, picture converter, recorder, siren, clipboard, config copy and ~/script links
 $V/check-installer.sh             # Installer prompts, the Oh My Zsh download and the greetd switch, on stubs and a scratch root
 $V/check-iso.sh                   # The live ISO profile: no installer, every package and AUR build, the copy list equal to copy-config.sh (static, no Docker)
+$V/check-release.sh               # release.sh: the newest vX.Y.Z by number, the update step, a folder that is no clone (scratch repo)
 node $V/check-deepseek.mjs        # The DeepSeek balance history: spent() and merged() on random readings
 node $V/check-countdown.mjs       # The countdown card: parsing, formatting and which notices a tick sends
 $V/check-claude.sh && node $V/check-claude.mjs  # The Claude usage card: the status line script, install, and what it shows
