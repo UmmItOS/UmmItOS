@@ -1,0 +1,5 @@
+{
+  "name": "qml-lsp",
+  "description": "QML language server (Qt 6 qmlls) for code intelligence and diagnostics",
+  "version": "1.0.0"
+}
