@@ -2,7 +2,7 @@
 # The short way to use install-vm.sh. usage: vm.sh start | install | boot | exec '<cmd>' [seconds] | status | down | reset
 #   start    live ISO up, logged in as root, Taiwan mirrors set (ready for commands)
 #   install  start if needed, then install UmmItOS's archinstall config (user ummitos, password ummitos-test) and stop serving it
-#   boot     boot what was installed, in a window (VM_DISPLAY=none for no window)
+#   boot     boot what was installed, in a window (VM_DISPLAY=none for no window); serves the repo copy the first boot clones
 #   down     stop the VM and the config server; reset also erases the disk
 set -euo pipefail
 
@@ -42,9 +42,7 @@ start() {
     echo "ready: vm.sh exec '<cmd>'  or  vm.sh install"
 }
 
-install() {
-    running || start
-    python3 -I "$HERE/install-e2e-config.py" "$D/e2e"
+serve() {
     if [[ -z $(serve_pid) ]]; then
         setsid nohup python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$D/e2e" > /dev/null 2>&1 &
         sleep 1
@@ -53,6 +51,12 @@ install() {
         setsid nohup git daemon --reuseaddr --listen=127.0.0.1 --port=9418 --base-path="$D/e2e" --export-all "$D/e2e" > /dev/null 2>&1 &
         sleep 1
     fi
+}
+
+install() {
+    running || start
+    python3 -I "$HERE/install-e2e-config.py" "$D/e2e"
+    serve
     # A dead server on the port made two runs wait 30 minutes for a config that never came; fail at once instead.
     curl -fsS --max-time 5 -o /dev/null "http://127.0.0.1:$PORT/config.json" || { echo "port $PORT does not serve the config (another program holds it?)" >&2; return 1; }
     # archinstall needs a foreground tty, which exec gives it; (exit $rc) hands the status back without ending the shell.
@@ -67,7 +71,7 @@ install() {
 case ${1:-} in
 start) start ;;
 install) install ;;
-boot) running && "$VM" down; VM_DISPLAY=${VM_DISPLAY:-gtk} "$VM" up disk ;;
+boot) running && "$VM" down; serve; VM_DISPLAY=${VM_DISPLAY:-gtk} "$VM" up disk ;;
 exec) shift; "$VM" exec "$@" ;;
 status) if running; then echo "running (pid $(<"$D/qemu.pid"))"; else echo "stopped"; fi; [[ -z $(serve_pid) ]] || echo "config server up on $PORT" ;;
 down) stop_serve; "$VM" down ;;
