@@ -34,6 +34,20 @@ To install it in the VM: `python3 -I $V/install-e2e-config.py <dir>` adds a disk
 
 `vm.sh install` runs the install with the test overlay: it points the first-boot files and the clone at the host (`git daemon` on 9418, the files on 8000), so the VM tests the committed `HEAD`, not `master`. The first boot is a dry run (`UMMITOS_DRY_RUN=1`) unless `E2E_REAL=1`. Measured 2026-12-10, dry run: the unit cloned the branch with both submodules, ran the picked steps in order with no terminal, wrote the done mark, removed the rule, disabled itself and rebooted. A forced failure left the notice, no done mark and no rule. Read the result by booting the ISO again, `mount /dev/vda2 /mnt`, and reading `/mnt/var/log/ummitos-first-boot.log`.
 
+## Full encryption (`vm.sh install luks`)
+
+`install/archinstall/install.sh` asks "Standard" or "Full encryption". Full runs `luks-disk.sh` (EFI partition, LUKS2 with PBKDF2, LVM with swap, root and home on btrfs, mounted at `/mnt`), then archinstall in pre-mounted mode with `config-luks.json` and `--skip-boot`, then `luks-grub.sh` in the new system (initramfs hooks `sd-encrypt` and `lvm2`, `rd.luks.name`, `GRUB_ENABLE_CRYPTODISK=y`, `grub-install`). `vm.sh install luks` runs that with the passphrase `ummitos`; after `vm.sh boot`, type it at the GRUB prompt and again at the initramfs prompt (a keyfile would remove the second one; not done).
+
+Proven in the VM (UEFI, 2026.12.01 ISO): GRUB opens the encrypted `/boot`, the initramfs opens it again, `/home` is the `vol-home` volume, and the first boot clones into `/home/ummitos`. Facts behind the design:
+
+- archinstall 4.5 cannot do this itself: it encrypts with argon2 (GRUB reads only PBKDF2), refuses to encrypt `/boot`, and cannot find the root of an LVM-on-LUKS layout, so its own bootloader step dies with "Could not detect root". Hence `--skip-boot` and `luks-grub.sh`.
+- archinstall writes `fstab` only when it finishes. A run that dies early leaves an empty `fstab`, and `/home` is then not mounted at the next boot.
+- `mkinitcpio -P` exits 1 inside the install chroot even when the image is good; `luks-grub.sh` checks the image for `cryptsetup` instead.
+- Do not use the `keymap` hook with `systemd`: it is the busybox hook and warns that `/usr/bin/ash` is missing. `sd-vconsole` does that job.
+- A rerun on the same disk first needs the old `crypt` and `vol` volumes closed; `luks-disk.sh` does that.
+
+Not proven: BIOS boot, a wrong passphrase, archinstall's own menu (only `--silent` ran), real hardware, Secure Boot.
+
 ## Not proven here
 
 A real (not dry) first-boot install: paru, the AUR builds and the greetd login screen after the reboot. That is the next phase.

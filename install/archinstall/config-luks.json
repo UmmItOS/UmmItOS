@@ -1,0 +1,35 @@
+{
+  "version": "4.5",
+  "script": "guided",
+  "hostname": "arch",
+  "bootloader_config": {
+    "bootloader": "No bootloader",
+    "uki": false,
+    "removable": false
+  },
+  "kernels": [
+    "linux"
+  ],
+  "audio_config": {
+    "audio": "pipewire"
+  },
+  "network_config": {
+    "type": "nm"
+  },
+  "ntp": true,
+  "packages": [
+    "git",
+    "base-devel",
+    "curl"
+  ],
+  "custom_commands": [
+    "curl -fsSL https://raw.githubusercontent.com/UmmItOS/UmmItOS/master/install/archinstall/first-boot.sh -o /usr/local/bin/ummitos-first-boot && chmod 755 /usr/local/bin/ummitos-first-boot",
+    "curl -fsSL https://raw.githubusercontent.com/UmmItOS/UmmItOS/master/install/archinstall/ummitos-first-boot.service -o /etc/systemd/system/ummitos-first-boot.service",
+    "systemctl enable ummitos-first-boot.service",
+    "curl -fsSL https://raw.githubusercontent.com/UmmItOS/UmmItOS/master/install/archinstall/luks-grub.sh | bash"
+  ],
+  "disk_config": {
+    "config_type": "pre_mounted_config",
+    "mountpoint": "/mnt"
+  }
+}

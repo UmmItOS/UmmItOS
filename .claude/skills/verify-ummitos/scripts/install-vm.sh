@@ -69,8 +69,9 @@ up() {
 }
 
 # The three fastest Taiwan mirrors, measured from here: the ISO's random list picked stuck ones ("Operation too slow") and archinstall's own Taiwan list did too.
+# taipei.mirror.pkgbuild.com still stalls pacstrap after it ranks well: with it left out a full install took 2 minutes, with it over 20.
 mirrors() {
-    python3 -I "$HERE/install-vm-serial.py" "$D/ser.sock" exec "reflector --country Taiwan --protocol https --sort rate --number 3 --download-timeout 5 --save /etc/pacman.d/mirrorlist && grep -c ^Server /etc/pacman.d/mirrorlist" 120
+    python3 -I "$HERE/install-vm-serial.py" "$D/ser.sock" exec "reflector --country Taiwan --protocol https --sort rate --number 3 --download-timeout 5 --exclude taipei.mirror.pkgbuild.com --save /etc/pacman.d/mirrorlist && grep -c ^Server /etc/pacman.d/mirrorlist" 120
 }
 
 down() {
