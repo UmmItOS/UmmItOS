@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# The short way to use install-vm.sh. usage: vm.sh start | install | boot | exec '<cmd>' [seconds] | status | down | reset
+#   start    live ISO up, logged in as root, Taiwan mirrors set (ready for commands)
+#   install  start if needed, then install UmmItOS's archinstall config (user ummitos, password ummitos-test) and stop serving it
+#   boot     boot what was installed, in a window (VM_DISPLAY=none for no window)
+#   down     stop the VM and the config server; reset also erases the disk
+set -euo pipefail
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+VM=$HERE/install-vm.sh
+D=${VM_DIR:-$HOME/.local/state/verify-ummitos/vm}
+PORT=8000
+
+running() { [[ -f $D/qemu.pid ]] && kill -0 "$(<"$D/qemu.pid")" 2>/dev/null; }
+
+# The config server is found by its port and command line, never by matching a name alone: something else may own 8000.
+serve_pid() {
+    local p
+    p=$(ss -ltnp "sport = :$PORT" 2>/dev/null | grep -o 'pid=[0-9]*' | head -1 | cut -d= -f2 || true)
+    [[ -n $p && $(tr '\0' ' ' < "/proc/$p/cmdline") == *"http.server"*"$D/e2e"* ]] && echo "$p" || true
+}
+
+stop_serve() { local p; p=$(serve_pid); [[ -z $p ]] || kill "$p"; }
+
+start() {
+    if running; then echo "already running; vm.sh down first for a fresh ISO"; return; fi
+    "$VM" fetch
+    "$VM" up iso
+    "$VM" login
+    "$VM" mirrors
+    echo "ready: vm.sh exec '<cmd>'  or  vm.sh install"
+}
+
+install() {
+    running || start
+    python3 -I "$HERE/install-e2e-config.py" "$D/e2e"
+    if [[ -z $(serve_pid) ]]; then
+        setsid nohup python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$D/e2e" > /dev/null 2>&1 &
+        sleep 1
+    fi
+    # A dead server on the port made two runs wait 30 minutes for a config that never came; fail at once instead.
+    curl -fsS --max-time 5 -o /dev/null "http://127.0.0.1:$PORT/config.json" || { echo "port $PORT does not serve the config (another program holds it?)" >&2; return 1; }
+    # archinstall needs a foreground tty, which exec gives it; (exit $rc) hands the status back without ending the shell.
+    local rc=0
+    # shellcheck disable=SC2016  # $rc and the quotes belong to the guest's shell
+    "$VM" exec 'umount -R /mnt 2>/dev/null; archinstall --config-url http://10.0.2.2:8000/config.json --creds-url http://10.0.2.2:8000/creds.json --silent 2>&1 | tee /root/ai.log; rc=${PIPESTATUS[0]}; (exit $rc)' 1800 || rc=$?
+    stop_serve
+    if ((rc == 0)); then echo "installed: vm.sh boot, then log in as ummitos / ummitos-test"; else echo "install failed (rc $rc); the log is /root/ai.log in the VM" >&2; fi
+    return "$rc"
+}
+
+case ${1:-} in
+start) start ;;
+install) install ;;
+boot) running && "$VM" down; VM_DISPLAY=${VM_DISPLAY:-gtk} "$VM" up disk ;;
+exec) shift; "$VM" exec "$@" ;;
+status) if running; then echo "running (pid $(<"$D/qemu.pid"))"; else echo "stopped"; fi; [[ -z $(serve_pid) ]] || echo "config server up on $PORT" ;;
+down) stop_serve; "$VM" down ;;
+reset) stop_serve; "$VM" reset ;;
+*) sed -n '2,6p' "$0" >&2; exit 2 ;;
+esac

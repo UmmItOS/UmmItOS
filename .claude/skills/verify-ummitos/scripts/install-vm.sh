@@ -37,13 +37,18 @@ up() {
     [[ -f $D/disk.qcow2 ]] || qemu-img create -q -f qcow2 "$D/disk.qcow2" 24G
     [[ -f $D/OVMF_VARS.fd ]] || cp /usr/share/edk2/x64/OVMF_VARS.4m.fd "$D/OVMF_VARS.fd"
     rm -f "$D/ser.sock" "$D/qemu.pid"
+    # Sized from the host (a quarter of the cores, half of what is free), so a smaller or busier machine still runs it; VM_CPUS and VM_MEM override.
+    local cpus=${VM_CPUS:-$(($(nproc) / 4))} mem=${VM_MEM:-$(($(awk '/MemAvailable/ {print int($2 / 1024)}' /proc/meminfo) / 2))}
+    ((cpus >= 2)) || cpus=2; ((cpus <= 8)) || cpus=8
+    ((mem >= 3072)) || mem=3072; ((mem <= 6144)) || mem=6144
+    echo "vm: $cpus cores, $mem MB"
     local extra=()
     if [[ ${1:-iso} == iso ]]; then
         # The ISO's own kernel is booted directly (no menu to press a key in); a virtio disk is found, a cdrom was not.
         local opts; opts=$(sed -n 's/^options *//p' "$D/boot/loader/entries/01-archiso-linux.conf")
         extra=(-drive "file=$D/$ISO,if=virtio,format=raw,readonly=on" -kernel "$D/boot/arch/boot/x86_64/vmlinuz-linux" -initrd "$D/boot/arch/boot/x86_64/initramfs-linux.img" -append "$opts console=ttyS0,115200")
     fi
-    setsid nohup qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 4096 -display "${VM_DISPLAY:-none}" -no-reboot \
+    setsid nohup qemu-system-x86_64 -enable-kvm -cpu host -smp "$cpus" -m "$mem" -display "${VM_DISPLAY:-none}" -no-reboot \
         -drive if=pflash,format=raw,readonly=on,file=/usr/share/edk2/x64/OVMF_CODE.4m.fd \
         -drive if=pflash,format=raw,file="$D/OVMF_VARS.fd" \
         -drive file="$D/disk.qcow2",if=virtio,format=qcow2 \
@@ -56,12 +61,7 @@ up() {
 
 # Taiwan mirrors first: the ISO's random list picked a stuck Fastly mirror, and a run failed on one file ("Operation too slow").
 mirrors() {
-    # shellcheck disable=SC2016  # $repo and $arch are pacman's, not ours
-    local list='Server = https://free.nchc.org.tw/arch/$repo/os/$arch
-Server = https://mirror.twds.com.tw/archlinux/$repo/os/$arch
-Server = https://tw.mirrors.cicku.me/archlinux/$repo/os/$arch
-'
-    python3 -I "$HERE/install-vm-serial.py" "$D/ser.sock" exec "printf '%s' '$list' > /etc/pacman.d/mirrorlist" 20
+    python3 -I "$HERE/install-vm-serial.py" "$D/ser.sock" exec "printf '%s\\n' 'Server = https://free.nchc.org.tw/arch/\$repo/os/\$arch' 'Server = https://mirror.twds.com.tw/archlinux/\$repo/os/\$arch' 'Server = https://tw.mirrors.cicku.me/archlinux/\$repo/os/\$arch' > /etc/pacman.d/mirrorlist" 20
 }
 
 down() {
