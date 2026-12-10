@@ -42,6 +42,8 @@ start() {
     "$VM" up iso
     "$VM" login
     "$VM" mirrors
+    # down stops the servers, so a start after a down needs them again or the guest gets "Connection refused" on every fetch.
+    serve
     echo "ready: vm.sh exec '<cmd>'  or  vm.sh install"
 }
 
