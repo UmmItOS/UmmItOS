@@ -60,3 +60,7 @@ It must run inside a Hyprland session (it calls `hyprctl`) and needs `jq`. Befor
 ## Updates follow releases
 
 A person's clone (the first boot makes it: `UMMITOS_REF=latest` clones the newest `vX.Y.Z` tag, detached) is updated to the newest release, never to `master`: Settings → Update shows "Linked, release vX.Y.Z" and "vA.B.C is out", and its Update button runs `script/misc/release.sh update <clone>` (fetch the tags, check out the newest release and its submodules). A clone on a branch is a developer's and keeps `git pull --ff-only`. Only the stable `vX.Y.Z` tags count (`-rc` and others are ignored). A first-boot test that sets `UMMITOS_REF` to a branch clones that branch as it is. `check-release.sh` tests `release.sh`.
+
+## Installing from the Arch ISO (archinstall)
+
+`install/archinstall/install.sh` is the front door: "Standard" opens archinstall with `config.json`, and "Full encryption" wipes a disk the person names (they retype its name to confirm), builds the LUKS2 + LVM layout with `luks-disk.sh`, and runs archinstall in pre-mounted mode with `config-luks.json`, so the person still fills in the user, passwords and time zone in archinstall's menu. `luks-grub.sh` then installs GRUB, which can open an encrypted `/boot` only with PBKDF2 (never argon2). `config-luks.json` must equal `config.json` except for the disk, the bootloader and its last command; `check-archinstall-config.mjs` fails when they drift. How it was proven, and what was not, is in `.claude/skills/verify-ummitos/features/install-e2e.md`. Test it with `vm.sh install luks`.
