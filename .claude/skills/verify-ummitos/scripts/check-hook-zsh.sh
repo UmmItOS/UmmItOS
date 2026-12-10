@@ -41,6 +41,9 @@ refused 'after a pipe and a semicolon' 'ls | while read f; do echo $f:r; done'
 refused_kill 'pkill -f on a command line (it killed the agent shell, exit 144)' "pkill -f 'http.server 8000'"
 refused_kill 'pgrep -f after another option' 'pgrep -x -f install-vm-serial.py'
 refused_kill 'the long form' 'pkill --full foo'
+refused_kill 'inside $( ) like the original failure' 'p=$(pgrep -f http.server); kill "$p"'
+refused_kill 'after if' 'if pgrep -f qs; then echo up; fi'
+allowed 'a commit message that names it' 'git commit -m "fix(hook): refuse pkill and pgrep with -f"'
 allowed 'pkill by exact name' 'pkill -x qs'
 allowed 'pgrep by name' 'pgrep -c mkinitcpio'
 allowed 'the words in single quotes' "echo 'do not pkill -f here'"
