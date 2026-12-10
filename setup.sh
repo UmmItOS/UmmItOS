@@ -53,8 +53,9 @@ check_paru() {
             # makepkg needs base-devel, which a minimal Arch install leaves out.
             if ! (
                 sudo pacman -S --needed --noconfirm base-devel &&
-                git clone https://aur.archlinux.org/paru.git &&
-                cd paru || exit 1
+                build=$(mktemp -d) &&
+                git clone https://aur.archlinux.org/paru-bin.git "$build/paru-bin" &&
+                cd "$build/paru-bin" || exit 1
                 makepkg -si
             ); then
                 echo -e "${COLOR_DARK_RED}:: Failed to install paru.${COLOR_RESET}"

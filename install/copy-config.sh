@@ -38,7 +38,15 @@ safe_copy() {
     
     if [[ -d "$dest" ]] || [[ -f "$dest" ]]; then
         echo "${COLOR_YELLOW}:: $name already exists at $dest${COLOR_RESET}"
-        if prompt_yna ":: Do you want to overwrite existing $name configuration?" n; then
+        # Unattended: the file here is Oh My Zsh's stock .zshrc or an old copy, so replace it, keeping a backup.
+        local replace=0
+        if [[ -n ${UMMITOS_UNATTENDED:-} ]]; then
+            backup_file "$dest" || true
+            replace=1
+        elif prompt_yna ":: Do you want to overwrite existing $name configuration?" n; then
+            replace=1
+        fi
+        if ((replace)); then
             echo "${COLOR_GREEN}:: [$current/$total] Overwriting $name configuration...${COLOR_RESET}"
             copy_any "$src" "$dest"
             pause_and_continue

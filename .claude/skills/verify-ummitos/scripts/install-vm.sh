@@ -36,7 +36,7 @@ up() {
     [[ -f $D/boot/arch/boot/x86_64/vmlinuz-linux ]] || { echo "run fetch first" >&2; exit 1; }
     [[ -f $D/disk.qcow2 ]] || qemu-img create -q -f qcow2 "$D/disk.qcow2" 24G
     [[ -f $D/OVMF_VARS.fd ]] || cp /usr/share/edk2/x64/OVMF_VARS.4m.fd "$D/OVMF_VARS.fd"
-    rm -f "$D/ser.sock" "$D/qemu.pid"
+    rm -f "$D/ser.sock" "$D/qemu.pid" "$D/serial.log"
     # Sized from the host (a quarter of the cores, half of what is free), so a smaller or busier machine still runs it; VM_CPUS and VM_MEM override.
     local cpus=${VM_CPUS:-$(($(nproc) / 4))} mem=${VM_MEM:-$(($(awk '/MemAvailable/ {print int($2 / 1024)}' /proc/meminfo) / 2))}
     ((cpus >= 2)) || cpus=2; ((cpus <= 8)) || cpus=8
@@ -48,20 +48,23 @@ up() {
         local opts; opts=$(sed -n 's/^options *//p' "$D/boot/loader/entries/01-archiso-linux.conf")
         extra=(-drive "file=$D/$ISO,if=virtio,format=raw,readonly=on" -kernel "$D/boot/arch/boot/x86_64/vmlinuz-linux" -initrd "$D/boot/arch/boot/x86_64/initramfs-linux.img" -append "$opts console=ttyS0,115200")
     fi
-    setsid nohup qemu-system-x86_64 -enable-kvm -cpu host -smp "$cpus" -m "$mem" -display "${VM_DISPLAY:-none}" -no-reboot \
+    # A window gets a GPU with 3D (virgl) and a full-HD screen: the default VGA has no 3D, so Hyprland drew everything on the CPU and crawled.
+    local display=${VM_DISPLAY:-none} gpu=()
+    if [[ $display == gtk ]]; then display=gtk,gl=on; gpu=(-device "virtio-vga-gl,xres=${VM_RES_X:-1920},yres=${VM_RES_Y:-1080}"); fi
+    setsid nohup qemu-system-x86_64 -enable-kvm -cpu host -smp "$cpus" -m "$mem" -display "$display" "${gpu[@]}" -no-reboot \
         -drive if=pflash,format=raw,readonly=on,file=/usr/share/edk2/x64/OVMF_CODE.4m.fd \
         -drive if=pflash,format=raw,file="$D/OVMF_VARS.fd" \
         -drive file="$D/disk.qcow2",if=virtio,format=qcow2 \
         -netdev user,id=n0 -device virtio-net-pci,netdev=n0 \
-        -chardev socket,id=ser,path="$D/ser.sock",server=on,wait=off -serial chardev:ser \
+        -chardev "socket,id=ser,path=$D/ser.sock,server=on,wait=off,logfile=$D/serial.log" -serial chardev:ser \
         -pidfile "$D/qemu.pid" "${extra[@]}" > "$D/qemu.log" 2>&1 &
     for _ in {1..20}; do [[ -S $D/ser.sock && -f $D/qemu.pid ]] && { echo "up pid $(<"$D/qemu.pid")"; return; }; sleep 0.5; done
     cat "$D/qemu.log" >&2; exit 1
 }
 
-# Taiwan mirrors first: the ISO's random list picked a stuck Fastly mirror, and a run failed on one file ("Operation too slow").
+# The three fastest Taiwan mirrors, measured from here: the ISO's random list picked stuck ones ("Operation too slow") and archinstall's own Taiwan list did too.
 mirrors() {
-    python3 -I "$HERE/install-vm-serial.py" "$D/ser.sock" exec "printf '%s\\n' 'Server = https://free.nchc.org.tw/arch/\$repo/os/\$arch' 'Server = https://mirror.twds.com.tw/archlinux/\$repo/os/\$arch' 'Server = https://tw.mirrors.cicku.me/archlinux/\$repo/os/\$arch' > /etc/pacman.d/mirrorlist" 20
+    python3 -I "$HERE/install-vm-serial.py" "$D/ser.sock" exec "reflector --country Taiwan --protocol https --sort rate --number 3 --download-timeout 5 --save /etc/pacman.d/mirrorlist && grep -c ^Server /etc/pacman.d/mirrorlist" 120
 }
 
 down() {

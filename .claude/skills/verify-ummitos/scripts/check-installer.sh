@@ -92,9 +92,20 @@ rm -f "$work/paru.log"
 un "export PARU_LOG=$work/paru.log; source $src/install/install-packages.sh; p=(a b); install_packages_with_paru p test" > /dev/null
 check "unattended: paru gets --noconfirm" "-S --needed --noconfirm a b" "$(cat "$work/paru.log" 2> /dev/null)"
 
+mkdir -p "$work/cfg"
+stub sudo 'exit 0'
+stub git 'echo "$2" >> "$MK_LOG"; mkdir -p "${@: -1}"'
+stub makepkg 'echo "$*" >> "$MK_LOG"'
+rm -f "$work/mk.log"
+un "cd $work/cfg && export MK_LOG=$work/mk.log && source $src/lib/common.sh && command_exists() { return 1; } && check_paru" > /dev/null
+check "unattended: paru comes from paru-bin, built with --noconfirm" "https://aur.archlinux.org/paru-bin.git -si --noconfirm" "$(paste -sd' ' "$work/mk.log" 2> /dev/null)"
+
 mkdir -p "$work/cfg/dest"
+echo stock > "$work/cfg/zshrc"
+copy_out=$(un "source $src/lib/common.sh; $(func install/copy-config.sh safe_copy); copy_any() { echo COPIED; }; safe_copy /x $work/cfg/zshrc Thing 1 1")
+check "unattended: an existing file is replaced, with a backup of it" "1 1" "$(grep -c COPIED <<< "$copy_out") $(find "$work/cfg" -name 'zshrc.bak.*' -exec grep -l stock {} + | wc -l)"
 copy_out=$(un "source $src/lib/common.sh; $(func install/copy-config.sh safe_copy); copy_any() { echo COPIED; }; safe_copy /x $work/cfg/dest Thing 1 1")
-check "unattended: the overwrite question is answered no" "1 0" "$(grep -c 'unattended: n' <<< "$copy_out") $(grep -c COPIED <<< "$copy_out")"
+check "unattended: an existing folder is merged into, not asked about" "1" "$(grep -c COPIED <<< "$copy_out")"
 
 stub sudo 'echo "$*" >> "$SUDO_LOG"'
 rm -f "$work/sudo.log"
@@ -102,6 +113,7 @@ un "export SUDO_LOG=$work/sudo.log SHELL=/bin/bash USER=tester; source $src/lib/
 check "unattended: chsh goes through sudo with the user" "chsh -s /usr/bin/zsh tester" "$(cat "$work/sudo.log" 2> /dev/null)"
 
 # run_installer on stub steps; sudo -n true succeeds, no terminal.
+mkdir -p "$work/cfg"
 stub sudo 'exit 0'
 flow() {
 	un "$1; export UMMITOS_UNATTENDED=1; source $src/lib/install-flow.sh
