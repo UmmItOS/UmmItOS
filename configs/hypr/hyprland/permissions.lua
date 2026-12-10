@@ -8,3 +8,4 @@ end
 allow("/usr/bin/grim")
 allow("/usr/bin/hyprpicker")
 allow("/usr/bin/woomer")
+allow("/usr/bin/quickshell")
