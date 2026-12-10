@@ -36,6 +36,7 @@ node $V/check-notice-links.mjs    # Notification bodies: generated links and tag
 node $V/check-fixes.mjs           # Properties past fixes restored; each must hold now and fail on the code before its fix
 $V/check-scripts.sh               # The same for scripts: microphone check, picture converter, recorder, siren, clipboard, config copy and ~/script links
 $V/check-installer.sh             # Installer prompts, the Oh My Zsh download and the greetd switch, on stubs and a scratch root
+$V/check-iso.sh                   # The live ISO profile: no installer, every package and AUR build, the copy list equal to copy-config.sh (static, no Docker)
 node $V/check-deepseek.mjs        # The DeepSeek balance history: spent() and merged() on random readings
 node $V/check-countdown.mjs       # The countdown card: parsing, formatting and which notices a tick sends
 $V/check-claude.sh && node $V/check-claude.mjs  # The Claude usage card: the status line script, install, and what it shows
@@ -72,7 +73,7 @@ Each part of the repo has its own rule file in `.claude/rules/`. Claude Code loa
 | [qml-traps.md](.claude/rules/qml-traps.md) | Traps found the hard way | `configs/quickshell/`, `configs/greeter/` |
 | [versions.md](.claude/rules/versions.md) | When to cut a patch, minor or major | always |
 
-The checklist stays in [DOCS/CHECKLIST.md](DOCS/CHECKLIST.md) (imported above). The procedures are project skills: `/release` ([.claude/skills/release/](.claude/skills/release/SKILL.md)) cuts a version, `/full-review` ([.claude/skills/full-review/](.claude/skills/full-review/SKILL.md)) runs the five-lens review, and `verify-ummitos` checks a change on screen. Past issues with a write-up: [DOCS/RECORDING-FREEZE.md](DOCS/RECORDING-FREEZE.md) (a long wl-screenrec recording froze Hyprland when it stopped; fixed by moving to gpu-screen-recorder).
+The checklist stays in [DOCS/CHECKLIST.md](DOCS/CHECKLIST.md) (imported above). The procedures are project skills: `/release` ([.claude/skills/release/](.claude/skills/release/SKILL.md)) cuts a version, `/full-review` ([.claude/skills/full-review/](.claude/skills/full-review/SKILL.md)) runs the five-lens review, and `verify-ummitos` checks a change on screen. The live ISO (`iso/`, built with `iso/build.sh` in Docker; see [iso/README.md](iso/README.md)) lets people try the desktop and carries no installer. Past issues with a write-up: [DOCS/RECORDING-FREEZE.md](DOCS/RECORDING-FREEZE.md) (a long wl-screenrec recording froze Hyprland when it stopped; fixed by moving to gpu-screen-recorder).
 
 ## Rules and what enforces them
 
