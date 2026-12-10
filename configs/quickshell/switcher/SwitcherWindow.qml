@@ -13,12 +13,23 @@ OverlayWindow {
     // 0 is the grid, 1 the card at full screen.
     property real zoom: 0
     property Item focusCell: null
+    property bool armed: false
     property rect zoomCard: Qt.rect(0, 0, 1, 1)
 
     readonly property real zoomW: zoomCard.width + ((win.screen?.width ?? width) - zoomCard.width) * zoom
     readonly property real zoomScale: zoomW / zoomCard.width
     readonly property real zoomX: zoomCard.x + (-stage.x - zoomCard.x) * zoom
     readonly property real zoomY: zoomCard.y + (-stage.y - zoomCard.y) * zoom
+
+    // Moves the row so the chosen card sits in the middle.
+    function shiftFor(index: int, count: int, cell: real, gap: real): real {
+        return ((count - 1) / 2 - index) * (cell + gap);
+    }
+
+    // How whole a card of the strip is, by its distance from the chosen one.
+    function levelFor(distance: int, fall: real, floor: real): real {
+        return Math.max(floor, 1 - Math.abs(distance) * fall);
+    }
 
     function titleOf(ws: var): string {
         if (!ws)
@@ -45,6 +56,9 @@ OverlayWindow {
 
     onOpened: {
         scope.forceActiveFocus();
+        // The first position is not a slide.
+        armed = false;
+        Qt.callLater(() => armed = true);
         // Reset, or the next Alt+Tab opens as one giant card.
         zoomAnim.stop();
         if (Switcher.overviewing) {
@@ -64,7 +78,7 @@ OverlayWindow {
 
     shown: Switcher.open
     name: "switcher"
-    scrim: Theme.shade.light
+    scrim: Switcher.overviewing ? Theme.shade.light : Theme.shade.heavy
 
     NumberAnimation {
         id: zoomAnim
@@ -80,26 +94,18 @@ OverlayWindow {
         id: scope
 
         Keys.onPressed: event => {
-            if (event.key === Qt.Key_Tab) {
-                Switcher.step(event.modifiers & Qt.ShiftModifier ? -1 : 1);
-                event.accepted = true;
-            } else if (event.key === Qt.Key_Right) {
-                Switcher.step(1);
-            } else if (event.key === Qt.Key_Left) {
-                Switcher.step(-1);
-            } else if (event.key === Qt.Key_Down) {
-                Switcher.step(grid.columns);
-            } else if (event.key === Qt.Key_Up) {
-                Switcher.step(-grid.columns);
-            } else if (event.key === Qt.Key_P || event.key === Qt.Key_Space) {
-                // Hold it on screen; the Alt release stops closing it.
+            const a = Switcher.act(event.key, event.modifiers, Switcher.pinned, Switcher.overviewing ? grid.columns : 1);
+            if (a.step !== 0)
+                Switcher.step(a.step);
+            else if (a.op === "pin")
                 Switcher.pinned = !Switcher.pinned;
-                event.accepted = true;
-            } else if (event.key === Qt.Key_Escape) {
+            else if (a.op === "cancel")
                 Switcher.cancel();
-            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            else if (a.op === "commit")
                 Switcher.commit();
-            }
+            else if (a.op === "release")
+                Switcher.release();
+            event.accepted = a.step !== 0 || a.op !== "";
         }
 
         Keys.onReleased: event => {
@@ -120,7 +126,8 @@ OverlayWindow {
         Surface {
             id: pin
 
-            opacity: 1 - win.zoom
+            opacity: Switcher.overviewing ? 1 - win.zoom : 0
+            visible: opacity > 0
             anchors.top: parent.top
             anchors.right: parent.right
             anchors.margins: Theme.spacing.extraLarge
@@ -131,6 +138,12 @@ OverlayWindow {
 
             Behavior on tone {
                 ColorAnimation {
+                    duration: Theme.duration.expressiveFastEffects
+                }
+            }
+
+            Behavior on opacity {
+                NumberAnimation {
                     duration: Theme.duration.expressiveFastEffects
                 }
             }
@@ -214,16 +227,34 @@ OverlayWindow {
 
                 // Rows by hand, so a short last row is centred.
                 readonly property int count: Math.max(1, Switcher.workspaces.length)
-                readonly property int columns: count <= Theme.switcher.columns ? count : count <= Theme.switcher.wideAfter ? Theme.switcher.columns : Theme.switcher.maxColumns
+                // Alt+Tab is one row that slides; the overview is the grid.
+                readonly property bool strip: !Switcher.overviewing
+                readonly property int columns: strip ? count : count <= Theme.switcher.columns ? count : count <= Theme.switcher.wideAfter ? Theme.switcher.columns : Theme.switcher.maxColumns
                 readonly property int rows: Math.ceil(count / columns)
 
                 readonly property int roomWide: (win.width - Theme.spacing.extraLarge * 4) / columns - spacing
                 readonly property int roomTall: (win.height - caption.implicitHeight - Theme.spacing.extraLarge * 3 - Theme.spacing.extraLarge * 2) / rows - spacing
-                readonly property int cellWidth: Math.min(Theme.switcher.cellMax, roomWide, roomTall / Theme.switcher.aspect)
+                readonly property int cellWidth: strip ? Math.min(win.width * Theme.switcher.heroWidth, roomTall / Theme.switcher.aspect) : Math.min(Theme.switcher.cellMax, roomWide, roomTall / Theme.switcher.aspect)
+                // Sliding the row, never laying it out again.
+                property real shift: strip ? win.shiftFor(Switcher.index, count, cellWidth, spacing) : 0
                 readonly property int cellHeight: cellWidth * Theme.switcher.aspect
 
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: Theme.spacing.large
+
+                transform: Translate {
+                    x: grid.shift
+                }
+
+                Behavior on shift {
+                    enabled: win.armed
+
+                    NumberAnimation {
+                        duration: Theme.duration.expressiveDefaultSpatial
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.curve.emphasizedDecel
+                    }
+                }
 
                 Repeater {
                     model: grid.rows
@@ -247,6 +278,8 @@ OverlayWindow {
 
                                 readonly property int slot: cardRow.index * grid.columns + index
                                 readonly property bool current: Switcher.index === slot
+                                // Too far to be seen: not captured.
+                                readonly property bool far: grid.strip && Math.abs(slot - Switcher.index) > Theme.switcher.reach
 
                                 width: grid.cellWidth
                                 height: grid.cellHeight
@@ -260,29 +293,55 @@ OverlayWindow {
                                     restoreMode: Binding.RestoreNone
                                 }
 
+                                // Hyprland's own border: dark for a card, the gradient for the chosen one.
+                                HyprRing {
+                                    anchors.fill: card
+                                    anchors.margins: -Theme.hyprBorder.width
+                                    radius: card.radius + Theme.hyprBorder.width
+                                    colours: Theme.hyprBorder.inactive
+                                    visible: grid.strip
+                                }
+
+                                HyprRing {
+                                    anchors.fill: card
+                                    anchors.margins: -Theme.hyprBorder.width
+                                    radius: card.radius + Theme.hyprBorder.width
+                                    colours: Theme.hyprBorder.active
+                                    visible: grid.strip
+                                    opacity: cell.current ? 1 : 0
+
+                                    Behavior on opacity {
+                                        NumberAnimation {
+                                            duration: Theme.duration.expressiveDefaultEffects
+                                            easing.type: Easing.BezierSpline
+                                            easing.bezierCurve: Theme.curve.expressiveDefaultEffects
+                                        }
+                                    }
+                                }
+
                                 Surface {
                                     id: card
 
                                     readonly property bool current: cell.current
                                     // Empty while unmapped: each entry is a live capture.
-                                    readonly property var windows: cell.modelData && (win.visible || Switcher.warming) ? [...cell.modelData.toplevels.values].slice(0, Theme.switcher.previews) : []
+                                    readonly property var windows: cell.modelData && !cell.far && (win.visible || Switcher.warming) ? [...cell.modelData.toplevels.values].slice(0, Theme.switcher.previews) : []
 
                                     // Grows by its inset, not `scale`, which magnified the glow layer.
                                     anchors.fill: parent
-                                    anchors.margins: current ? 0 : Theme.spacing.largeIncreased
+                                    anchors.margins: current ? 0 : grid.strip ? cell.width * Theme.switcher.sideInset : Theme.spacing.largeIncreased
                                     radius: Theme.rounding.extraLarge
                                     tone: Theme.bgAlt
 
-                                    opacity: current ? 1 : Switcher.overviewing ? Theme.switcher.dimOverview : Theme.switcher.dim
+                                    opacity: grid.strip || current ? 1 : Theme.switcher.dimOverview
 
                                     // Off while zooming: a scaled layer magnifies pixels.
-                                    layer.enabled: card.current && win.zoom < 0.01
+                                    layer.enabled: card.current && Switcher.overviewing && win.zoom < 0.01
 
                                     layer.effect: MultiEffect {
-                                        shadowEnabled: true
-                                        shadowColor: Switcher.overviewing ? Theme.accentText : Theme.accent
+                                        shadowEnabled: Switcher.overviewing
+                                        shadowColor: Theme.accentText
                                         shadowBlur: 1
-                                        shadowOpacity: Switcher.overviewing ? 1 : Theme.switcher.glow
+                                        shadowOpacity: 1
                                         shadowVerticalOffset: 0
                                         shadowHorizontalOffset: 0
                                     }
@@ -303,12 +362,29 @@ OverlayWindow {
                                         }
                                     }
 
+                                    // The strip's cards recede by darkening: opacity would show the blurred desktop through them.
+                                    Rectangle {
+                                        z: 1
+                                        anchors.fill: parent
+                                        radius: card.radius
+                                        color: Theme.scrim(1)
+                                        opacity: grid.strip ? (1 - win.levelFor(cell.slot - Switcher.index, Theme.switcher.fall, Theme.switcher.floor)) * Theme.switcher.veil : 0
+
+                                        Behavior on opacity {
+                                            NumberAnimation {
+                                                duration: Theme.duration.expressiveDefaultEffects
+                                                easing.type: Easing.BezierSpline
+                                                easing.bezierCurve: Theme.curve.expressiveDefaultEffects
+                                            }
+                                        }
+                                    }
+
                                     // An unrendered workspace returns its last frame; a compositor limit.
                                     ClippingRectangle {
                                         anchors.fill: parent
                                         anchors.margins: Theme.spacing.small
                                         radius: card.radius - Theme.spacing.small
-                                        color: Theme.scrim(Theme.shade.light)
+                                        color: Theme.scrim(grid.strip ? Theme.shade.stage : Theme.shade.light)
 
                                         Grid {
                                             id: tiles
@@ -474,7 +550,7 @@ OverlayWindow {
                         return n === 1 ? "1 window" : n + " windows";
                     }
 
-                    color: Theme.accentText
+                    color: Theme.dim
 
                     font {
                         family: Theme.font
@@ -484,11 +560,54 @@ OverlayWindow {
                     }
                 }
 
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: Theme.spacing.small
+                    visible: grid.strip && grid.count > 1
+
+                    Repeater {
+                        model: grid.count
+
+                        Rectangle {
+                            id: dot
+
+                            required property int index
+                            readonly property bool current: Switcher.index === index
+
+                            width: current ? Theme.switcher.dotLong : Theme.switcher.dot
+                            height: Theme.switcher.dot
+                            radius: Theme.rounding.full
+                            color: current ? Theme.fg : Theme.dim
+                            opacity: current ? 1 : Theme.switcher.dotRest
+
+                            Behavior on width {
+                                NumberAnimation {
+                                    duration: Theme.duration.expressiveFastSpatial
+                                    easing.type: Easing.BezierSpline
+                                    easing.bezierCurve: Theme.curve.expressiveDefaultSpatial
+                                }
+                            }
+
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: Theme.duration.expressiveFastEffects
+                                }
+                            }
+
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: Theme.duration.expressiveFastEffects
+                                }
+                            }
+                        }
+                    }
+                }
+
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     // Opacity, not visibility, so the line stays reserved.
                     opacity: Switcher.pinned ? 1 : 0
-                    text: I18n.t("Pinned  ·  Enter to switch  ·  Esc to close")
+                    text: Switcher.overviewing ? I18n.t("Pinned  ·  Enter to switch  ·  Esc to close") : I18n.t("Enter to switch  ·  Esc to close")
                     color: Theme.dim
 
                     font {

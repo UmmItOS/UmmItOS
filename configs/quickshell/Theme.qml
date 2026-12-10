@@ -145,6 +145,8 @@ Singleton {
         readonly property real light: 0.45
         readonly property real normal: 0.5
         readonly property real heavy: 0.78
+        // The preview's backdrop where the screen has no window.
+        readonly property real stage: 0.94
         // A card inside a glass panel.
         readonly property real card: 0.35
         // Outside a screenshot selection.
@@ -544,6 +546,14 @@ Singleton {
         readonly property int chip: 28
     }
 
+    // Hyprland's window border (appearance.lua): the same colours and width; check-switcher.mjs keeps them equal.
+    readonly property QtObject hyprBorder: QtObject {
+        readonly property var active: ["#A594F9", "#CDC1FF", "#24273A", "#8aadf4"]
+        readonly property var inactive: ["#24273A", "#24273A", "#24273A", "#27273A"]
+        readonly property var stops: [0, 1 / 3, 2 / 3, 1]
+        readonly property int width: 3
+    }
+
     readonly property QtObject switcher: QtObject {
         // The hot corner's size.
         readonly property int corner: 3
@@ -557,7 +567,17 @@ Singleton {
         readonly property int previews: 4
         readonly property real dim: 0.5
         readonly property real dimOverview: 0.35
-        readonly property real glow: 0.75
+        // Alt+Tab's strip: the chosen card's share of the screen's width, how much the others shrink and fade, and how far from it a card is still captured.
+        readonly property real heroWidth: 0.5
+        readonly property real sideInset: 0.07
+        readonly property real fall: 0.4
+        readonly property real floor: 0.15
+        readonly property int reach: 2
+        readonly property int dot: 6
+        readonly property int dotLong: 22
+        // Alt+Tab: a card recedes by darkening up to this much, staying opaque.
+        readonly property real veil: 0.7
+        readonly property real dotRest: 0.45
         readonly property real captionWidth: 0.7
         // The sharp picture fades in faster than the zoom.
         readonly property real shotFade: 1.6

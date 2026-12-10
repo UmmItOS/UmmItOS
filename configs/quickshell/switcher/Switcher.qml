@@ -20,6 +20,8 @@ Singleton {
 
     // The selection follows its workspace when others come and go.
     property int selectedId: -1
+    // Hyprland.focusedWorkspace lags a commit by a beat, so Alt+Tab starts from what we last knew.
+    property int currentId: -1
 
     readonly property string shotPath: Quickshell.env("XDG_RUNTIME_DIR") + "/ummitos-overview/screen.ppm"
     property bool shotReady: false
@@ -33,6 +35,35 @@ Singleton {
     // The hot corner fired; the window ripples the corner.
     signal cornerHit
 
+    // What a key does. The selection moves while Alt is held; once Alt is up, any other key lets go, so it never stays open.
+    function act(key: int, modifiers: int, pinned: bool, columns: int): var {
+        const op = (name, by) => ({
+                step: by,
+                op: name
+            });
+        if (key === Qt.Key_Escape)
+            return op("cancel", 0);
+        if (key === Qt.Key_Return || key === Qt.Key_Enter)
+            return op("commit", 0);
+        if ([Qt.Key_Shift, Qt.Key_Control, Qt.Key_Meta, Qt.Key_Alt, Qt.Key_AltGr, Qt.Key_CapsLock].includes(key))
+            return op("", 0);
+        if (!pinned && !(modifiers & Qt.AltModifier))
+            return op("release", 0);
+        if (key === Qt.Key_Tab)
+            return op("", modifiers & Qt.ShiftModifier ? -1 : 1);
+        if (key === Qt.Key_Backtab || key === Qt.Key_Left)
+            return op("", -1);
+        if (key === Qt.Key_Right)
+            return op("", 1);
+        if (key === Qt.Key_Down)
+            return op("", columns);
+        if (key === Qt.Key_Up)
+            return op("", -columns);
+        if (key === Qt.Key_P || key === Qt.Key_Space)
+            return op("pin", 0);
+        return op("", 0);
+    }
+
     function step(delta: int): void {
         const count = workspaces.length;
         if (count === 0)
@@ -40,8 +71,9 @@ Singleton {
 
         if (!open) {
             open = true;
-            // Not a `focused` scan: that flag is per monitor.
-            const here = workspaces.indexOf(Hyprland.focusedWorkspace);
+            // Alt+Tab stays open until Enter, a click or Escape, so a missed Alt release cannot strand it.
+            pinned = true;
+            const here = workspaces.findIndex(w => w.id === currentId);
             index = here < 0 ? 0 : here;
         }
         index = (index + delta + count) % count;
@@ -70,8 +102,10 @@ Singleton {
         open = false;
         pinned = false;
         const target = workspaces[index];
-        if (target && target !== Hyprland.focusedWorkspace)
+        if (target && target.id !== currentId) {
+            currentId = target.id;
             target.activate();
+        }
     }
 
     function cancel(): void {
@@ -104,6 +138,16 @@ Singleton {
     }
 
     onIndexChanged: selectedId = workspaces[index]?.id ?? -1
+
+    Component.onCompleted: currentId = Hyprland.focusedWorkspace?.id ?? -1
+
+    Connections {
+        function onFocusedWorkspaceChanged() {
+            root.currentId = Hyprland.focusedWorkspace?.id ?? root.currentId;
+        }
+
+        target: Hyprland
+    }
 
     onWorkspacesChanged: {
         const i = workspaces.findIndex(w => w.id === selectedId);
@@ -161,7 +205,9 @@ Singleton {
 
     // Hyprland's bind layer eats the Alt release; its release bind wins.
     GlobalShortcut {
+        // A real release bind arrives as released; an IPC dispatch arrives as pressed.
         onPressed: root.release()
+        onReleased: root.release()
 
         appid: "quickshell"
         name: "switcherCommit"
