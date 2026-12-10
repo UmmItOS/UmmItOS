@@ -48,7 +48,10 @@ up() {
         local opts; opts=$(sed -n 's/^options *//p' "$D/boot/loader/entries/01-archiso-linux.conf")
         extra=(-drive "file=$D/$ISO,if=virtio,format=raw,readonly=on" -kernel "$D/boot/arch/boot/x86_64/vmlinuz-linux" -initrd "$D/boot/arch/boot/x86_64/initramfs-linux.img" -append "$opts console=ttyS0,115200")
     fi
-    setsid nohup qemu-system-x86_64 -enable-kvm -cpu host -smp "$cpus" -m "$mem" -display "${VM_DISPLAY:-none}" -no-reboot \
+    # A window gets a GPU with 3D (virgl) and a full-HD screen: the default VGA has no 3D, so Hyprland drew everything on the CPU and crawled.
+    local display=${VM_DISPLAY:-none} gpu=()
+    if [[ $display == gtk ]]; then display=gtk,gl=on; gpu=(-device "virtio-vga-gl,xres=${VM_RES_X:-1920},yres=${VM_RES_Y:-1080}"); fi
+    setsid nohup qemu-system-x86_64 -enable-kvm -cpu host -smp "$cpus" -m "$mem" -display "$display" "${gpu[@]}" -no-reboot \
         -drive if=pflash,format=raw,readonly=on,file=/usr/share/edk2/x64/OVMF_CODE.4m.fd \
         -drive if=pflash,format=raw,file="$D/OVMF_VARS.fd" \
         -drive file="$D/disk.qcow2",if=virtio,format=qcow2 \
