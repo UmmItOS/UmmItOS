@@ -94,11 +94,11 @@ check "unattended: paru gets --noconfirm" "-S --needed --noconfirm a b" "$(cat "
 
 mkdir -p "$work/cfg"
 stub sudo 'exit 0'
-stub git 'mkdir -p paru'
+stub git 'echo "$2" >> "$MK_LOG"; mkdir -p "${@: -1}"'
 stub makepkg 'echo "$*" >> "$MK_LOG"'
 rm -f "$work/mk.log"
 un "cd $work/cfg && export MK_LOG=$work/mk.log && source $src/lib/common.sh && command_exists() { return 1; } && check_paru" > /dev/null
-check "unattended: makepkg gets --noconfirm" "-si --noconfirm" "$(cat "$work/mk.log" 2> /dev/null)"
+check "unattended: paru comes from paru-bin, built with --noconfirm" "https://aur.archlinux.org/paru-bin.git -si --noconfirm" "$(paste -sd' ' "$work/mk.log" 2> /dev/null)"
 
 mkdir -p "$work/cfg/dest"
 copy_out=$(un "source $src/lib/common.sh; $(func install/copy-config.sh safe_copy); copy_any() { echo COPIED; }; safe_copy /x $work/cfg/dest Thing 1 1")
