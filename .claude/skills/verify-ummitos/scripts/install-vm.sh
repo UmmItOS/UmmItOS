@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # A QEMU/KVM + UEFI VM booted from the official Arch ISO, driven over a serial socket; for end-to-end install tests.
-# usage: install-vm.sh fetch | up iso|disk | login | mirrors | exec '<cmd>' [seconds] | down | reset
+# usage: install-vm.sh fetch | up iso|disk|live | login | key <qemu key>... | mirrors | exec '<cmd>' [seconds] | down | reset
 # VM_DISPLAY=gtk shows a window (default: none). State lives in ~/.local/state/verify-ummitos/vm, never in /tmp.
 set -euo pipefail
 
@@ -36,14 +36,20 @@ up() {
     [[ -f $D/boot/arch/boot/x86_64/vmlinuz-linux ]] || { echo "run fetch first" >&2; exit 1; }
     [[ -f $D/disk.qcow2 ]] || qemu-img create -q -f qcow2 "$D/disk.qcow2" 24G
     [[ -f $D/OVMF_VARS.fd ]] || cp /usr/share/edk2/x64/OVMF_VARS.4m.fd "$D/OVMF_VARS.fd"
-    rm -f "$D/ser.sock" "$D/qemu.pid" "$D/serial.log"
+    rm -f "$D/ser.sock" "$D/qemu.pid" "$D/serial.log" "$D/mon.sock"
     # Sized from the host (a quarter of the cores, half of what is free), so a smaller or busier machine still runs it; VM_CPUS and VM_MEM override.
     local cpus=${VM_CPUS:-$(($(nproc) / 4))} mem=${VM_MEM:-$(($(awk '/MemAvailable/ {print int($2 / 1024)}' /proc/meminfo) / 2))}
     ((cpus >= 2)) || cpus=2; ((cpus <= 8)) || cpus=8
     ((mem >= 3072)) || mem=3072; ((mem <= 6144)) || mem=6144
     echo "vm: $cpus cores, $mem MB"
     local extra=()
-    if [[ ${1:-iso} == iso ]]; then
+    if [[ ${1:-iso} == live ]]; then
+        # UmmItOS's own live ISO, booted the way a PC would (UEFI, its own boot menu), not through the official kernel.
+        local isos=("$HERE"/../../../../iso/out/*.iso) live
+        live=${VM_LIVE_ISO:-${isos[-1]}}
+        [[ -f $live ]] || { echo "no live ISO: run iso/build.sh or set VM_LIVE_ISO" >&2; exit 1; }
+        extra=(-drive "file=$live,if=none,id=live,format=raw,readonly=on" -device "virtio-blk-pci,drive=live,bootindex=0")
+    elif [[ ${1:-iso} == iso ]]; then
         # The ISO's own kernel is booted directly (no menu to press a key in); a virtio disk is found, a cdrom was not.
         local opts; opts=$(sed -n 's/^options *//p' "$D/boot/loader/entries/01-archiso-linux.conf")
         extra=(-drive "file=$D/$ISO,if=virtio,format=raw,readonly=on" -kernel "$D/boot/arch/boot/x86_64/vmlinuz-linux" -initrd "$D/boot/arch/boot/x86_64/initramfs-linux.img" -append "$opts console=ttyS0,115200")
@@ -57,8 +63,8 @@ up() {
         -drive file="$D/disk.qcow2",if=virtio,format=qcow2 \
         -netdev user,id=n0 -device virtio-net-pci,netdev=n0 \
         -chardev "socket,id=ser,path=$D/ser.sock,server=on,wait=off,logfile=$D/serial.log" -serial chardev:ser \
-        -pidfile "$D/qemu.pid" "${extra[@]}" > "$D/qemu.log" 2>&1 &
-    for _ in {1..20}; do [[ -S $D/ser.sock && -f $D/qemu.pid ]] && { echo "up pid $(<"$D/qemu.pid")"; return; }; sleep 0.5; done
+        -monitor "unix:$D/mon.sock,server,nowait" -pidfile "$D/qemu.pid" "${extra[@]}" > "$D/qemu.log" 2>&1 &
+    for _ in {1..80}; do [[ -S $D/ser.sock && -f $D/qemu.pid ]] && { echo "up pid $(<"$D/qemu.pid")"; return; }; sleep 0.5; done
     cat "$D/qemu.log" >&2; exit 1
 }
 
@@ -69,12 +75,16 @@ mirrors() {
 
 down() {
     [[ -f $D/qemu.pid ]] && kill "$(<"$D/qemu.pid")" 2>/dev/null || true
-    rm -f "$D/qemu.pid" "$D/ser.sock"; echo down
+    rm -f "$D/qemu.pid" "$D/ser.sock" "$D/mon.sock"; echo down
 }
 
 case ${1:-} in
 fetch) fetch ;;
 up) up "${2:-iso}" ;;
+key) shift; python3 -I -c 'import socket,sys,time
+s=socket.socket(socket.AF_UNIX); s.connect(sys.argv[1])
+for k in sys.argv[2:]: s.sendall(("sendkey "+k+"\n").encode()); time.sleep(0.4)
+time.sleep(0.5)' "$D/mon.sock" "$@" ;;
 login | exec) exec python3 -I "$HERE/install-vm-serial.py" "$D/ser.sock" "$@" ;;
 mirrors) mirrors ;;
 down) down ;;
