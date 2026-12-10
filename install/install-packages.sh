@@ -46,7 +46,7 @@ install_packages_with_paru() {
 
     if prompt_yna ":: Install these ${package_type} packages? - Total Package (${total_packages})"; then
         local status=0
-        paru -S --needed "${packages[@]}" || status=$?
+        paru -S --needed ${UMMITOS_UNATTENDED:+--noconfirm} "${packages[@]}" || status=$?
 
         pause_and_continue "${package_type} packages installed completed. Press any key to keep going :)"
         clear
@@ -94,7 +94,7 @@ install_main_packages() {
 install_gpu_packages() {
     if has_nvidiagpu; then
         echo "${COLOR_YELLOW}:: Nvidia GPU detected, but unfortunatly, this script is not support Nvidia GPU.${COLOR_RESET}"
-        echo "${COLOR_YELLOW}:: Since UmmItOS owner (UmmIt) is using AMD GPU, I dont even have Nvidia GPU to test for this script.${COLOR_RESET}"
+        echo "${COLOR_YELLOW}:: NVIDIA is not supported: this script is only tested on AMD GPUs.${COLOR_RESET}"
         echo "${COLOR_YELLOW}:: So, feel free to contribute to this script to support Nvidia GPU XD${COLOR_RESET}"
         return 0
     fi

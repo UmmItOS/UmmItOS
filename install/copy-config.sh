@@ -38,7 +38,7 @@ safe_copy() {
     
     if [[ -d "$dest" ]] || [[ -f "$dest" ]]; then
         echo "${COLOR_YELLOW}:: $name already exists at $dest${COLOR_RESET}"
-        if prompt_yna ":: Do you want to overwrite existing $name configuration?"; then
+        if prompt_yna ":: Do you want to overwrite existing $name configuration?" n; then
             echo "${COLOR_GREEN}:: [$current/$total] Overwriting $name configuration...${COLOR_RESET}"
             copy_any "$src" "$dest"
             pause_and_continue
@@ -66,7 +66,10 @@ set_zsh_default() {
         return 0
     else
         echo "${COLOR_YELLOW}:: Setting zsh as default shell...${COLOR_RESET}"
-        if chsh -s /usr/bin/zsh; then
+        # Plain chsh asks for a password; sudo does not, and unattended has no one to type it.
+        local chsh_cmd=(chsh)
+        [[ -n $UMMITOS_UNATTENDED ]] && chsh_cmd=(sudo chsh)
+        if "${chsh_cmd[@]}" -s /usr/bin/zsh ${UMMITOS_UNATTENDED:+"$USER"}; then
             echo "${COLOR_GREEN}:: zsh set as default shell.${COLOR_RESET}"
             return 0
         else

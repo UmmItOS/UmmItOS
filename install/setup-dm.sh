@@ -91,10 +91,13 @@ enable_greetd() {
     fi
 }
 
+# The status is the work's, not the pause's: a failed greeter must show as a failed step, or an unattended install reboots with no login screen.
 main() {
+    local rc=0
     display_manager_banner
-    install_greeter && enable_greetd
-    read -rp "Press Enter to continue..."
+    install_greeter && enable_greetd || rc=$?
+    [[ -n $UMMITOS_UNATTENDED ]] || read -rp "Press Enter to continue..."
+    return "$rc"
 }
 
 main

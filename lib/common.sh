@@ -53,10 +53,16 @@ check_paru() {
     fi
 }
 
+# UMMITOS_UNATTENDED=1: no question is asked; prompt_yna answers yes, or no when its 2nd argument is n.
 # Function to prompt for Yes/No
 prompt_yna() {
     local prompt_message="$1"
     local choice
+    if [[ -n $UMMITOS_UNATTENDED ]]; then
+        echo "${COLOR_GREEN}${prompt_message} (unattended: ${2:-y})${COLOR_RESET}"
+        [[ ${2:-y} != n ]]
+        return
+    fi
     while true; do
         # End of input is a no, or this would ask forever.
         read -rp "${COLOR_GREEN}${prompt_message} (Y/N): ${COLOR_RESET}" choice || [[ -n $choice ]] || return 1
@@ -101,6 +107,11 @@ prompt_with_default() {
     local user_input
     local colored_prompt="${COLOR_GREEN}${prompt_message}${COLOR_RESET}"
 
+    if [[ -n $UMMITOS_UNATTENDED ]]; then
+        echo "$default_value"
+        return 0
+    fi
+
     IFS= read -r -e -p "$colored_prompt" -i "$default_value" user_input
     
     echo "$user_input"
@@ -123,6 +134,7 @@ backup_file() {
 # Function to pause and wait for user input
 pause_and_continue() {
     local message="${1:-Press any key to keep going :)}"
+    [[ -n $UMMITOS_UNATTENDED ]] && return 0
     read -rp ":: ${message}"
 }
 
