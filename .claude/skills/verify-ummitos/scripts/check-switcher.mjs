@@ -103,4 +103,4 @@ const binds = read("configs/hypr/hyprland/shortcuts.lua");
 if (!/ALT \+ Alt_R"[^)]*switcherCommit/s.test(binds)) fail("shortcuts.lua must also commit on the right Alt's release");
 
 if (bad) process.exit(1);
-console.log("ok: Alt+Tab closes whenever Alt is up, keys never close it from a bare modifier, and the carousel centres the chosen card");
+console.log("ok: Alt+Tab opens pinned and starts from currentId, the unpinned key table holds, and the carousel centres the chosen card");
