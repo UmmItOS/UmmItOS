@@ -24,7 +24,7 @@ $V/install-vm.sh up disk          # boot what was installed; VM_DISPLAY=gtk show
 
 ## The shipped config
 
-`install/archinstall/config.json` holds what is the same for everyone: hostname `arch`, systemd-boot, pipewire, NetworkManager, `git`, `base-devel`, `curl`. It has no disk, user or password, so a person fills those in the archinstall menu; `check-archinstall-config.mjs` refuses a key archinstall 4.5 does not read and any of those private ones.
+`install/archinstall/config.json` holds what is the same for everyone: hostname `arch`, GRUB, pipewire, NetworkManager, `git`, `base-devel`, `curl`. It has no disk, user or password, so a person fills those in the archinstall menu; `check-archinstall-config.mjs` refuses a key archinstall 4.5 does not read and any of those private ones.
 
 To install it in the VM: `python3 -I $V/install-e2e-config.py <dir>` adds a disk, the user `ummitos` (prompt `ummitos@arch`) and a throwaway password, serve `<dir>` with `python3 -m http.server --bind 127.0.0.1`, then in the guest `$V/install-vm.sh mirrors` and `archinstall --config-url http://10.0.2.2:8000/config.json --creds-url http://10.0.2.2:8000/creds.json --silent` through `exec` with a long timeout. Measured 2026-12-10: rc 0, hostname `arch`, user `ummitos` in `wheel`, the packages present, a systemd-boot entry.
 

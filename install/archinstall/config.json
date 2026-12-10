@@ -3,7 +3,7 @@
   "script": "guided",
   "hostname": "arch",
   "bootloader_config": {
-    "bootloader": "Systemd-boot",
+    "bootloader": "Grub",
     "uki": false,
     "removable": false
   },
