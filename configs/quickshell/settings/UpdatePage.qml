@@ -20,6 +20,20 @@ ColumnLayout {
     property var source: null
     property bool pulling: false
 
+    // vX.Y.Z against vX.Y.Z by number; no release name (a detached commit) counts as older.
+    function newerRelease(have: string, latest: string): bool {
+        if (!latest)
+            return false;
+        if (!have)
+            return true;
+        const a = have.slice(1).split("."), b = latest.slice(1).split(".");
+        for (let i = 0; i < 3; i++) {
+            if (Number(b[i]) !== Number(a[i]))
+                return Number(b[i]) > Number(a[i]);
+        }
+        return false;
+    }
+
     readonly property int aurCount: pending.filter(p => p.startsWith("aur ")).length
     readonly property int daysSince: lastUpgrade ? Math.floor((Date.now() - lastUpgrade.getTime()) / 86400000) : -1
     // UpdateReminder starts nagging at a week.
@@ -102,6 +116,11 @@ ColumnLayout {
             echo "root $r"
             echo "branch $(git -C "$r" branch --show-current)"
             echo "dirty $(git -C "$r" status --porcelain --untracked-files=no | wc -l)"
+            if [ -z "$(git -C "$r" branch --show-current)" ]; then
+                echo "tag $(git -C "$r" describe --tags --exact-match 2>/dev/null | head -n1)"
+                echo "latest $("$r/script/misc/release.sh" latest "$r" $([ "$2" = 1 ] && echo --fetch))"
+                exit 0
+            fi
             u=$(git -C "$r" rev-parse --abbrev-ref '@{u}' 2>/dev/null) || exit 0
             echo "upstream $u"
             [ "$2" = 1 ] && timeout 15 git -C "$r" fetch --quiet 2>/dev/null
@@ -126,6 +145,9 @@ ColumnLayout {
                         info[key] = value;
                 }
                 info.linked = info.root !== undefined;
+                info.release = info.latest !== undefined;
+                if (info.release)
+                    info.behind = page.newerRelease(info.tag, info.latest) ? 1 : 0;
                 page.source = info;
             }
         }
@@ -144,7 +166,7 @@ ColumnLayout {
             page.look(false);
         }
 
-        command: ["timeout", "60", "git", "-C", page.source?.root ?? "", "pull", "--ff-only", "--quiet"]
+        command: page.source?.release ? [page.source.root + "/script/misc/release.sh", "update", page.source.root] : ["timeout", "60", "git", "-C", page.source?.root ?? "", "pull", "--ff-only", "--quiet"]
 
         stderr: StdioCollector {
             id: pullError
@@ -290,6 +312,11 @@ ColumnLayout {
                             return "";
                         if (!s.linked)
                             return I18n.t("%1 is not linked to a UmmItOS clone, so git pull will not update it. Link it with ln -sfn, and pulling keeps it current.").arg(Settings.tilde(s.dir ?? ""));
+                        if (s.release) {
+                            const rel = s.tag ? I18n.t("Linked, release %1").arg(s.tag) : I18n.t("Linked, no release");
+                            const note = s.latest === "" ? I18n.t("no release found yet") : (s.behind > 0 ? I18n.t("%1 is out").arg(s.latest) : I18n.t("up to date, latest release"));
+                            return rel + " · " + note + (s.dirty > 0 ? " · " + I18n.t("%1 changed file(s)").arg(s.dirty) : "");
+                        }
                         const head = I18n.t("Linked, branch %1").arg(s.branch || I18n.t("detached"));
                         if (!s.upstream)
                             return head + " · " + I18n.t("no upstream, so pull it by hand");
@@ -305,10 +332,10 @@ ColumnLayout {
                     pull.running = true;
                 }
 
-                visible: card.linked && card.behind && (page.source?.upstream ?? "") !== ""
+                visible: card.linked && card.behind && ((page.source?.upstream ?? "") !== "" || page.source?.release)
                 primary: true
                 icon: page.pulling ? "hourglass_top" : "download"
-                label: page.pulling ? I18n.t("Pulling") : I18n.t("Pull")
+                label: page.source?.release ? (page.pulling ? I18n.t("Updating") : I18n.t("Update")) : (page.pulling ? I18n.t("Pulling") : I18n.t("Pull"))
                 // A pull reloads the shell, which would kill the tracked upgrade terminal.
                 enabled: !page.pulling && !upgrade.running
             }
