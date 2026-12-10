@@ -28,7 +28,15 @@ $V/install-vm.sh up disk          # boot what was installed; VM_DISPLAY=gtk show
 
 To install it in the VM: `python3 -I $V/install-e2e-config.py <dir>` adds a disk, the user `ummitos` (prompt `ummitos@arch`) and a throwaway password, serve `<dir>` with `python3 -m http.server --bind 127.0.0.1`, then in the guest `$V/install-vm.sh mirrors` and `archinstall --config-url http://10.0.2.2:8000/config.json --creds-url http://10.0.2.2:8000/creds.json --silent` through `exec` with a long timeout. Measured 2026-12-10: rc 0, hostname `arch`, user `ummitos` in `wheel`, the packages present, a systemd-boot entry.
 
+## First boot (the UmmItOS install itself)
+
+`config.json` downloads `first-boot.sh` and `ummitos-first-boot.service` and enables the unit. At the first boot it runs as root, waits for the network, writes a passwordless sudo rule for the user with uid 1000, clones this repo into that user's home (shallow, with submodules), runs `UMMITOS_UNATTENDED=1 ./install-menu.sh` as that user, then writes `/var/lib/ummitos/first-boot.done`, disables itself and reboots. The rule is removed when it ends, by the script and again by the unit's `ExecStopPost` (a power cut). If it fails, `/etc/issue.d/ummitos-first-boot.issue` tells you above the login prompt, the unit stays enabled and retries at the next boot, and the log is `/var/log/ummitos-first-boot.log`.
+
+`vm.sh install` runs the install with the test overlay: it points the first-boot files and the clone at the host (`git daemon` on 9418, the files on 8000), so the VM tests the committed `HEAD`, not `master`. The first boot is a dry run (`UMMITOS_DRY_RUN=1`) unless `E2E_REAL=1`. Measured 2026-12-10, dry run: the unit cloned the branch with both submodules, ran the picked steps in order with no terminal, wrote the done mark, removed the rule, disabled itself and rebooted. A forced failure left the notice, no done mark and no rule. Read the result by booting the ISO again, `mount /dev/vda2 /mnt`, and reading `/mnt/var/log/ummitos-first-boot.log`.
+
 ## Not proven here
+
+A real (not dry) first-boot install: paru, the AUR builds and the greetd login screen after the reboot. That is the next phase.
 
 Real hardware (AMD GPU, battery, Bluetooth), Secure Boot, and the ISO's own boot menu (the kernel is started directly).
 
