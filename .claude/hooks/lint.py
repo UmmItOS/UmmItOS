@@ -19,7 +19,7 @@ import sys
 ALLOW = re.compile(r"lint-allow\((\w[\w-]*)\):[^;]+;\s*until (\d{4}-\d{2}-\d{2});\s*approved by \S")
 STYLE = re.compile(r"^\s*(?:font\.pixelSize|radius|spacing|duration|(?:left|right|top|bottom)?[mM]argins?|implicitWidth|implicitHeight)\s*:\s*(-?\d+(?:\.\d+)?)\s*(?://.*)?$")
 I18N = re.compile(r'I18n\.t\(\s*"((?:[^"\\]|\\.)*)"')
-KILL = re.compile(r"\bp(?:kill|grep)\s+-[A-Za-z]*f\b")
+KILL = re.compile(r"\bp(?:kill|grep)\b[^;&|\n]*\s(?:-[A-Za-z]*f\b|--full\b)")
 
 
 def git(root, *args):
@@ -149,6 +149,19 @@ def zsh_trap(command):
     return None
 
 
+# Only a command that runs it counts, not a commit message or an echo that names it.
+KILL_RUN = re.compile(r"(?:^|[;&|(`\n]|\$\(|\b(?:if|then|do|while|until|xargs|sudo|exec|time)\s)\s*p(?:kill|grep)\b[^;&|\n]*\s(?:-[A-Za-z]*f\b|--full\b)")
+
+
+def kill_trap(command):
+    """A message when the command kills by a command-line pattern, which matched the agent's own shell three times; else None."""
+    if KILL_RUN.search(literal_free(command)):
+        return ("lint: pkill/pgrep with -f matches the whole command line, including your own shell's. Stop the verify stack by name with "
+                ".claude/skills/verify-ummitos/scripts/stop.sh <name>, the test VM and its servers with vm.sh down, "
+                "or find one pid by its port (ss -ltnp 'sport = :PORT') and kill that pid.")
+    return None
+
+
 def main():
     args = sys.argv[1:]
     here = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -158,7 +171,7 @@ def main():
         payload = json.load(sys.stdin)
         command = payload.get("tool_input", {}).get("command", "")
         if payload.get("tool_name") == "Bash":
-            trap = zsh_trap(command)
+            trap = zsh_trap(command) or kill_trap(command)
             if trap:
                 print(trap, file=sys.stderr)
                 return 2
