@@ -36,7 +36,7 @@ subprocess.check_call(["git", "--git-dir", repo, "branch", "-f", "e2e", subproce
 conf = "UMMITOS_REPO=git://10.0.2.2:9418/UmmItOS.git\\nUMMITOS_REF=e2e\\n" + ("" if os.environ.get("E2E_REAL") else "UMMITOS_DRY_RUN=1\\n")
 cfg["custom_commands"].insert(2, "printf '%b' '" + conf + "' > /etc/ummitos-first-boot.conf")
 # The first boot prints its progress on the serial console, which vm.sh log follows.
-cfg["custom_commands"].insert(3, "sed -i '/^options/ s/$/ console=tty0 console=ttyS0,115200/' /boot/loader/entries/*.conf")
+cfg["custom_commands"].insert(3, "sed -i '/^GRUB_CMDLINE_LINUX=/ s/\\\"$/ console=tty0 console=ttyS0,115200\\\"/' /etc/default/grub && grub-mkconfig -o /boot/grub/grub.cfg")
 h = subprocess.check_output(["openssl", "passwd", "-6", PASSWORD]).decode().strip()
 json.dump(cfg, open(os.path.join(out, "config.json"), "w"), indent=2)
 json.dump({"users": [{"sudo": True, "username": "ummitos", "enc_password": h}], "root_enc_password": h}, open(os.path.join(out, "creds.json"), "w"), indent=2)
