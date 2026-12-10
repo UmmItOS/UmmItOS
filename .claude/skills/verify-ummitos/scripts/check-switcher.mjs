@@ -105,12 +105,24 @@ if (!sub || /accent/.test(sub[1])) fail("the window-count subtitle must not use 
 if (/color:\s*current\s*\?\s*Theme\.accent/.test(w)) fail("the current dot must not use the accent");
 if (/opacity:\s*grid\.strip\s*\?\s*win\.levelFor/.test(w)) fail("side cards must stay opaque and darken with a veil, not fade");
 if (!/Theme\.switcher\.veil/.test(w)) fail("side cards need the veil token");
-if (!/Theme\.switcher\.glowStrip/.test(w)) fail("the strip's glow must use its own, quieter token");
-if (!/Theme\.shade\.deep/.test(w) || !/Theme\.shade\.stage/.test(w)) fail("the strip needs the deeper backdrop and a dark stage behind the preview");
+if (!/shadowEnabled:\s*Switcher\.overviewing/.test(w)) fail("the strip has no accent glow: its ring is Hyprland's border colour");
+if (/Theme\.shade\.deep/.test(w)) fail("the backdrop keeps its original depth (shade.heavy)");
+if (!/Theme\.shade\.stage/.test(w)) fail("the strip needs a dark stage behind the preview");
 if (/I18n\.t\("Pinned  ·  Enter to switch/.test(w) && !/overviewing\s*\?\s*I18n\.t\("Pinned/.test(w)) fail("Alt+Tab's hint must not say Pinned");
 const th = read("configs/quickshell/Theme.qml");
-for (const t of ["veil", "glowStrip"]) if (!new RegExp(`property real ${t}:`).test(th)) fail(`Theme.switcher.${t} missing`);
-for (const t of ["deep", "stage"]) if (!new RegExp(`property real ${t}:`).test(th)) fail(`Theme.shade.${t} missing`);
+for (const t of ["veil"]) if (!new RegExp(`property real ${t}:`).test(th)) fail(`Theme.switcher.${t} missing`);
+for (const t of ["stage"]) if (!new RegExp(`property real ${t}:`).test(th)) fail(`Theme.shade.${t} missing`);
+// The card's ring is Hyprland's own border: same colours and width as appearance.lua, so it cannot drift.
+const look = read("configs/hypr/hyprland/appearance.lua");
+const hex = x => x.map(c => c.replace(/^rgb\(|\)$/g, "").toLowerCase());
+const lua = k => hex([...look.match(new RegExp(`\\b${k}\\s*=\\s*\\{\\s*colors\\s*=\\s*\\{([^}]*)\\}`))[1].matchAll(/"(rgb\([0-9a-f]{6}\))"/gi)].map(m => m[1]));
+const qml = k => [...th.match(new RegExp(`\\b${k}:\\s*\\[([^\\]]*)\\]`))[1].matchAll(/"#([0-9a-f]{6})"/gi)].map(m => m[1].toLowerCase());
+const eqArr = (n, x, y) => JSON.stringify(x) === JSON.stringify(y) || fail(`${n}: Theme ${x} differs from appearance.lua ${y}`);
+eqArr("active border colours", qml("active"), lua("active_border"));
+eqArr("inactive border colours", qml("inactive"), lua("inactive_border"));
+const bw = Number(look.match(/border_size\s*=\s*(\d+)/)[1]);
+if (Number(th.match(/hyprBorder[\s\S]*?width:\s*(\d+)/)[1]) !== bw) fail("the ring's width must be Hyprland's border_size");
+if (!/Theme\.hyprBorder/.test(w)) fail("SwitcherWindow must draw the ring from Theme.hyprBorder");
 const binds = read("configs/hypr/hyprland/shortcuts.lua");
 if (!/ALT \+ Alt_R"[^)]*switcherCommit/s.test(binds)) fail("shortcuts.lua must also commit on the right Alt's release");
 

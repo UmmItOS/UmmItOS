@@ -78,7 +78,7 @@ OverlayWindow {
 
     shown: Switcher.open
     name: "switcher"
-    scrim: Switcher.overviewing ? Theme.shade.light : Theme.shade.deep
+    scrim: Switcher.overviewing ? Theme.shade.light : Theme.shade.heavy
 
     NumberAnimation {
         id: zoomAnim
@@ -293,6 +293,32 @@ OverlayWindow {
                                     restoreMode: Binding.RestoreNone
                                 }
 
+                                // Hyprland's own border: dark for a card, the gradient for the chosen one.
+                                HyprRing {
+                                    anchors.fill: card
+                                    anchors.margins: -Theme.hyprBorder.width
+                                    radius: card.radius + Theme.hyprBorder.width
+                                    colours: Theme.hyprBorder.inactive
+                                    visible: grid.strip
+                                }
+
+                                HyprRing {
+                                    anchors.fill: card
+                                    anchors.margins: -Theme.hyprBorder.width
+                                    radius: card.radius + Theme.hyprBorder.width
+                                    colours: Theme.hyprBorder.active
+                                    visible: grid.strip
+                                    opacity: cell.current ? 1 : 0
+
+                                    Behavior on opacity {
+                                        NumberAnimation {
+                                            duration: Theme.duration.expressiveDefaultEffects
+                                            easing.type: Easing.BezierSpline
+                                            easing.bezierCurve: Theme.curve.expressiveDefaultEffects
+                                        }
+                                    }
+                                }
+
                                 Surface {
                                     id: card
 
@@ -309,13 +335,13 @@ OverlayWindow {
                                     opacity: grid.strip || current ? 1 : Theme.switcher.dimOverview
 
                                     // Off while zooming: a scaled layer magnifies pixels.
-                                    layer.enabled: card.current && win.zoom < 0.01
+                                    layer.enabled: card.current && Switcher.overviewing && win.zoom < 0.01
 
                                     layer.effect: MultiEffect {
-                                        shadowEnabled: true
-                                        shadowColor: Switcher.overviewing ? Theme.accentText : Theme.accent
+                                        shadowEnabled: Switcher.overviewing
+                                        shadowColor: Theme.accentText
                                         shadowBlur: 1
-                                        shadowOpacity: Switcher.overviewing ? 1 : Theme.switcher.glowStrip
+                                        shadowOpacity: 1
                                         shadowVerticalOffset: 0
                                         shadowHorizontalOffset: 0
                                     }

@@ -145,8 +145,7 @@ Singleton {
         readonly property real light: 0.45
         readonly property real normal: 0.5
         readonly property real heavy: 0.78
-        // Behind Alt+Tab's strip, and the preview's backdrop where the screen has no window.
-        readonly property real deep: 0.9
+        // The preview's backdrop where the screen has no window.
         readonly property real stage: 0.94
         // A card inside a glass panel.
         readonly property real card: 0.35
@@ -547,6 +546,14 @@ Singleton {
         readonly property int chip: 28
     }
 
+    // Hyprland's window border (appearance.lua): the same colours and width; check-switcher.mjs keeps them equal.
+    readonly property QtObject hyprBorder: QtObject {
+        readonly property var active: ["#A594F9", "#CDC1FF", "#24273A", "#8aadf4"]
+        readonly property var inactive: ["#24273A", "#24273A", "#24273A", "#27273A"]
+        readonly property var stops: [0, 1 / 3, 2 / 3, 1]
+        readonly property int width: 3
+    }
+
     readonly property QtObject switcher: QtObject {
         // The hot corner's size.
         readonly property int corner: 3
@@ -568,9 +575,7 @@ Singleton {
         readonly property int reach: 2
         readonly property int dot: 6
         readonly property int dotLong: 22
-        readonly property real glow: 0.75
-        // Alt+Tab: the chosen card's glow is quieter, and a card recedes by darkening up to this much, staying opaque.
-        readonly property real glowStrip: 0.3
+        // Alt+Tab: a card recedes by darkening up to this much, staying opaque.
         readonly property real veil: 0.7
         readonly property real dotRest: 0.45
         readonly property real captionWidth: 0.7
