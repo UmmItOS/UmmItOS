@@ -59,6 +59,7 @@ main() {
 		systemctl --no-block reboot
 	else
 		# Shown above the login prompt, so a failed install is not a silent half-system.
+		install -d "${issue%/*}"
 		printf 'UmmItOS did not finish installing. Log: %s\nTry again: sudo systemctl start ummitos-first-boot\n\n' "$log" > "$issue"
 		exit 1
 	fi
