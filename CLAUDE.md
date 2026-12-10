@@ -85,7 +85,7 @@ Each rule here was broken at least twice. `.claude/hooks/lint.py` runs as a PreT
 | A comment is one short line, only for a why the code cannot show | `lint.py` check `comments`, on new lines only (17 older blocks remain) |
 | Every literal `I18n.t()` key is in every language file | `lint.py` check `i18n` |
 | Sizes, spacing, radii and durations are `Theme` tokens, not numbers | `lint.py` check `tokens` |
-| Stop a process in the verify stack by name, never by matching a command line (it matched the agent's own shell three times) | `scripts/stop.sh` is the one way; `lint.py` check `kill` rejects `pkill` or `pgrep` with `-f` in recipes and rules |
+| Stop a process in the verify stack by name, never by matching a command line (it matched the agent's own shell three times) | `scripts/stop.sh` is the one way; `lint.py` check `kill` rejects `pkill` or `pgrep` with `-f` in recipes and rules, and the hook refuses them in any Bash command (`check-hook-zsh.sh`) |
 | Never commit to or push `master`: work on a branch and open a pull request | `lint.py` hook blocks `git commit` on `master` and any `git push` to it |
 | A linked machine runs the repo's scripts, never an old copy in `~/script` | `doctor.sh --fix scripts` links them; the start-up health check fails on a script that differs; `check-scripts.sh` tests both |
 | Commands you run are read by **zsh**, the login shell here, not bash: `"$c:path"` is a history modifier (write `"${c}:path"`), and a glob that matches nothing is an error (`find`, or `setopt nonomatch` first). Repo scripts keep their `#!/usr/bin/env bash` and are unaffected | the `lint.py` hook refuses `$name:letter` in any Bash command (`check-hook-zsh.sh`); the glob case is judgment |
