@@ -1,0 +1,16 @@
+[Unit]
+Description=Install UmmItOS (first boot)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=!/var/lib/ummitos/first-boot.done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/ummitos-first-boot
+ExecStopPost=+/usr/bin/rm -f /etc/sudoers.d/99-ummitos-first-boot
+TimeoutStartSec=infinity
+StandardOutput=journal+console
+StandardError=journal+console
+
+[Install]
+WantedBy=multi-user.target

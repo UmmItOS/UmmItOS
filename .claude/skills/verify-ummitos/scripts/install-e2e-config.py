@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 # Test-only half of the install config: the shipped config.json plus a disk, a user and a password, written to a folder the VM can fetch.
 # usage: install-e2e-config.py <outdir>      (the test user is ummitos, so the prompt reads ummitos@arch)
-import json, os, subprocess, sys
+# The first-boot files and a git copy of HEAD are served from <outdir> too, so the VM tests this checkout and not master:
+# commit first, since only HEAD is copied. E2E_REAL=1 runs the real installer at first boot; otherwise it is a dry run.
+import json, os, shutil, subprocess, sys
 
 PASSWORD = "ummitos-test"  # a throwaway VM, never a real machine
 
@@ -22,8 +24,18 @@ cfg["disk_config"] = {"config_type": "default_layout", "device_modifications": [
     part("/", "ext4", [], size("MiB", 513), size("GiB", 20), "3e7018a0-363b-4d05-ab83-8e82d13db208")]}]}
 # A Taiwan mirror, like install-vm.sh mirrors: a random one failed a run that had nothing wrong with the config.
 cfg["mirror_config"] = {"mirror_regions": {"Taiwan": ["https://free.nchc.org.tw/arch/$repo/os/$arch"]}}
-h = subprocess.check_output(["openssl", "passwd", "-6", PASSWORD]).decode().strip()
 out = sys.argv[1]
 os.makedirs(out, exist_ok=True)
+raw = "https://raw.githubusercontent.com/UmmItOS/UmmItOS/master/install/archinstall/"
+cfg["custom_commands"] = [c.replace(raw, "http://10.0.2.2:8000/") for c in cfg["custom_commands"]]
+for f in ("first-boot.sh", "ummitos-first-boot.service"):
+    shutil.copy(os.path.join(root, "install/archinstall", f), os.path.join(out, f))
+repo = os.path.join(out, "UmmItOS.git")
+shutil.rmtree(repo, ignore_errors=True)
+subprocess.check_call(["git", "clone", "--bare", "--quiet", root, repo])
+subprocess.check_call(["git", "--git-dir", repo, "branch", "-f", "e2e", subprocess.check_output(["git", "-C", root, "rev-parse", "HEAD"]).decode().strip()])
+conf = "UMMITOS_REPO=git://10.0.2.2:9418/UmmItOS.git\\nUMMITOS_REF=e2e\\n" + ("" if os.environ.get("E2E_REAL") else "UMMITOS_DRY_RUN=1\\n")
+cfg["custom_commands"].insert(2, "printf '%b' '" + conf + "' > /etc/ummitos-first-boot.conf")
+h = subprocess.check_output(["openssl", "passwd", "-6", PASSWORD]).decode().strip()
 json.dump(cfg, open(os.path.join(out, "config.json"), "w"), indent=2)
 json.dump({"users": [{"sudo": True, "username": "ummitos", "enc_password": h}], "root_enc_password": h}, open(os.path.join(out, "creds.json"), "w"), indent=2)
