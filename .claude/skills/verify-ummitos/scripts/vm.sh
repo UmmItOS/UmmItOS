@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# The short way to use install-vm.sh. usage: vm.sh start | install | boot | exec '<cmd>' [seconds] | status | down | reset
+# The short way to use install-vm.sh. usage: vm.sh start | install | boot | log | exec '<cmd>' [seconds] | status | down | reset
 #   start    live ISO up, logged in as root, Taiwan mirrors set (ready for commands)
 #   install  start if needed, then install UmmItOS's archinstall config (user ummitos, password ummitos-test) and stop serving it
 #   boot     boot what was installed, in a window (VM_DISPLAY=none for no window); serves the repo copy the first boot clones
+#   log      follow what the VM prints on its serial console (the first boot shows its progress here)
 #   down     stop the VM and the config server; reset also erases the disk
 set -euo pipefail
 
@@ -72,6 +73,7 @@ case ${1:-} in
 start) start ;;
 install) install ;;
 boot) running && "$VM" down; serve; VM_DISPLAY=${VM_DISPLAY:-gtk} "$VM" up disk ;;
+log) exec tail -n 40 -F "$D/serial.log" ;;
 exec) shift; "$VM" exec "$@" ;;
 status) if running; then echo "running (pid $(<"$D/qemu.pid"))"; else echo "stopped"; fi; [[ -z $(serve_pid) ]] || echo "config server up on $PORT" ;;
 down) stop_serve; "$VM" down ;;

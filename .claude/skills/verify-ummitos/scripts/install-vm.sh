@@ -36,7 +36,7 @@ up() {
     [[ -f $D/boot/arch/boot/x86_64/vmlinuz-linux ]] || { echo "run fetch first" >&2; exit 1; }
     [[ -f $D/disk.qcow2 ]] || qemu-img create -q -f qcow2 "$D/disk.qcow2" 24G
     [[ -f $D/OVMF_VARS.fd ]] || cp /usr/share/edk2/x64/OVMF_VARS.4m.fd "$D/OVMF_VARS.fd"
-    rm -f "$D/ser.sock" "$D/qemu.pid"
+    rm -f "$D/ser.sock" "$D/qemu.pid" "$D/serial.log"
     # Sized from the host (a quarter of the cores, half of what is free), so a smaller or busier machine still runs it; VM_CPUS and VM_MEM override.
     local cpus=${VM_CPUS:-$(($(nproc) / 4))} mem=${VM_MEM:-$(($(awk '/MemAvailable/ {print int($2 / 1024)}' /proc/meminfo) / 2))}
     ((cpus >= 2)) || cpus=2; ((cpus <= 8)) || cpus=8
@@ -53,7 +53,7 @@ up() {
         -drive if=pflash,format=raw,file="$D/OVMF_VARS.fd" \
         -drive file="$D/disk.qcow2",if=virtio,format=qcow2 \
         -netdev user,id=n0 -device virtio-net-pci,netdev=n0 \
-        -chardev socket,id=ser,path="$D/ser.sock",server=on,wait=off -serial chardev:ser \
+        -chardev "socket,id=ser,path=$D/ser.sock,server=on,wait=off,logfile=$D/serial.log" -serial chardev:ser \
         -pidfile "$D/qemu.pid" "${extra[@]}" > "$D/qemu.log" 2>&1 &
     for _ in {1..20}; do [[ -S $D/ser.sock && -f $D/qemu.pid ]] && { echo "up pid $(<"$D/qemu.pid")"; return; }; sleep 0.5; done
     cat "$D/qemu.log" >&2; exit 1
