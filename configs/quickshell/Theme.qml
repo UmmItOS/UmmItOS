@@ -557,6 +557,14 @@ Singleton {
         readonly property int previews: 4
         readonly property real dim: 0.5
         readonly property real dimOverview: 0.35
+        // Alt+Tab's strip: the chosen card's share of the screen's width, how much the others shrink and fade, and how far from it a card is still captured.
+        readonly property real heroWidth: 0.5
+        readonly property real sideInset: 0.07
+        readonly property real fall: 0.4
+        readonly property real floor: 0.15
+        readonly property int reach: 2
+        readonly property int dot: 6
+        readonly property int dotLong: 22
         readonly property real glow: 0.75
         readonly property real captionWidth: 0.7
         // The sharp picture fades in faster than the zoom.

@@ -1,0 +1,91 @@
+#!/usr/bin/env node
+// check-switcher.mjs: Alt+Tab never stays open after Alt is up, and the carousel puts the chosen card in the middle.
+// Usage: node check-switcher.mjs   (exit 0 = holds)
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { lift } from "./lift.mjs";
+
+const repo = fileURLToPath(new URL("../../../../", import.meta.url));
+const read = f => readFileSync(repo + f, "utf8");
+let bad = 0;
+const eq = (name, want, got) => {
+    if (JSON.stringify(want) === JSON.stringify(got)) return;
+    bad++;
+    console.log(`FAIL ${name}\n     want ${JSON.stringify(want)}\n     got  ${JSON.stringify(got)}`);
+};
+const fail = msg => { bad++; console.log("FAIL " + msg); };
+
+// Qt's own values, so the table is read the way the shell reads it.
+const Qt = {
+    Key_Escape: 0x01000000, Key_Tab: 0x01000001, Key_Backtab: 0x01000002, Key_Return: 0x01000004, Key_Enter: 0x01000005,
+    Key_Left: 0x01000012, Key_Up: 0x01000013, Key_Right: 0x01000014, Key_Down: 0x01000015,
+    Key_Shift: 0x01000020, Key_Control: 0x01000021, Key_Meta: 0x01000022, Key_Alt: 0x01000023, Key_AltGr: 0x01001103, Key_CapsLock: 0x01000024,
+    Key_P: 0x50, Key_Space: 0x20, Key_A: 0x41,
+    ShiftModifier: 0x02000000, ControlModifier: 0x04000000, AltModifier: 0x08000000, MetaModifier: 0x10000000,
+};
+const act = lift("configs/quickshell/switcher/Switcher.qml", ["act"], { stubs: { Qt } });
+const ALT = Qt.AltModifier, SHIFT = Qt.ShiftModifier;
+const key = (k, mods, pinned = false, columns = 3) => act(k, mods, pinned, columns);
+
+// Alt held: the keys move the selection.
+eq("Alt+Tab goes on", { step: 1, op: "" }, key(Qt.Key_Tab, ALT));
+eq("Alt+Shift+Tab goes back", { step: -1, op: "" }, key(Qt.Key_Tab, ALT | SHIFT));
+eq("Backtab goes back", { step: -1, op: "" }, key(Qt.Key_Backtab, ALT | SHIFT));
+eq("Alt+Right", { step: 1, op: "" }, key(Qt.Key_Right, ALT));
+eq("Alt+Left", { step: -1, op: "" }, key(Qt.Key_Left, ALT));
+eq("Alt+Down moves a row", { step: 3, op: "" }, key(Qt.Key_Down, ALT, false, 3));
+eq("Alt+Up moves a row back", { step: -4, op: "" }, key(Qt.Key_Up, ALT, false, 4));
+eq("P pins", { step: 0, op: "pin" }, key(Qt.Key_P, ALT));
+eq("Space pins", { step: 0, op: "pin" }, key(Qt.Key_Space, ALT));
+
+// Alt is up but the window is still here: any other key lets go, so nothing stays open.
+eq("a Tab after Alt is up closes it", { step: 0, op: "release" }, key(Qt.Key_Tab, 0));
+eq("an arrow after Alt is up closes it", { step: 0, op: "release" }, key(Qt.Key_Right, 0));
+eq("a letter after Alt is up closes it", { step: 0, op: "release" }, key(Qt.Key_A, 0));
+eq("Ctrl is not Alt", { step: 0, op: "release" }, key(Qt.Key_Tab, Qt.ControlModifier));
+
+// Enter and Escape always work, with or without Alt, pinned or not.
+for (const pinned of [false, true]) for (const mods of [0, ALT]) {
+    eq(`Escape closes (pinned ${pinned}, mods ${mods})`, { step: 0, op: "cancel" }, key(Qt.Key_Escape, mods, pinned));
+    eq(`Return switches (pinned ${pinned}, mods ${mods})`, { step: 0, op: "commit" }, key(Qt.Key_Return, mods, pinned));
+    eq(`Enter switches (pinned ${pinned}, mods ${mods})`, { step: 0, op: "commit" }, key(Qt.Key_Enter, mods, pinned));
+}
+
+// A modifier alone says nothing: pressing Shift for Shift+Tab must not close it.
+for (const k of ["Key_Shift", "Key_Control", "Key_Meta", "Key_Alt", "Key_AltGr", "Key_CapsLock"])
+    eq(`${k} alone does nothing`, { step: 0, op: "" }, key(Qt[k], 0));
+
+// Pinned: no Alt is needed, the keys move.
+eq("pinned: Tab goes on without Alt", { step: 1, op: "" }, key(Qt.Key_Tab, 0, true));
+eq("pinned: Left goes back without Alt", { step: -1, op: "" }, key(Qt.Key_Left, 0, true));
+eq("pinned: P unpins", { step: 0, op: "pin" }, key(Qt.Key_P, 0, true));
+eq("pinned: a letter does nothing", { step: 0, op: "" }, key(Qt.Key_A, 0, true));
+
+// The carousel: the chosen card ends up in the middle of the row.
+const win = "configs/quickshell/switcher/SwitcherWindow.qml";
+const shiftFor = lift(win, ["shiftFor"]);
+const cell = 600, gap = 24, step = cell + gap;
+for (const count of [1, 2, 3, 4, 7, 12])
+    for (let i = 0; i < count; i++) {
+        // The row is centred as a whole; a card's centre is at (i - (count - 1) / 2) * step from the row's middle.
+        const centre = (i - (count - 1) / 2) * step + shiftFor(i, count, cell, gap);
+        if (Math.abs(centre) > 1e-9) fail(`card ${i} of ${count} is ${centre}px off the middle`);
+    }
+eq("one card needs no shift", 0, shiftFor(0, 1, cell, gap));
+eq("the first of three moves right by a step", step, shiftFor(0, 3, cell, gap));
+
+const levelFor = lift(win, ["levelFor"]);
+eq("the chosen card is whole", 1, levelFor(0, 0.4, 0.15));
+eq("the next fades by a step", 0.6, levelFor(1, 0.4, 0.15));
+eq("far cards stop at the floor", 0.15, levelFor(5, 0.4, 0.15));
+eq("left and right alike", levelFor(-1, 0.4, 0.15), levelFor(1, 0.4, 0.15));
+
+// Static: what the carousel must and must not show.
+const w = read(win);
+if (!/opacity:\s*Switcher\.overviewing\s*\|\|\s*Switcher\.pinned\s*\?/.test(w)) fail("the Keep open pill must show only in the overview or when pinned");
+if (!/Switcher\.act\(/.test(w)) fail("SwitcherWindow must read keys through Switcher.act");
+const binds = read("configs/hypr/hyprland/shortcuts.lua");
+if (!/ALT \+ Alt_R"[^)]*switcherCommit/s.test(binds)) fail("shortcuts.lua must also commit on the right Alt's release");
+
+if (bad) process.exit(1);
+console.log("ok: Alt+Tab closes whenever Alt is up, keys never close it from a bare modifier, and the carousel centres the chosen card");

@@ -1,0 +1,20 @@
+# Switcher (Alt+Tab and overview)
+
+## What it is
+
+Alt+Tab is a sliding strip of workspace cards (`switcher/SwitcherWindow.qml`, state in `switcher/Switcher.qml`); the overview (hot corner or `ipc switcher overview`) is the grid. Keys go through `Switcher.act()`.
+
+## Driving it with verify-ummitos
+
+`wtype` cannot press Alt+Tab here: its own keymap does not match Hyprland's binds, and the Tab reaches the focused window. Drive the shortcuts instead (proven 2026-12-10):
+
+- Windows on four workspaces (`hl.dsp.focus({ workspace = N })`, then `setsid kitty --title "workspace N"`).
+- Open and step: `run.sh hyprctl dispatch 'hl.dsp.global("quickshell:switcherNext")'`; `switcherPrev` goes back; `switcherCommit` is the Alt release.
+- `shot.sh` 0.1 s after a step shows the strip mid-slide; 1.2 s later it has settled. `run.sh hyprctl -j layers` lists `ummitos-switcher` while open.
+- Overview: `ipc.sh switcher overview`, then `ipc.sh switcher commit`.
+
+## Gotchas
+
+- The real Alt release cannot be sent from a terminal; `check-switcher.mjs` holds the key table, and the layered ways out (both Alt releases, any key without Alt, Esc, Enter) were not driven with real keys.
+- In the stack `Hyprland.focusedWorkspace` was one step behind after a commit, so the next Alt+Tab started from the wrong card. Not caused by the strip; the old `step()` does the same.
+- The cards' bands at top and bottom are the card's aspect (`Theme.switcher.aspect`) against a 16:9 screen.

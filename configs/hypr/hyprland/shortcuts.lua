@@ -55,3 +55,6 @@ bind("Shell", "ALT + SHIFT + Tab", hl.dsp.global("quickshell:switcherPrev"), "Wi
 -- Release Alt to commit, the way a real switcher behaves.
 bind("Shell", "ALT + Alt_L", hl.dsp.global("quickshell:switcherCommit"), "Release Alt to pick the switcher window",
     { release = true, transparent = true })
+-- The right Alt too, or releasing it would leave the switcher open.
+bind("Shell", "ALT + Alt_R", hl.dsp.global("quickshell:switcherCommit"), "Release the right Alt to pick the switcher window",
+    { release = true, transparent = true })

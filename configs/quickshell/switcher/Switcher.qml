@@ -33,6 +33,35 @@ Singleton {
     // The hot corner fired; the window ripples the corner.
     signal cornerHit
 
+    // What a key does. The selection moves while Alt is held; once Alt is up, any other key lets go, so it never stays open.
+    function act(key: int, modifiers: int, pinned: bool, columns: int): var {
+        const op = (name, by) => ({
+                step: by,
+                op: name
+            });
+        if (key === Qt.Key_Escape)
+            return op("cancel", 0);
+        if (key === Qt.Key_Return || key === Qt.Key_Enter)
+            return op("commit", 0);
+        if ([Qt.Key_Shift, Qt.Key_Control, Qt.Key_Meta, Qt.Key_Alt, Qt.Key_AltGr, Qt.Key_CapsLock].includes(key))
+            return op("", 0);
+        if (!pinned && !(modifiers & Qt.AltModifier))
+            return op("release", 0);
+        if (key === Qt.Key_Tab)
+            return op("", modifiers & Qt.ShiftModifier ? -1 : 1);
+        if (key === Qt.Key_Backtab || key === Qt.Key_Left)
+            return op("", -1);
+        if (key === Qt.Key_Right)
+            return op("", 1);
+        if (key === Qt.Key_Down)
+            return op("", columns);
+        if (key === Qt.Key_Up)
+            return op("", -columns);
+        if (key === Qt.Key_P || key === Qt.Key_Space)
+            return op("pin", 0);
+        return op("", 0);
+    }
+
     function step(delta: int): void {
         const count = workspaces.length;
         if (count === 0)
