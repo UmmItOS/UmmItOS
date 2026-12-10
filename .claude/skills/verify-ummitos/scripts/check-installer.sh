@@ -101,8 +101,11 @@ un "cd $work/cfg && export MK_LOG=$work/mk.log && source $src/lib/common.sh && c
 check "unattended: paru comes from paru-bin, built with --noconfirm" "https://aur.archlinux.org/paru-bin.git -si --noconfirm" "$(paste -sd' ' "$work/mk.log" 2> /dev/null)"
 
 mkdir -p "$work/cfg/dest"
+echo stock > "$work/cfg/zshrc"
+copy_out=$(un "source $src/lib/common.sh; $(func install/copy-config.sh safe_copy); copy_any() { echo COPIED; }; safe_copy /x $work/cfg/zshrc Thing 1 1")
+check "unattended: an existing file is replaced, with a backup of it" "1 1" "$(grep -c COPIED <<< "$copy_out") $(find "$work/cfg" -name 'zshrc.bak.*' -exec grep -l stock {} + | wc -l)"
 copy_out=$(un "source $src/lib/common.sh; $(func install/copy-config.sh safe_copy); copy_any() { echo COPIED; }; safe_copy /x $work/cfg/dest Thing 1 1")
-check "unattended: the overwrite question is answered no" "1 0" "$(grep -c 'unattended: n' <<< "$copy_out") $(grep -c COPIED <<< "$copy_out")"
+check "unattended: an existing folder is merged into, not asked about" "1" "$(grep -c COPIED <<< "$copy_out")"
 
 stub sudo 'echo "$*" >> "$SUDO_LOG"'
 rm -f "$work/sudo.log"
