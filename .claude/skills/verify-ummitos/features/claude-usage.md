@@ -24,7 +24,7 @@ Steps (proven 2026-12-02, at 1920×1080):
 - **No limits.** Pipe `{"session_id":"b","context_window":{"current_usage":{"input_tokens":9}}}`.
 - **Reset.** Feed a `resets_at` 20 s ahead and wait 60 s: that bar reads 0% and says it is an estimate.
 - **Absent.** Restart the stack's qs as `bwrap --dev-bind / / --ro-bind /dev/null /usr/bin/claude qs -c "$CONFIG_ID"`.
-- **Switch.** On the Misc page the toggle is at (892, 374).
+- **Switch.** On the Misc page the toggle is at (893, 627) (re-measured 2026-12-10; the page has grown, so measure again after a new row).
 
 ## Gotchas
 

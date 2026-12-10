@@ -7,7 +7,7 @@ Super+B opens a full-screen card that shows what used the battery and why. It re
 ## Sub-features
 
 - `batt-empty`: with no samples, the headline says "No battery use yet", the chart says "Not enough samples yet", Apps says "Nothing logged in this range" and every Why card shows "—".
-- `batt-data`: with samples, the headline says "N% used" and "X h Y min on battery", the chart draws the charge curve, Apps lists up to 12 apps by share (with "estimated" for plugged-in minutes), and the Why cards fill in: brightness, asleep, average draw, Wi-Fi on, Bluetooth on, CPU and the power profile.
+- `batt-data`: with samples, the headline says "N% used" and "X h Y min on battery", the chart draws the charge curve, Apps lists up to 8 apps by share (`Theme.power.apps`; the query takes 12 but the screen shows 8) (with "estimated" for plugged-in minutes), and the Why cards fill in: brightness, asleep, average draw, Wi-Fi on, Bluetooth on, CPU and the power profile.
 - `batt-range`: the Since unplug, Today, 7 days and All pills choose the range, and the screen reads again.
 
 ## How to get to it (user POV)
@@ -16,7 +16,7 @@ Super+B opens a full-screen card that shows what used the battery and why. It re
 
 ## Driving it with verify-ummitos
 
-The stack's shell creates an empty `battery.db` (tables, no rows) in its fake HOME at start, so the empty state shows first. For the data state, copy in the real database; it is read-only data and `down.sh` deletes the copy.
+The stack's shell creates `battery.db` in its fake HOME at start and logs a first sample at once (two rows after a minute on a laptop), so on a laptop the data state shows first and the empty state only on a host without a battery. For the data state, copy in the real database; it is read-only data and `down.sh` deletes the copy.
 
 Steps (proven 2026-11-29, at 1920×1080):
 

@@ -22,11 +22,11 @@ A desktop card (top right, in the widget column) that counts down to the next ex
 
 Times are written to the minute, so a notice test needs an item at the next minute plus 10 minutes (a lead lands within a minute of adding it).
 
-- **Seed.** In the stack's fake HOME write `.config/ummitos/countdown.conf` lines such as `2026-12-12T16:38<TAB>3810 server exam`, restart the stack's shell with the command from `up.sh` (it reads `desktop.conf` and the file once), and wait about 14 s. The card shows after the first tick.
+- **Seed.** In the stack's fake HOME write `.config/ummitos/countdown.conf` lines such as `2026-12-12T16:38<TAB>3810 server exam`, restart the stack's shell with the command from `up.sh` (it reads `desktop.conf` and the file once), and wait 20 s (the tick is `Theme.countdown.tick`, 20000 ms). The card shows after the first tick.
 - **Add** (proven 2026-12-02, at 1920×1080). `ipc.sh settings toggle`, `ipc.sh settings page 11`. Click the Name field (755, 210), type, click the Date field (755, 267), select all and type `YYYY-MM-DD HH:MM`, press Return. Add is at (873, 316). With the stack's "Health check" toast up, the card sits lower, so crop below it.
 - **Notice.** Add an item at `floor(now to the minute) + 11 minutes`; within a minute the toast "In 10 minutes" shows.
 
 ## Gotchas
 
-- The page order follows `Settings.order`, not the index: Countdown is index 11 (the last page) but sits after Screenshots in the sidebar.
+- The page order follows `Settings.order`, not the index: Countdown is index 11 (Agent, index 12, is the last page) but sits after Screenshots in the sidebar.
 - The file is read once at start; edit it only while the shell is stopped, or add through the page.

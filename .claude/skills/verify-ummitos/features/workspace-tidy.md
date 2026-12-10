@@ -19,7 +19,7 @@ A bar button (in the » tool cluster) that renumbers the focused monitor's works
 Steps (proven 2026-12-10, at 1920×1080):
 
 - **Windows.** For each of 3, 5 and 7: `run.sh hyprctl dispatch 'hl.dsp.focus({ workspace = N })'`, then `run.sh sh -c 'setsid kitty --title wN >/dev/null 2>&1 &'`. Go back to 5.
-- **Press.** Click » at (410, 21), then the button at (491, 21). `run.sh hyprctl clients -j` shows the windows on 1, 2 and 3, and the active workspace is 2.
+- **Press.** Click » then the button (shoot the bar first: » moves right by about 38 px for every workspace dot, measured at (374, 21) with one workspace and (412, 21) with three; the button was at (491, 21) with three).  `run.sh hyprctl clients -j` shows the windows on 1, 2 and 3, and the active workspace is 2.
 - **Empty.** Focus workspace 9 and press again: the active workspace becomes 3.
 
 ## Gotchas

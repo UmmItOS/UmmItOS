@@ -6,7 +6,7 @@ The shell is the session's notification server. A notification shows as a toast 
 
 - `notif-toast`: a notification sent over D-Bus shows as a toast with the app name, the time, the summary and the body.
 - `notif-panel`: the panel lists it under its app, with a count next to the title.
-- `notif-clear`: clearing the history leaves "Nothing here.". IPC `clear` acts at once; the panel button is a two-step "Clear all" / "Clear all?".
+- `notif-clear`: clearing the history leaves "Nothing here." ("Nothing here. Do not disturb is on." while DND is on; the panel's bell button is a second way to turn DND on). IPC `clear` acts at once; the panel button is a two-step "Clear all" / "Clear all?".
 - `notif-dnd`: with Do not disturb on, no toast appears, the bell shows `notifications_off`, and the history still records the notification.
 
 ## How to get to it (user POV)

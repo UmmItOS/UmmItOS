@@ -16,10 +16,10 @@ The page that writes `~/.config/ummitos/claude-ds.conf`, which `script/misc/clau
 
 ## Driving it with verify-ummitos
 
-Steps (proven 2026-12-04, at 1920×1080, with no key saved):
+Steps (re-measured 2026-12-10, at 1920×1080, with no key saved):
 
-- **Dropdown.** Click Model at (754, 330): the list opens. Click (754, 462) for `deepseek-v4-pro`; the three `*_MODEL` lines in the fake HOME's `claude-ds.conf` change.
-- **Key.** Click (754, 216), `run.sh wtype fake-test-key-1234`, `run.sh wtype -k Return`. The file is mode 600.
+- **Dropdown.** Click Model at (754, 380): the list opens with four items at y 422, 456, 490 and 524 (`deepseek-flash[1m]`, `deepseek-flash`, `deepseek-v4-pro[1m]`, `deepseek-v4-pro`). Click (754, 524) for `deepseek-v4-pro`; the three `*_MODEL` lines in the fake HOME's `claude-ds.conf` change.
+- **Key.** Click (754, 267), `run.sh wtype fake-test-key-1234`, `run.sh wtype -k Return`. The file is mode 600.
 
 ## Gotchas
 
