@@ -36,6 +36,7 @@ node $V/check-notice-links.mjs    # Notification bodies: generated links and tag
 node $V/check-fixes.mjs           # Properties past fixes restored; each must hold now and fail on the code before its fix
 $V/check-scripts.sh               # The same for scripts: microphone check, picture converter, recorder, siren, clipboard, config copy and ~/script links
 $V/check-installer.sh             # Installer prompts, the Oh My Zsh download and the greetd switch, on stubs and a scratch root
+$V/vm.sh install luks              # Full encryption, end to end in the QEMU VM: GRUB and disk passphrase, then boot (about 30 min; see features/install-e2e.md)
 $V/check-iso.sh                   # The live ISO profile: no installer, every package and AUR build, the copy list equal to copy-config.sh (static, no Docker)
 $V/check-release.sh               # release.sh: the newest vX.Y.Z by number, the update step, a folder that is no clone (scratch repo)
 node $V/check-deepseek.mjs        # The DeepSeek balance history: spent() and merged() on random readings
