@@ -1,6 +1,8 @@
 # FPS counter
 
-A frame-rate card in the top-left corner of each screen, like Counter-Strike's `cl_showfps 1/0`. It sits on the Bottom layer with the weather card, so windows and every shell surface cover it.
+In the commands below, `FAKE_HOME` is `$STACK/home`, the test stack's fake HOME.
+
+A frame-rate card at the top-left of each screen, just under the bar, like Counter-Strike's `cl_showfps 1/0`. It sits on the Bottom layer with the weather card, so windows and every shell surface cover it.
 
 ## Sub-features
 
@@ -21,7 +23,7 @@ Preconditions:
 
 Steps (proven 2026-11-01):
 
-- **On.** Run `.claude/skills/verify-ummitos/scripts/ipc.sh fps set 1`, wait 1.5 s, then `.claude/skills/verify-ummitos/scripts/shot.sh fps-on`. The card reads 60. `grep fps "$STACK/home/.config/ummitos/desktop.conf"` prints `fps=1`.
+- **On.** Run `.claude/skills/verify-ummitos/scripts/ipc.sh fps set 1`, wait 1.5 s, then `.claude/skills/verify-ummitos/scripts/shot.sh fps-on`. The card reads 60. `grep fps "$FAKE_HOME/.config/ummitos/desktop.conf"` prints `fps=1`.
 - **Off.** Run `.claude/skills/verify-ummitos/scripts/ipc.sh fps toggle`. After about 1.2 s, `run.sh hyprctl -j layers` has no `ummitos-fps`.
 
 ## Gotchas

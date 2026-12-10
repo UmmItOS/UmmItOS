@@ -2,7 +2,7 @@
 
 ## What it is
 
-A card in the desktop widget column (top right, under the weather card) with the DeepSeek account balance. It is off until its switch is turned on, in the desktop right-click menu or on Settings → Misc. The key is pasted on Settings → Misc, and the same page picks CNY or USD.
+A card in the desktop widget column (top right, below the weather and Now playing cards) with the DeepSeek account balance. It is off until its switch is turned on, in the desktop right-click menu or on Settings → Misc. The key is pasted on Settings → Misc, and the same page picks CNY or USD.
 
 ## Sub-features
 
