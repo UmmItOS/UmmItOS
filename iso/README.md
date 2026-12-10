@@ -18,7 +18,7 @@ The package list is generated: `iso/packages.base` (releng without its installer
 - The login screen (`greetd`, `cage`), `base-devel`, `sudo`, `openssh`, speech support, and the first-run and `post-install.sh` flow (its marker is pre-set).
 - NVIDIA drivers. GPU support is `mesa`, `vulkan-radeon` and `vulkan-intel`.
 
-The user is `ummitos` without a password, logged in on tty1, which starts Hyprland once. root cannot log in.
+The user is `ummitos`, logged in on tty1 without a password prompt, which starts Hyprland once. Its password is also `ummitos`, which the lock screen asks for. root cannot log in.
 
 ## Try it in QEMU
 
