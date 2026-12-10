@@ -1,0 +1,30 @@
+# Install end to end (VM)
+
+Boots the official Arch ISO in QEMU/KVM with UEFI, so an install can be tested the way a user does it. `scripts/install-vm.sh` is the driver; state (ISO, disk, firmware variables) lives in `~/.local/state/verify-ummitos/vm`, never in `/tmp`.
+
+```sh
+V=.claude/skills/verify-ummitos/scripts
+$V/install-vm.sh fetch            # ISO download, pinned sha256 and PGP signature check; unpacks the kernel
+$V/install-vm.sh up iso           # boot the live ISO (about 55 s to the login prompt)
+$V/install-vm.sh login            # sign in as root on the serial console
+$V/install-vm.sh exec '<cmd>' 60  # run one command; prints its output, returns its exit code (124 on timeout)
+$V/install-vm.sh down             # stop the VM (reset also erases the disk)
+$V/install-vm.sh up disk          # boot what was installed; VM_DISPLAY=gtk shows a window
+```
+
+## Facts measured on the 2026.12.01 ISO (archinstall 4.5)
+
+- The ISO's kernel is booted directly with `console=ttyS0`; the ISO is a virtio disk (a `media=cdrom` drive never showed up). The serial login is `root`, no password.
+- The guest sees the host at `10.0.2.2` (user-mode networking), so a config can be served from `python3 -m http.server --bind 127.0.0.1`.
+- `archinstall --config-url URL --creds-url URL --silent` installs without a question, but only in the **foreground**: started with `&`, its `useradd` failed every time. `exec` runs in the foreground; give it a long timeout.
+- The ESP partition needs flags `["boot","esp"]`. The sample config in the archinstall repo still says version 2.8.6; check a config against the pinned ISO, not the samples.
+- `custom_commands` run as root in the chroot. A systemd unit has no tty, so an interactive installer cannot run from one.
+- `exec` keeps one shell: a command that calls `exit` ends it, and `login` must be run again.
+
+## Not proven here
+
+Real hardware (AMD GPU, battery, Bluetooth), Secure Boot, and the ISO's own boot menu (the kernel is started directly).
+
+## Bumping the ISO
+
+Change `ISO`, `ISO_SHA256` and `MIRROR` in `install-vm.sh` together, then rerun the install and fix the config for any schema change.
