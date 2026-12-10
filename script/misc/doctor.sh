@@ -312,6 +312,13 @@ if [[ $1 == --fix ]]; then
 	exit 0
 fi
 
+# The live ISO has no repo to compare with, and says so in this file.
+if [[ -e ${UMMITOS_LIVE_MARK:-/etc/ummitos-live} ]]; then
+	say ok Repository 'Live session' 'The try-out image: nothing is installed, so there is no repo to compare'
+	printf 'done\t%d\t%d\t%d\n' "$ok" "$warn" "$fail"
+	exit 0
+fi
+
 if ! find_repo; then
 	say fail Repository 'Not found' 'No UmmItOS folder: run the installer first'
 	printf 'done\t%d\t%d\t%d\n' "$ok" "$warn" "$fail"
