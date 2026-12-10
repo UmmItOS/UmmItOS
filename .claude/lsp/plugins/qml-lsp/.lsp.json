@@ -1,0 +1,7 @@
+{
+  "qml": {
+    "command": "/usr/lib/qt6/bin/qmlls",
+    "args": ["-E"],
+    "extensionToLanguage": { ".qml": "qml" }
+  }
+}

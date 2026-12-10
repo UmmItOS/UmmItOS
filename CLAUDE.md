@@ -56,6 +56,7 @@ node $V/check-doctor-docker.mjs  # The health check warns about a Docker health 
 node $V/check-powersave.mjs     # Power saving: when it turns on (battery, heat), what it stops, and no wait, division or loop breaks at 0
 python3 $V/check-update.py        # The updater in a pseudo-terminal with a stub paru: AUR picks, auto-yes, scrolling (about 2 min)
 python3 .claude/hooks/lint.py     # The repeated mistakes below, as checks; runs before every agent `git commit`
+.claude/lsp/setup.sh               # Claude Code's language servers for QML and Bash (once, then /reload-plugins)
 ```
 
 There is no test suite, no lint config and no CI. Verification means running `shellcheck` and the shell, then reading its log and taking screenshots. The scripted tests are the `check-*` scripts above. The `.mjs` ones use `lift.mjs` to take functions out of the QML and run them in node, which accepts more than Qt's JS engine, so they do not replace running the shell. `/usr/lib/qt6/bin/qmllint -I /usr/lib/qt6/qml -I configs/quickshell <files>` finds unused imports and unqualified ids, but its hundreds of "member not found" warnings on `Theme.spacing.*` and friends are false: the token groups are plain `QtObject`s it cannot see into.
