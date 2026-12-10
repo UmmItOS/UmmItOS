@@ -21,8 +21,10 @@ fetch() {
     curl -fsSL -o "$D/$ISO.sig" "$MIRROR/$ISO.sig"
     gpg --dearmor < /usr/share/pacman/keyrings/archlinux.gpg > "$D/keyring.gpg" 2>/dev/null
     gpgv --keyring "$D/keyring.gpg" "$D/$ISO.sig" "$D/$ISO" >/dev/null 2>&1 || { echo "ISO signature not good" >&2; exit 1; }
+    # The ISO's folders are read-only, so a second fetch could not replace them.
     mkdir -p "$D/boot"
-    bsdtar -xf "$D/$ISO" -C "$D/boot" arch/boot/x86_64 loader/entries/01-archiso-linux.conf
+    chmod -R u+w "$D/boot"
+    bsdtar --no-same-permissions -xf "$D/$ISO" -C "$D/boot" arch/boot/x86_64 loader/entries/01-archiso-linux.conf
     echo "iso ok: $ISO"
 }
 
