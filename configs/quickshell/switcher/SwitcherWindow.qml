@@ -78,7 +78,7 @@ OverlayWindow {
 
     shown: Switcher.open
     name: "switcher"
-    scrim: Switcher.overviewing ? Theme.shade.light : Theme.shade.heavy
+    scrim: Switcher.overviewing ? Theme.shade.light : Theme.shade.deep
 
     NumberAnimation {
         id: zoomAnim
@@ -306,7 +306,7 @@ OverlayWindow {
                                     radius: Theme.rounding.extraLarge
                                     tone: Theme.bgAlt
 
-                                    opacity: grid.strip ? win.levelFor(cell.slot - Switcher.index, Theme.switcher.fall, Theme.switcher.floor) : current ? 1 : Theme.switcher.dimOverview
+                                    opacity: grid.strip || current ? 1 : Theme.switcher.dimOverview
 
                                     // Off while zooming: a scaled layer magnifies pixels.
                                     layer.enabled: card.current && win.zoom < 0.01
@@ -315,7 +315,7 @@ OverlayWindow {
                                         shadowEnabled: true
                                         shadowColor: Switcher.overviewing ? Theme.accentText : Theme.accent
                                         shadowBlur: 1
-                                        shadowOpacity: Switcher.overviewing ? 1 : Theme.switcher.glow
+                                        shadowOpacity: Switcher.overviewing ? 1 : Theme.switcher.glowStrip
                                         shadowVerticalOffset: 0
                                         shadowHorizontalOffset: 0
                                     }
@@ -336,12 +336,29 @@ OverlayWindow {
                                         }
                                     }
 
+                                    // The strip's cards recede by darkening: opacity would show the blurred desktop through them.
+                                    Rectangle {
+                                        z: 1
+                                        anchors.fill: parent
+                                        radius: card.radius
+                                        color: Theme.scrim(1)
+                                        opacity: grid.strip ? (1 - win.levelFor(cell.slot - Switcher.index, Theme.switcher.fall, Theme.switcher.floor)) * Theme.switcher.veil : 0
+
+                                        Behavior on opacity {
+                                            NumberAnimation {
+                                                duration: Theme.duration.expressiveDefaultEffects
+                                                easing.type: Easing.BezierSpline
+                                                easing.bezierCurve: Theme.curve.expressiveDefaultEffects
+                                            }
+                                        }
+                                    }
+
                                     // An unrendered workspace returns its last frame; a compositor limit.
                                     ClippingRectangle {
                                         anchors.fill: parent
                                         anchors.margins: Theme.spacing.small
                                         radius: card.radius - Theme.spacing.small
-                                        color: Theme.scrim(Theme.shade.light)
+                                        color: Theme.scrim(grid.strip ? Theme.shade.stage : Theme.shade.light)
 
                                         Grid {
                                             id: tiles
@@ -507,7 +524,7 @@ OverlayWindow {
                         return n === 1 ? "1 window" : n + " windows";
                     }
 
-                    color: Theme.accentText
+                    color: Theme.dim
 
                     font {
                         family: Theme.font
@@ -534,7 +551,8 @@ OverlayWindow {
                             width: current ? Theme.switcher.dotLong : Theme.switcher.dot
                             height: Theme.switcher.dot
                             radius: Theme.rounding.full
-                            color: current ? Theme.accentText : Theme.dim
+                            color: current ? Theme.fg : Theme.dim
+                            opacity: current ? 1 : Theme.switcher.dotRest
 
                             Behavior on width {
                                 NumberAnimation {
@@ -549,6 +567,12 @@ OverlayWindow {
                                     duration: Theme.duration.expressiveFastEffects
                                 }
                             }
+
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: Theme.duration.expressiveFastEffects
+                                }
+                            }
                         }
                     }
                 }
@@ -557,7 +581,7 @@ OverlayWindow {
                     anchors.horizontalCenter: parent.horizontalCenter
                     // Opacity, not visibility, so the line stays reserved.
                     opacity: Switcher.pinned ? 1 : 0
-                    text: I18n.t("Pinned  ·  Enter to switch  ·  Esc to close")
+                    text: Switcher.overviewing ? I18n.t("Pinned  ·  Enter to switch  ·  Esc to close") : I18n.t("Enter to switch  ·  Esc to close")
                     color: Theme.dim
 
                     font {

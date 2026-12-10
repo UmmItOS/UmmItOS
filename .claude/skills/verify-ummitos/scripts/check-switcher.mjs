@@ -99,6 +99,18 @@ const stepFn = sw.match(/function step\([^)]*\): void \{([\s\S]*?)\n    \}/);
 if (!stepFn || !/pinned\s*=\s*true/.test(stepFn[1])) fail("step() must pin when it opens, so Alt+Tab stays open");
 if (!stepFn || !/currentId/.test(stepFn[1]) || /indexOf\(Hyprland\.focusedWorkspace\)/.test(stepFn[1])) fail("step() must start from currentId, not the cached Hyprland.focusedWorkspace");
 if (!/currentId\s*=\s*target\.id/.test(sw)) fail("commit() must remember the workspace it went to");
+// Colour: the accent means "chosen" and nothing else; the others recede by darkening, not by fading into the blurred desktop.
+const sub = w.match(/text: \{\s*const ws = caption\.ws;[\s\S]*?\n\s*color:\s*([^\n]+)/);
+if (!sub || /accent/.test(sub[1])) fail("the window-count subtitle must not use the accent");
+if (/color:\s*current\s*\?\s*Theme\.accent/.test(w)) fail("the current dot must not use the accent");
+if (/opacity:\s*grid\.strip\s*\?\s*win\.levelFor/.test(w)) fail("side cards must stay opaque and darken with a veil, not fade");
+if (!/Theme\.switcher\.veil/.test(w)) fail("side cards need the veil token");
+if (!/Theme\.switcher\.glowStrip/.test(w)) fail("the strip's glow must use its own, quieter token");
+if (!/Theme\.shade\.deep/.test(w) || !/Theme\.shade\.stage/.test(w)) fail("the strip needs the deeper backdrop and a dark stage behind the preview");
+if (/I18n\.t\("Pinned  ·  Enter to switch/.test(w) && !/overviewing\s*\?\s*I18n\.t\("Pinned/.test(w)) fail("Alt+Tab's hint must not say Pinned");
+const th = read("configs/quickshell/Theme.qml");
+for (const t of ["veil", "glowStrip"]) if (!new RegExp(`property real ${t}:`).test(th)) fail(`Theme.switcher.${t} missing`);
+for (const t of ["deep", "stage"]) if (!new RegExp(`property real ${t}:`).test(th)) fail(`Theme.shade.${t} missing`);
 const binds = read("configs/hypr/hyprland/shortcuts.lua");
 if (!/ALT \+ Alt_R"[^)]*switcherCommit/s.test(binds)) fail("shortcuts.lua must also commit on the right Alt's release");
 

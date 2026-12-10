@@ -145,6 +145,9 @@ Singleton {
         readonly property real light: 0.45
         readonly property real normal: 0.5
         readonly property real heavy: 0.78
+        // Behind Alt+Tab's strip, and the preview's backdrop where the screen has no window.
+        readonly property real deep: 0.9
+        readonly property real stage: 0.94
         // A card inside a glass panel.
         readonly property real card: 0.35
         // Outside a screenshot selection.
@@ -566,6 +569,10 @@ Singleton {
         readonly property int dot: 6
         readonly property int dotLong: 22
         readonly property real glow: 0.75
+        // Alt+Tab: the chosen card's glow is quieter, and a card recedes by darkening up to this much, staying opaque.
+        readonly property real glowStrip: 0.3
+        readonly property real veil: 0.7
+        readonly property real dotRest: 0.45
         readonly property real captionWidth: 0.7
         // The sharp picture fades in faster than the zoom.
         readonly property real shotFade: 1.6
