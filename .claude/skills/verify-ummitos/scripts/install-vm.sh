@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # A QEMU/KVM + UEFI VM booted from the official Arch ISO, driven over a serial socket; for end-to-end install tests.
-# usage: install-vm.sh fetch | up iso|disk | login | exec '<cmd>' [seconds] | down | reset
+# usage: install-vm.sh fetch | up iso|disk | login | mirrors | exec '<cmd>' [seconds] | down | reset
 # VM_DISPLAY=gtk shows a window (default: none). State lives in ~/.local/state/verify-ummitos/vm, never in /tmp.
 set -euo pipefail
 
@@ -48,6 +48,16 @@ up() {
     cat "$D/qemu.log" >&2; exit 1
 }
 
+# Taiwan mirrors first: the ISO's random list picked a stuck Fastly mirror, and a run failed on one file ("Operation too slow").
+mirrors() {
+    # shellcheck disable=SC2016  # $repo and $arch are pacman's, not ours
+    local list='Server = https://free.nchc.org.tw/arch/$repo/os/$arch
+Server = https://mirror.twds.com.tw/archlinux/$repo/os/$arch
+Server = https://tw.mirrors.cicku.me/archlinux/$repo/os/$arch
+'
+    python3 -I "$HERE/install-vm-serial.py" "$D/ser.sock" exec "printf '%s' '$list' > /etc/pacman.d/mirrorlist" 20
+}
+
 down() {
     [[ -f $D/qemu.pid ]] && kill "$(<"$D/qemu.pid")" 2>/dev/null || true
     rm -f "$D/qemu.pid" "$D/ser.sock"; echo down
@@ -57,6 +67,7 @@ case ${1:-} in
 fetch) fetch ;;
 up) up "${2:-iso}" ;;
 login | exec) exec python3 -I "$HERE/install-vm-serial.py" "$D/ser.sock" "$@" ;;
+mirrors) mirrors ;;
 down) down ;;
 reset) down; rm -f "$D/disk.qcow2" "$D/OVMF_VARS.fd"; echo "disk and firmware variables erased" ;;
 *) sed -n '2,4p' "$0" >&2; exit 2 ;;
