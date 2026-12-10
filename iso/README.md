@@ -17,6 +17,7 @@ The package list is generated: `iso/packages.base` (releng without its installer
 - Every way to install: `archinstall`, `arch-install-scripts`, the cloning and bootloader tools, `install-menu.sh`, `setup.sh`, `install/`. To install, boot the official Arch ISO and run `archinstall --config-url https://raw.githubusercontent.com/UmmItOS/UmmItOS/master/install/archinstall/config.json`.
 - The login screen (`greetd`, `cage`), `base-devel`, `sudo`, `openssh`, speech support, and the first-run and `post-install.sh` flow (its marker is pre-set).
 - NVIDIA drivers. GPU support is `mesa`, `vulkan-radeon` and `vulkan-intel`.
+- The owner's wallpapers (`.wallpaper`, about 258 MB). The image carries one picture drawn for it, `iso/wallpaper/UmmItOS.jpg`, which `build.sh` puts in `~/.wallpaper`.
 
 The user is `ummitos`, logged in on tty1 without a password prompt, which starts Hyprland once. Its password is also `ummitos`, which the lock screen asks for. root cannot log in.
 

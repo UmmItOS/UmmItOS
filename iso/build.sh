@@ -27,9 +27,7 @@ case ${1:-} in
 esac
 
 if [[ ${1:-} != --inside ]]; then
-    for sub in .wallpaper configs/quickshell/resources; do
-        [[ -n $(ls -A "$repo/$sub" 2>/dev/null) ]] || { echo "build: $sub is empty; run: git submodule update --init" >&2; exit 1; }
-    done
+    [[ -n $(ls -A "$repo/configs/quickshell/resources" 2>/dev/null) ]] || { echo "build: configs/quickshell/resources is empty; run: git submodule update --init" >&2; exit 1; }
     mkdir -p "$here/work" "$here/out"
     exec docker run --rm --privileged \
         -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
@@ -127,6 +125,10 @@ while IFS='|' read -r src dest; do
         cp "/repo/$src" "$home/$dest"
     fi
 done < "$iso/copy-list"
+# The owner's wallpapers are too big for an ISO: the live image gets the one picture drawn for it.
+rm -rf "$home/.wallpaper"
+mkdir -p "$home/.wallpaper"
+cp "$iso/wallpaper/UmmItOS.jpg" "$home/.wallpaper/"
 # Oh My Zsh is not installed on the live image
 # shellcheck disable=SC2016
 sed -i 's|^source \$ZSH/oh-my-zsh.sh|[[ -r $ZSH/oh-my-zsh.sh ]] \&\& &|' "$home/.zshrc"
@@ -135,7 +137,7 @@ grep -qF '[[ -r $ZSH/oh-my-zsh.sh ]]' "$home/.zshrc" || { echo "build: .zshrc no
 # oh-my-zsh sets the ls colours; without it ls is plain
 printf '%s\n' "alias ls='ls --color=auto'" >> "$home/.zshrc"
 tar -C "$iso" --exclude=./work --exclude=./out --exclude=./build.sh --exclude=./README.md \
-    --exclude=./packages.base --exclude=./copy-list -cf - . | tar -C "$profile" -xf -
+    --exclude=./packages.base --exclude=./copy-list --exclude=./wallpaper -cf - . | tar -C "$profile" -xf -
 print_packages > "$profile/packages.x86_64"
 # mkarchiso copies airootfs without file modes, so every executable is listed again.
 while IFS= read -r -d '' f; do
