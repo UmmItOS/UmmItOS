@@ -82,7 +82,7 @@ eq("left and right alike", levelFor(-1, 0.4, 0.15), levelFor(1, 0.4, 0.15));
 
 // Static: what the carousel must and must not show.
 const w = read(win);
-if (!/opacity:\s*Switcher\.overviewing\s*\|\|\s*Switcher\.pinned\s*\?/.test(w)) fail("the Keep open pill must show only in the overview or when pinned");
+if (!/opacity:\s*Switcher\.overviewing\s*\?/.test(w)) fail("the Keep open pill belongs to the overview only: Alt+Tab is already kept open");
 if (!/Switcher\.act\(/.test(w)) fail("SwitcherWindow must read keys through Switcher.act");
 // Hyprland sends a global shortcut's state, not "pressed": a release bind arrives as `released` (Actions::global passes m_passPressed),
 // so a commit that listens only for onPressed never hears the real Alt release and the switcher stays open.
@@ -94,6 +94,11 @@ for (const name of ["switcherNext", "switcherPrev"]) {
     const m = sw.match(new RegExp(`GlobalShortcut\\s*\\{([^}]*?)name:\\s*"${name}"`, "s"));
     if (!m || !/onPressed:/.test(m[1])) fail(`${name} must still step on onPressed`);
 }
+// Alt+Tab opens and stays: it does not depend on the Alt release, and it starts from the workspace the shell last knew, not Hyprland's cached one.
+const stepFn = sw.match(/function step\([^)]*\): void \{([\s\S]*?)\n    \}/);
+if (!stepFn || !/pinned\s*=\s*true/.test(stepFn[1])) fail("step() must pin when it opens, so Alt+Tab stays open");
+if (!stepFn || !/currentId/.test(stepFn[1]) || /indexOf\(Hyprland\.focusedWorkspace\)/.test(stepFn[1])) fail("step() must start from currentId, not the cached Hyprland.focusedWorkspace");
+if (!/currentId\s*=\s*target\.id/.test(sw)) fail("commit() must remember the workspace it went to");
 const binds = read("configs/hypr/hyprland/shortcuts.lua");
 if (!/ALT \+ Alt_R"[^)]*switcherCommit/s.test(binds)) fail("shortcuts.lua must also commit on the right Alt's release");
 

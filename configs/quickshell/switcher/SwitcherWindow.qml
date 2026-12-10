@@ -126,7 +126,7 @@ OverlayWindow {
         Surface {
             id: pin
 
-            opacity: Switcher.overviewing || Switcher.pinned ? 1 - win.zoom : 0
+            opacity: Switcher.overviewing ? 1 - win.zoom : 0
             visible: opacity > 0
             anchors.top: parent.top
             anchors.right: parent.right

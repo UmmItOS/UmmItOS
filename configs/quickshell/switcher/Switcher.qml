@@ -20,6 +20,8 @@ Singleton {
 
     // The selection follows its workspace when others come and go.
     property int selectedId: -1
+    // Hyprland.focusedWorkspace lags a commit by a beat, so Alt+Tab starts from what we last knew.
+    property int currentId: -1
 
     readonly property string shotPath: Quickshell.env("XDG_RUNTIME_DIR") + "/ummitos-overview/screen.ppm"
     property bool shotReady: false
@@ -69,8 +71,9 @@ Singleton {
 
         if (!open) {
             open = true;
-            // Not a `focused` scan: that flag is per monitor.
-            const here = workspaces.indexOf(Hyprland.focusedWorkspace);
+            // Alt+Tab stays open until Enter, a click or Escape, so a missed Alt release cannot strand it.
+            pinned = true;
+            const here = workspaces.findIndex(w => w.id === currentId);
             index = here < 0 ? 0 : here;
         }
         index = (index + delta + count) % count;
@@ -99,8 +102,10 @@ Singleton {
         open = false;
         pinned = false;
         const target = workspaces[index];
-        if (target && target !== Hyprland.focusedWorkspace)
+        if (target && target.id !== currentId) {
+            currentId = target.id;
             target.activate();
+        }
     }
 
     function cancel(): void {
@@ -133,6 +138,16 @@ Singleton {
     }
 
     onIndexChanged: selectedId = workspaces[index]?.id ?? -1
+
+    Component.onCompleted: currentId = Hyprland.focusedWorkspace?.id ?? -1
+
+    Connections {
+        function onFocusedWorkspaceChanged() {
+            root.currentId = Hyprland.focusedWorkspace?.id ?? root.currentId;
+        }
+
+        target: Hyprland
+    }
 
     onWorkspacesChanged: {
         const i = workspaces.findIndex(w => w.id === selectedId);
