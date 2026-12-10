@@ -95,6 +95,28 @@ countdown_reboot() {
 	systemctl reboot
 }
 
+# Every picked step in order, no screens; stops at the first failure. The caller reboots.
+run_unattended() {
+	local i failed=0
+	for i in "${!steps[@]}"; do
+		((picked[i])) || continue
+		echo "==> ${labels[i]}"
+		if [[ -n $UMMITOS_DRY_RUN ]]; then
+			echo "(dry run) ${steps[i]}"
+		elif ! "${steps[i]}"; then
+			echo "${COLOR_DARK_RED}:: ${labels[i]} did not finish; stopping.${COLOR_RESET}"
+			failed=1
+			break
+		fi
+	done
+	if ((failed)); then
+		echo ':: UmmItOS install failed'
+	else
+		echo ':: UmmItOS install finished'
+	fi
+	return "$failed"
+}
+
 run_installer() {
 	if ((EUID == 0)); then
 		echo "${COLOR_DARK_RED}:: Do not run the installer as root, like you would not run Hyprland as root. Use your normal user.${COLOR_RESET}"
@@ -104,17 +126,25 @@ run_installer() {
 		echo "${COLOR_YELLOW}:: The installer only runs on Arch Linux, or an Arch based distribution such as EndeavourOS.${COLOR_RESET}"
 		exit 1
 	fi
+	if [[ -n $UMMITOS_UNATTENDED && -z $UMMITOS_DRY_RUN ]] && ! sudo -n true 2> /dev/null; then
+		echo "${COLOR_DARK_RED}:: Unattended needs passwordless sudo, and sudo asks for a password.${COLOR_RESET}" >&2
+		exit 1
+	fi
 	if [[ -z $UMMITOS_DRY_RUN ]] && { ! check_git || ! check_paru; }; then
 		echo "${COLOR_DARK_RED}:: git and paru are needed first.${COLOR_RESET}"
 		exit 1
 	fi
-	if [[ ! -t 0 || ! -t 1 ]]; then
+	if [[ -z $UMMITOS_UNATTENDED ]] && [[ ! -t 0 || ! -t 1 ]]; then
 		echo 'The installer needs a terminal.' >&2
 		exit 1
 	fi
 
 	cd "$repo" || exit 1
 	define_steps
+	if [[ -n $UMMITOS_UNATTENDED ]]; then
+		run_unattended
+		exit
+	fi
 	tui_start
 
 	while true; do

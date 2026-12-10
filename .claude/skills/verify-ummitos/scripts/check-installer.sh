@@ -9,9 +9,10 @@ work=$(mktemp -d) || exit 2
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/src" "$work/bin" "$work/home"
 if [[ -n ${1:-} ]]; then
-	git -C "$repo" archive "$1" setup.sh lib install | tar -x -C "$work/src" || exit 2
+	git -C "$repo" archive "$1" setup.sh lib install script/misc/_tui.sh | tar -x -C "$work/src" || exit 2
 else
 	cp -r "$repo/setup.sh" "$repo/lib" "$repo/install" "$work/src/" || exit 2
+	mkdir -p "$work/src/script/misc" && cp "$repo/script/misc/_tui.sh" "$work/src/script/misc/" || exit 2
 fi
 
 failed=0
@@ -75,5 +76,54 @@ for old in '' gdm sddm ly; do
 done
 touch "$work/broken"
 check "login manager: a failed switch keeps the old one" "1 sddm.service" "$(switch_from sddm)"
+
+# Unattended mode (UMMITOS_UNATTENDED=1): no terminal, no question, and nothing that waits for a password.
+src=$work/src
+un() { UMMITOS_UNATTENDED=1 PATH="$work/bin:$PATH" HOME="$work/home" timeout 30 bash -c "$@" < /dev/null 2>&1; }
+check "unattended: prompt_yna answers yes" "0" "$(un "source $src/lib/common.sh; prompt_yna q >/dev/null; echo \$?" | tail -n1)"
+check "unattended: prompt_yna n answers no" "1" "$(un "source $src/lib/common.sh; prompt_yna q n >/dev/null; echo \$?" | tail -n1)"
+check "unattended: pause and prompt_with_default return at once" "0 dflt" "$(un "source $src/lib/common.sh; pause_and_continue; echo \$? \$(prompt_with_default q dflt)" | tail -n1)"
+check "attended: prompt_yna still reads yes from stdin" "0" "$(printf 'y\n' | PATH="$work/bin:$PATH" bash -c "unset UMMITOS_UNATTENDED; source $src/lib/common.sh; prompt_yna q >/dev/null; echo \$?" 2>&1 | tail -n1)"
+check "attended: prompt_yna still reads no from stdin" "1" "$(printf 'n\n' | PATH="$work/bin:$PATH" bash -c "unset UMMITOS_UNATTENDED; source $src/lib/common.sh; prompt_yna q >/dev/null; echo \$?" 2>&1 | tail -n1)"
+
+stub clear 'exit 0'
+stub paru 'echo "$*" >> "$PARU_LOG"'
+rm -f "$work/paru.log"
+un "export PARU_LOG=$work/paru.log; source $src/install/install-packages.sh; p=(a b); install_packages_with_paru p test" > /dev/null
+check "unattended: paru gets --noconfirm" "-S --needed --noconfirm a b" "$(cat "$work/paru.log" 2> /dev/null)"
+
+mkdir -p "$work/cfg/dest"
+copy_out=$(un "source $src/lib/common.sh; $(func install/copy-config.sh safe_copy); copy_any() { echo COPIED; }; safe_copy /x $work/cfg/dest Thing 1 1")
+check "unattended: the overwrite question is answered no" "1 0" "$(grep -c 'unattended: n' <<< "$copy_out") $(grep -c COPIED <<< "$copy_out")"
+
+stub sudo 'echo "$*" >> "$SUDO_LOG"'
+rm -f "$work/sudo.log"
+un "export SUDO_LOG=$work/sudo.log SHELL=/bin/bash USER=tester; source $src/lib/common.sh; $(func install/copy-config.sh set_zsh_default); set_zsh_default" > /dev/null
+check "unattended: chsh goes through sudo with the user" "chsh -s /usr/bin/zsh tester" "$(cat "$work/sudo.log" 2> /dev/null)"
+
+# run_installer on stub steps; sudo -n true succeeds, no terminal.
+stub sudo 'exit 0'
+flow() {
+	un "$1; export UMMITOS_UNATTENDED=1; source $src/lib/install-flow.sh
+		define_steps() { labels=(One Two Three Four); steps=(s1 s2 s3 s4); picked=(1 1 1 0); }
+		$2
+		run_installer"
+	echo "rc=$?"
+}
+dry=$(flow 'export UMMITOS_DRY_RUN=1' 's1() { echo RAN1; }; s2() { echo RAN2; }; s3() { echo RAN3; }; s4() { echo RAN4; }')
+check "unattended: dry run lists the picked steps in order, exits 0" "==> One ==> Two ==> Three rc=0 0" "$(grep -o '==> [A-Za-z]*\|rc=[0-9]*' <<< "$dry" | tr '\n' ' ')$(grep -c RAN <<< "$dry")"
+real=$(flow ':' 's1() { echo RAN1; }; s2() { echo RAN2; return 1; }; s3() { echo RAN3; }; s4() { echo RAN4; }')
+check "unattended: a failing step stops the rest and exits 1" "==> One ==> Two rc=1 RAN1 RAN2" "$(grep -o '==> [A-Za-z]*\|rc=[0-9]*' <<< "$real" | tr '\n' ' ')$(grep -o 'RAN[0-9]' <<< "$real" | tr '\n' ' ' | sed 's/ $//')"
+good=$(flow ':' 's1() { :; }; s2() { :; }; s3() { :; }; s4() { echo RAN4; }')
+check "unattended: all steps passing exits 0, unpicked step skipped" "rc=0 0" "$(grep -o 'rc=[0-9]*' <<< "$good") $(grep -c RAN4 <<< "$good")"
+stub sudo 'exit 1'
+nosudo=$(flow ':' 's1() { echo RAN1; }; s2() { :; }; s3() { :; }; s4() { :; }')
+check "unattended: a sudo that asks for a password fails up front" "rc=1 0" "$(grep -o 'rc=[0-9]*' <<< "$nosudo") $(grep -c RAN1 <<< "$nosudo")"
+
+# setup-dm's main reports the greeter's result, not the pause's: a failed greeter must fail the step.
+func install/setup-dm.sh main > "$work/dmmain.sh"
+dm() { UMMITOS_UNATTENDED=1 bash -c "display_manager_banner() { :; }; install_greeter() { return $1; }; enable_greetd() { return 0; }; source $work/dmmain.sh; main" > /dev/null 2>&1 < /dev/null; echo "rc=$?"; }
+check "setup-dm: a failed greeter fails the step" "rc=1" "$(dm 1)"
+check "setup-dm: a good greeter passes the step" "rc=0" "$(dm 0)"
 
 exit $failed

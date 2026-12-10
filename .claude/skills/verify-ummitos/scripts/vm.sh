@@ -20,7 +20,18 @@ serve_pid() {
     [[ -n $p && $(tr '\0' ' ' < "/proc/$p/cmdline") == *"http.server"*"$D/e2e"* ]] && echo "$p" || true
 }
 
-stop_serve() { local p; p=$(serve_pid); [[ -z $p ]] || kill "$p"; }
+# git daemon is the same: it supports the shallow clone the first-boot script makes, which a plain http server cannot.
+git_pid() {
+    local p
+    p=$(ss -ltnp "sport = :9418" 2>/dev/null | grep -o 'pid=[0-9]*' | head -1 | cut -d= -f2 || true)
+    [[ -n $p && $(tr '\0' ' ' < "/proc/$p/cmdline") == *daemon*"$D/e2e"* ]] && echo "$p" || true
+}
+
+stop_serve() {
+    local p
+    p=$(serve_pid); [[ -z $p ]] || kill "$p"
+    p=$(git_pid); [[ -z $p ]] || kill "$p"
+}
 
 start() {
     if running; then echo "already running; vm.sh down first for a fresh ISO"; return; fi
@@ -36,6 +47,10 @@ install() {
     python3 -I "$HERE/install-e2e-config.py" "$D/e2e"
     if [[ -z $(serve_pid) ]]; then
         setsid nohup python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$D/e2e" > /dev/null 2>&1 &
+        sleep 1
+    fi
+    if [[ -z $(git_pid) ]]; then
+        setsid nohup git daemon --reuseaddr --listen=127.0.0.1 --port=9418 --base-path="$D/e2e" --export-all "$D/e2e" > /dev/null 2>&1 &
         sleep 1
     fi
     # A dead server on the port made two runs wait 30 minutes for a config that never came; fail at once instead.

@@ -1,6 +1,6 @@
 // The archinstall config UmmItOS ships: only keys the pinned archinstall reads, and nothing that belongs to one person or one disk.
 // Usage: node check-archinstall-config.mjs [path to config.json]
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { dirname, join } from "node:path"
 import assert from "node:assert/strict"
@@ -25,5 +25,21 @@ assert.equal(cfg.hostname, "arch", "the prompt is ummitos@arch")
 assert.equal(cfg.version, "4.5", "the config is checked against the ISO that install-vm.sh pins")
 assert(["Systemd-boot", "Grub", "Limine", "Efistub"].includes(cfg.bootloader_config?.bootloader), "bootloader")
 assert(Array.isArray(cfg.packages) && cfg.packages.every((p) => /^[a-z0-9][a-z0-9@._+-]*$/.test(p)), "packages are plain names")
-for (const c of cfg.custom_commands ?? []) assert(!/http:\/\//.test(c), "a downloaded command must use https")
+// custom_commands run as root in the new system: https only, and every file they download must be one this repo ships at that path.
+const rawBase = "https://raw.githubusercontent.com/UmmItOS/UmmItOS/master/"
+for (const c of cfg.custom_commands ?? []) {
+    assert(!/http:\/\//.test(c), "a downloaded command must use https")
+    for (const [, rel] of c.matchAll(new RegExp(rawBase.replace(/[.]/g, "\\.") + "(\\S+)", "g"))) {
+        assert(existsSync(join(root, rel)), `${rel} is downloaded by custom_commands but is not in the repo`)
+    }
+}
+const cmds = (cfg.custom_commands ?? []).join("\n")
+assert(cmds.includes("systemctl enable ummitos-first-boot.service"), "the first-boot unit is enabled")
+const unit = readFileSync(join(root, "install/archinstall/ummitos-first-boot.service"), "utf8")
+assert(/^ConditionPathExists=!\/var\/lib\/ummitos\/first-boot\.done$/m.test(unit), "the unit runs only until the done mark exists")
+assert(/^ExecStopPost=\+.*rm -f \/etc\/sudoers\.d\/99-ummitos-first-boot$/m.test(unit), "the passwordless sudo rule is removed even when the run dies")
+assert(/^TimeoutStartSec=infinity$/m.test(unit), "AUR builds take long, so no start timeout")
+const script = readFileSync(join(root, "install/archinstall/first-boot.sh"), "utf8")
+assert(script.includes("UMMITOS_UNATTENDED=1"), "the installer runs unattended")
+assert(!/NOPASSWD/.test(cmds), "the sudo rule is made by first-boot.sh, which also removes it")
 console.log("archinstall config: ok")
