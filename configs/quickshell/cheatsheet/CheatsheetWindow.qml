@@ -113,23 +113,23 @@ OverlayWindow {
                     orientation: Gradient.Horizontal
 
                     GradientStop {
-                        position: 0
-                        color: Theme.ring[0]
+                        position: Theme.hyprBorder.stops[0]
+                        color: Theme.hyprBorder.active[0]
                     }
 
                     GradientStop {
-                        position: 0.33
-                        color: Theme.ring[1]
+                        position: Theme.hyprBorder.stops[1]
+                        color: Theme.hyprBorder.active[1]
                     }
 
                     GradientStop {
-                        position: 0.66
-                        color: Theme.ring[2]
+                        position: Theme.hyprBorder.stops[2]
+                        color: Theme.hyprBorder.active[2]
                     }
 
                     GradientStop {
-                        position: 1
-                        color: Theme.ring[3]
+                        position: Theme.hyprBorder.stops[3]
+                        color: Theme.hyprBorder.active[3]
                     }
                 }
 
@@ -400,7 +400,7 @@ OverlayWindow {
                                 Text {
                                     textFormat: Text.PlainText
                                     text: I18n.t(group.modelData.title)
-                                    color: Theme.accentText
+                                    color: Theme.fg
                                     font.family: Theme.fontDisplay
                                     font.pixelSize: Theme.fontSize.large
                                     font.bold: true

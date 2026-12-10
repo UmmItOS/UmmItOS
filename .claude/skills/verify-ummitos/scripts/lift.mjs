@@ -18,7 +18,7 @@ function cut(src, file, name) {
     for (let i = src.indexOf("{", start); i < src.length; i++) {
         if (src[i] === "{") depth++;
         else if (src[i] === "}" && --depth === 0)
-            return src.slice(start, i + 1).replace(/\(([^)]*)\)\s*:\s*[A-Za-z]+\s*\{/, (_, args) => `(${args.replace(/:\s*[A-Za-z]+/g, "")}) {`).trim();
+            return src.slice(start, i + 1).replace(/\(([^)]*)\)\s*:\s*[A-Za-z<>]+\s*\{/, (_, args) => `(${args.replace(/:\s*[A-Za-z]+/g, "")}) {`).trim();
     }
     throw new Error(`unbalanced braces in ${name}`);
 }

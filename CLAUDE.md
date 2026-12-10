@@ -45,6 +45,7 @@ $V/check-hypr-workspaces.sh      # The workspace rule in the nested Hyprland: tw
 node $V/check-hypr-rules.mjs       # Settings tells a current windowrules.lua from an older one (the switch's warning)
 $V/check-hook-zsh.sh              # The hook refuses a command zsh reads differently from bash ("$c:path"), and lets its look-alikes through
 node $V/check-switcher.mjs         # Alt+Tab: its key table (never stays open once Alt is up), the strip's centring and fade
+node $V/check-cheatsheet.mjs      # The cheat sheet: release binds hidden, the ring in Hyprland's border colours, neutral titles
 node $V/check-lock-clock.mjs        # The lock's clock is read again on waking (a suspend leaves it showing the old minute)
 node $V/check-workspace-tidy.mjs   # The bar's tidy-workspaces button: its renumbering plan, its Lua, and that it has no hotkey
 node $V/check-doctor-docker.mjs  # The health check warns about a Docker health check every few seconds, on a stub docker

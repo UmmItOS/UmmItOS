@@ -65,7 +65,8 @@ Singleton {
 
     function build(binds: var): void {
         const byGroup = {};
-        for (const b of binds.filter(b => b.has_description)) {
+        // A release bind is not pressed by anyone: it would read "Alt" with no key.
+        for (const b of binds.filter(b => b.has_description && !b.release)) {
             const parts = split(b);
             const g = parts.group;
             const description = parts.text;
