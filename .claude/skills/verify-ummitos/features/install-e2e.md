@@ -7,6 +7,7 @@ V=.claude/skills/verify-ummitos/scripts
 $V/install-vm.sh fetch            # ISO download, pinned sha256 and PGP signature check; unpacks the kernel
 $V/install-vm.sh up iso           # boot the live ISO (about 55 s to the login prompt)
 $V/install-vm.sh login            # sign in as root on the serial console
+$V/install-vm.sh mirrors          # point the live ISO at Taiwan mirrors (the random default once stalled a run)
 $V/install-vm.sh exec '<cmd>' 60  # run one command; prints its output, returns its exit code (124 on timeout)
 $V/install-vm.sh down             # stop the VM (reset also erases the disk)
 $V/install-vm.sh up disk          # boot what was installed; VM_DISPLAY=gtk shows a window
@@ -20,6 +21,12 @@ $V/install-vm.sh up disk          # boot what was installed; VM_DISPLAY=gtk show
 - The ESP partition needs flags `["boot","esp"]`. The sample config in the archinstall repo still says version 2.8.6; check a config against the pinned ISO, not the samples.
 - `custom_commands` run as root in the chroot. A systemd unit has no tty, so an interactive installer cannot run from one.
 - `exec` keeps one shell: a command that calls `exit` ends it, and `login` must be run again.
+
+## The shipped config
+
+`install/archinstall/config.json` holds what is the same for everyone: hostname `arch`, systemd-boot, pipewire, NetworkManager, `git`, `base-devel`, `curl`. It has no disk, user or password, so a person fills those in the archinstall menu; `check-archinstall-config.mjs` refuses a key archinstall 4.5 does not read and any of those private ones.
+
+To install it in the VM: `python3 -I $V/install-e2e-config.py <dir>` adds a disk, the user `ummitos` (prompt `ummitos@arch`) and a throwaway password, serve `<dir>` with `python3 -m http.server --bind 127.0.0.1`, then in the guest `$V/install-vm.sh mirrors` and `archinstall --config-url http://10.0.2.2:8000/config.json --creds-url http://10.0.2.2:8000/creds.json --silent` through `exec` with a long timeout. Measured 2026-12-10: rc 0, hostname `arch`, user `ummitos` in `wheel`, the packages present, a systemd-boot entry.
 
 ## Not proven here
 

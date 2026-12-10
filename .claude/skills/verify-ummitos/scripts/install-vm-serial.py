@@ -48,18 +48,31 @@ def login(s):
     return True
 
 
+NOISE = re.compile(r"\d+(\.\d+)? [KMG]iB/s|\[#*-*\]|^\s*\(\s*\d+/\d+\)")
+
+
 def run(s, cmd, limit):
+    # Lines are printed as they arrive, so a long command (an install) shows where it is; progress bars are dropped.
     tag = uuid.uuid4().hex[:8]
     s.sendall(("%s\necho __EN\"\"D_%s:$?__\n" % (cmd, tag)).encode())
     rx = re.compile(rb"__END_%s:(\d+)__" % tag.encode())
-    buf, m = drain(s, lambda b: rx.search(b), limit)
-    if not m:
-        print(clean(buf)[-1500:])
-        print("TIMEOUT")
-        return 124
-    out = [ln for ln in clean(buf[: m.start()]).splitlines() if '__EN""D_' not in ln]
-    print("\n".join(out[1:] if out and out[0].strip() == cmd.strip().splitlines()[0].strip() else out).strip())
-    return int(m.group(1))
+    first = cmd.strip().splitlines()[0].strip()
+    buf, shown, end = b"", 0, time.time() + limit
+    while time.time() < end:
+        try:
+            buf += s.recv(65536)
+        except socket.timeout:
+            pass
+        m = rx.search(buf)
+        lines = clean(buf[: m.start()] if m else buf).split("\n")
+        for ln in (lines if m else lines[:-1])[shown:]:
+            if ln.strip() and ln.strip() != first and not NOISE.search(ln):
+                print(ln, flush=True)
+        shown = len(lines) if m else len(lines) - 1
+        if m:
+            return int(m.group(1))
+    print("TIMEOUT")
+    return 124
 
 
 def main():
