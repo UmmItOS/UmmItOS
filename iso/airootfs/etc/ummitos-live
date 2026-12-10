@@ -1,0 +1,1 @@
+UmmItOS live session, nothing is installed. To install, boot the official Arch ISO and run: archinstall --config-url https://raw.githubusercontent.com/UmmItOS/UmmItOS/master/install/archinstall/config.json
