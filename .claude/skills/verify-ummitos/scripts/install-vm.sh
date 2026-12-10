@@ -59,9 +59,9 @@ up() {
     cat "$D/qemu.log" >&2; exit 1
 }
 
-# Taiwan mirrors first: the ISO's random list picked a stuck Fastly mirror, and a run failed on one file ("Operation too slow").
+# The three fastest Taiwan mirrors, measured from here: the ISO's random list picked stuck ones ("Operation too slow") and archinstall's own Taiwan list did too.
 mirrors() {
-    python3 -I "$HERE/install-vm-serial.py" "$D/ser.sock" exec "printf '%s\\n' 'Server = https://free.nchc.org.tw/arch/\$repo/os/\$arch' 'Server = https://mirror.twds.com.tw/archlinux/\$repo/os/\$arch' 'Server = https://tw.mirrors.cicku.me/archlinux/\$repo/os/\$arch' > /etc/pacman.d/mirrorlist" 20
+    python3 -I "$HERE/install-vm-serial.py" "$D/ser.sock" exec "reflector --country Taiwan --protocol https --sort rate --number 3 --download-timeout 5 --save /etc/pacman.d/mirrorlist && grep -c ^Server /etc/pacman.d/mirrorlist" 120
 }
 
 down() {
