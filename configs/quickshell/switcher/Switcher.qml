@@ -190,7 +190,9 @@ Singleton {
 
     // Hyprland's bind layer eats the Alt release; its release bind wins.
     GlobalShortcut {
+        // A real release bind arrives as released; an IPC dispatch arrives as pressed.
         onPressed: root.release()
+        onReleased: root.release()
 
         appid: "quickshell"
         name: "switcherCommit"

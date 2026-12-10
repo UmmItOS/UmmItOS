@@ -84,6 +84,16 @@ eq("left and right alike", levelFor(-1, 0.4, 0.15), levelFor(1, 0.4, 0.15));
 const w = read(win);
 if (!/opacity:\s*Switcher\.overviewing\s*\|\|\s*Switcher\.pinned\s*\?/.test(w)) fail("the Keep open pill must show only in the overview or when pinned");
 if (!/Switcher\.act\(/.test(w)) fail("SwitcherWindow must read keys through Switcher.act");
+// Hyprland sends a global shortcut's state, not "pressed": a release bind arrives as `released` (Actions::global passes m_passPressed),
+// so a commit that listens only for onPressed never hears the real Alt release and the switcher stays open.
+const sw = read("configs/quickshell/switcher/Switcher.qml");
+const commit = sw.match(/GlobalShortcut\s*\{([^}]*?)name:\s*"switcherCommit"/s);
+if (!commit) fail("Switcher.qml has no GlobalShortcut named switcherCommit");
+else if (!/onReleased:\s*root\.release\(\)/.test(commit[1])) fail("switcherCommit must run release() on onReleased, which is what a real Alt release sends");
+for (const name of ["switcherNext", "switcherPrev"]) {
+    const m = sw.match(new RegExp(`GlobalShortcut\\s*\\{([^}]*?)name:\\s*"${name}"`, "s"));
+    if (!m || !/onPressed:/.test(m[1])) fail(`${name} must still step on onPressed`);
+}
 const binds = read("configs/hypr/hyprland/shortcuts.lua");
 if (!/ALT \+ Alt_R"[^)]*switcherCommit/s.test(binds)) fail("shortcuts.lua must also commit on the right Alt's release");
 
