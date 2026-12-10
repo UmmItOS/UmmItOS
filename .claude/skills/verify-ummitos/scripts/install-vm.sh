@@ -29,6 +29,10 @@ fetch() {
 }
 
 up() {
+    # A second up used to delete the running VM's pid file and socket, leaving it unreachable with the disk locked.
+    if [[ -f $D/qemu.pid ]] && kill -0 "$(<"$D/qemu.pid")" 2>/dev/null; then
+        echo "already running (pid $(<"$D/qemu.pid")): down first" >&2; exit 1
+    fi
     [[ -f $D/boot/arch/boot/x86_64/vmlinuz-linux ]] || { echo "run fetch first" >&2; exit 1; }
     [[ -f $D/disk.qcow2 ]] || qemu-img create -q -f qcow2 "$D/disk.qcow2" 24G
     [[ -f $D/OVMF_VARS.fd ]] || cp /usr/share/edk2/x64/OVMF_VARS.4m.fd "$D/OVMF_VARS.fd"
