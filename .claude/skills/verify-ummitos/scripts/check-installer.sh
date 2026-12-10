@@ -92,6 +92,14 @@ rm -f "$work/paru.log"
 un "export PARU_LOG=$work/paru.log; source $src/install/install-packages.sh; p=(a b); install_packages_with_paru p test" > /dev/null
 check "unattended: paru gets --noconfirm" "-S --needed --noconfirm a b" "$(cat "$work/paru.log" 2> /dev/null)"
 
+mkdir -p "$work/cfg"
+stub sudo 'exit 0'
+stub git 'mkdir -p paru'
+stub makepkg 'echo "$*" >> "$MK_LOG"'
+rm -f "$work/mk.log"
+un "cd $work/cfg && export MK_LOG=$work/mk.log && source $src/lib/common.sh && command_exists() { return 1; } && check_paru" > /dev/null
+check "unattended: makepkg gets --noconfirm" "-si --noconfirm" "$(cat "$work/mk.log" 2> /dev/null)"
+
 mkdir -p "$work/cfg/dest"
 copy_out=$(un "source $src/lib/common.sh; $(func install/copy-config.sh safe_copy); copy_any() { echo COPIED; }; safe_copy /x $work/cfg/dest Thing 1 1")
 check "unattended: the overwrite question is answered no" "1 0" "$(grep -c 'unattended: n' <<< "$copy_out") $(grep -c COPIED <<< "$copy_out")"
@@ -102,6 +110,7 @@ un "export SUDO_LOG=$work/sudo.log SHELL=/bin/bash USER=tester; source $src/lib/
 check "unattended: chsh goes through sudo with the user" "chsh -s /usr/bin/zsh tester" "$(cat "$work/sudo.log" 2> /dev/null)"
 
 # run_installer on stub steps; sudo -n true succeeds, no terminal.
+mkdir -p "$work/cfg"
 stub sudo 'exit 0'
 flow() {
 	un "$1; export UMMITOS_UNATTENDED=1; source $src/lib/install-flow.sh

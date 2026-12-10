@@ -41,7 +41,7 @@ check_paru() {
                 sudo pacman -S --needed --noconfirm base-devel &&
                 git clone https://aur.archlinux.org/paru.git &&
                 cd paru || exit 1
-                makepkg -si
+                makepkg -si ${UMMITOS_UNATTENDED:+--noconfirm}
             ); then
                 echo -e "${COLOR_DARK_RED}:: Failed to install paru.${COLOR_RESET}"
                 exit 1
