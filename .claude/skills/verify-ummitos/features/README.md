@@ -50,4 +50,4 @@ This is the maintained source for verifying the user-facing behaviour of the Umm
 | [lock.md](lock.md) | Lock screen: preview, engage, one wrong password, lock.sh with the shell down (unlock and the music spectrum not drivable). Drive last. | yes (2026-11-27) |
 | [record.md](record.md) | Screen recording dialog and its settings (the portal recording needs PipeWire) | partly (2026-11-18) |
 | [bluetooth.md](bluetooth.md) | Bluetooth pairing dialog through a fake bluetoothctl: real question, spoof, answer | yes (2026-11-18) |
-| [install-e2e.md](install-e2e.md) | Official Arch ISO in a QEMU/UEFI VM, driven over serial (no UmmItOS install yet) | yes (2026-12-10) |
+| [install-e2e.md](install-e2e.md) | Official Arch ISO in a QEMU/UEFI VM: `vm.sh install` (about 2 minutes) and `vm.sh install luks` (full encryption, about 3 minutes), then boot; the live ISO with `vm.sh live` | yes (2026-12-10) |
