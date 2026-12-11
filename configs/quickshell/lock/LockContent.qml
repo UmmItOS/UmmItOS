@@ -8,16 +8,12 @@ import "../desktop"
 import ".."
 import "../wake"
 
-// hyprlock's layout, offset for offset.
 Item {
     id: root
 
-    // Which screen this is, for its picture of the desktop.
     required property string screenName
-    // This screen shows the live camera when an intruder is caught.
     property bool live: false
 
-    // 0 is the desktop, 1 the lock; both ways fade.
     property real haze: 0
     property bool snapping: false
 
@@ -25,7 +21,6 @@ Item {
         return -fraction * height;
     }
 
-    // Hold on the desktop picture until the blur has drawn once.
     function enter(): void {
         snapping = true;
         haze = 0;
@@ -51,7 +46,6 @@ Item {
         property int tries: 0
 
         onTriggered: {
-            // Two frames once the wallpaper is ready; never more than ~300ms.
             if ((wall.status !== Image.Ready && tries < Theme.lock.maxFrames) || tries < Theme.lock.settleFrames) {
                 tries++;
                 restart();
@@ -68,7 +62,6 @@ Item {
         function onUnlockingChanged(): void {
             if (Lock.unlocking)
                 root.haze = 0;
-            // A lock during the unlock fade cancels it: back in.
             else if (Lock.shown)
                 root.haze = 1;
         }
@@ -111,7 +104,6 @@ Item {
     Image {
         anchors.fill: parent
         source: Lock.shot > 0 && root.screenName !== "" ? Lock.shotOf(root.screenName) : ""
-        // From the cache the lock filled before it opened: already decoded.
         cache: true
         fillMode: Image.PreserveAspectCrop
         opacity: 1 - root.haze
@@ -121,7 +113,6 @@ Item {
         anchors.fill: parent
         opacity: root.haze
 
-        // hyprlock's per-element shadow.
         component Shade: MultiEffect {
             required property int size
             required property int passes
@@ -136,7 +127,6 @@ Item {
             shadowScale: Theme.lock.shadowScale
         }
 
-        // Battery: the bar's own glyph and figure, plus the state in words.
         Row {
             anchors {
                 top: parent.top
@@ -158,7 +148,6 @@ Item {
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                // full, charging and low are all false without a battery.
                 text: battery.full ? I18n.t("full") : battery.charging ? I18n.t("charging") : !battery.low ? "" : battery.pct < Theme.battery.critical ? I18n.t("critical") : I18n.t("low")
                 visible: text !== ""
                 color: Theme.lock.dateInk
@@ -175,7 +164,6 @@ Item {
         }
 
         Connections {
-            // Its timer stops in sleep, so it would show the time of going to sleep for up to a minute.
             function onWoke(): void {
                 clock.enabled = false;
                 clock.enabled = true;
@@ -220,7 +208,6 @@ Item {
             }
         }
 
-        // The ring is a deliberate border, by request.
         ClippingRectangle {
             anchors.centerIn: parent
             anchors.verticalCenterOffset: root.at(Theme.lock.avatarAt)
@@ -279,7 +266,6 @@ Item {
         }
     }
 
-    // The weather, top left, across from the battery.
     WeatherCard {
         anchors.top: parent.top
         anchors.left: parent.left
@@ -289,7 +275,6 @@ Item {
         opacity: root.haze * (Weather.ready ? 1 : 0)
     }
 
-    // What is playing, at the foot of the lock like a phone's: the desktop card, with its controls under the pointer.
     MediaCard {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
@@ -299,7 +284,6 @@ Item {
         opacity: root.haze * (playing ? 1 : 0)
     }
 
-    // The field, outside the shadowed layer so typing is never delayed by it.
     Rectangle {
         id: field
 
@@ -309,14 +293,12 @@ Item {
         height: Theme.lock.field
         radius: height / 2
         opacity: root.haze * (input.text === "" && !Lock.failed && !Lock.checking ? 0 : 1)
-        // Neutral while PAM works; red only after a miss.
         color: Lock.checking ? Theme.lock.glassStrong : Lock.failed ? Theme.lock.failed : Theme.lock.glass
 
         transform: Translate {
             id: shake
         }
 
-        // In at once, out slowly: a slow fade-in read as lag.
         Behavior on opacity {
             NumberAnimation {
                 duration: field.opacity < 0.5 ? Theme.duration.expressiveFastEffects : Theme.duration.extraLarge
@@ -327,7 +309,6 @@ Item {
             FastColor {}
         }
 
-        // A wrong password shakes the field, briefly, like a head saying no.
         SequentialAnimation {
             id: no
 
@@ -386,7 +367,6 @@ Item {
                 text = "";
             }
 
-            // Esc clears the field; on an empty field in the preview, it closes the preview.
             Keys.onEscapePressed: {
                 if (text === "" && Lock.previewing)
                     Lock.preview();
@@ -401,16 +381,13 @@ Item {
             echoMode: TextInput.Password
             horizontalAlignment: TextInput.AlignHCenter
             verticalAlignment: TextInput.AlignVCenter
-            // Typing is drawn by the dots below.
             color: "transparent"
             font.pixelSize: Theme.fontSize.larger
             font.letterSpacing: Theme.spacing.extraSmall
             enabled: !Lock.checking
-            // The dots are the whole display; focus would still draw a caret.
             cursorDelegate: Item {}
         }
 
-        // Never more dots than fit in the field.
         Row {
             readonly property int fits: Math.max(1, Math.floor((field.width - Theme.spacing.large * 2 + spacing) / (Theme.spacing.medium + spacing)))
 
@@ -451,7 +428,6 @@ Item {
         }
     }
 
-    // After the second wrong password: the screen turns to a warning, with the photo just taken of whoever is there.
     Item {
         id: alarm
 
@@ -470,14 +446,12 @@ Item {
             color: Qt.rgba(0, 0, 0, Theme.lock.alarmShade)
         }
 
-        // An alarm beacon: red from every edge and a faint wash over the screen, flashing twice a beat.
         Item {
             id: glow
 
             anchors.fill: parent
 
             SequentialAnimation on opacity {
-                // calm-exempt: the lock\'s alarm flashes whatever the battery.
                 running: alarm.visible
                 loops: Animation.Infinite
 
@@ -605,7 +579,6 @@ Item {
             ClippingRectangle {
                 id: frame
 
-                // The feed grows in and sharpens out of a blur once recording starts.
                 readonly property real arrived: Lock.recording ? 1 : 0
                 property real shown: arrived
 
@@ -645,7 +618,6 @@ Item {
                     restoreMode: Binding.RestoreNone
                 }
 
-                // Shown as a security camera would: the saved photo itself stays untouched.
                 MultiEffect {
                     anchors.fill: parent
                     source: shot
@@ -690,7 +662,6 @@ Item {
                         color: Theme.urgent
 
                         SequentialAnimation on opacity {
-                            // calm-exempt: the lock\'s alarm flashes whatever the battery.
                             running: alarm.visible
                             loops: Animation.Infinite
 
@@ -739,7 +710,6 @@ Item {
         }
     }
 
-    // The lock covers every layer, so it draws the wake itself.
     WakeCurtain {
         anchors.fill: parent
         dark: Wake.dark

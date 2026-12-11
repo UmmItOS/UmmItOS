@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2016
-# check-installer.sh: installer prompts end, a failed download is never a success, and a switch leaves one login manager.
-# Everything runs on a copy with stub commands, and systemctl only on a scratch root.
-# Usage: check-installer.sh [revision]   (exit 0 = all hold; a revision tests that commit's code)
 
 repo=$(cd "$(dirname "$0")/../../../.." && pwd)
 work=$(mktemp -d) || exit 2
@@ -26,7 +23,6 @@ stub() {
 	printf '#!/bin/bash\n%s\n' "$2" > "$work/bin/$1"
 	chmod +x "$work/bin/$1"
 }
-# One function's text, since sourcing the script would run its main.
 func() { sed -n "/^$2() {/,/^}/p" "$work/src/$1"; }
 
 for file in lib/common.sh setup.sh; do
@@ -77,7 +73,6 @@ done
 touch "$work/broken"
 check "login manager: a failed switch keeps the old one" "1 sddm.service" "$(switch_from sddm)"
 
-# Unattended mode (UMMITOS_UNATTENDED=1): no terminal, no question, and nothing that waits for a password.
 src=$work/src
 un() { UMMITOS_UNATTENDED=1 PATH="$work/bin:$PATH" HOME="$work/home" timeout 30 bash -c "$@" < /dev/null 2>&1; }
 check "unattended: prompt_yna answers yes" "0" "$(un "source $src/lib/common.sh; prompt_yna q >/dev/null; echo \$?" | tail -n1)"
@@ -112,7 +107,6 @@ rm -f "$work/sudo.log"
 un "export SUDO_LOG=$work/sudo.log SHELL=/bin/bash USER=tester; source $src/lib/common.sh; $(func install/copy-config.sh set_zsh_default); set_zsh_default" > /dev/null
 check "unattended: chsh goes through sudo with the user" "chsh -s /usr/bin/zsh tester" "$(cat "$work/sudo.log" 2> /dev/null)"
 
-# run_installer on stub steps; sudo -n true succeeds, no terminal.
 mkdir -p "$work/cfg"
 stub sudo 'exit 0'
 flow() {
@@ -132,7 +126,6 @@ stub sudo 'exit 1'
 nosudo=$(flow ':' 's1() { echo RAN1; }; s2() { :; }; s3() { :; }; s4() { :; }')
 check "unattended: a sudo that asks for a password fails up front" "rc=1 0" "$(grep -o 'rc=[0-9]*' <<< "$nosudo") $(grep -c RAN1 <<< "$nosudo")"
 
-# setup-dm's main reports the greeter's result, not the pause's: a failed greeter must fail the step.
 func install/setup-dm.sh main > "$work/dmmain.sh"
 dm() { UMMITOS_UNATTENDED=1 bash -c "display_manager_banner() { :; }; install_greeter() { return $1; }; enable_greetd() { return 0; }; source $work/dmmain.sh; main" > /dev/null 2>&1 < /dev/null; echo "rc=$?"; }
 check "setup-dm: a failed greeter fails the step" "rc=1" "$(dm 1)"

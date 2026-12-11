@@ -6,8 +6,6 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// The battery screen: the answer first (how much was used), the curve as a card, apps with their icons
-// and share bars, and the reasons as tiles. Everything rises in, one after another.
 OverlayWindow {
     id: win
 
@@ -16,12 +14,10 @@ OverlayWindow {
     scrim: Theme.shade.normal
 
     readonly property var device: UPower.displayDevice
-    // Wh for 100%, to show shares and the curve as percentages.
     readonly property real full: Math.max(1, device?.energyCapacity ?? 1)
     readonly property real topWh: Power.apps.reduce((m, a) => Math.max(m, a.wh ?? 0), 0.001)
     readonly property real usedPct: (Power.why.batt_wh ?? 0) / full * 100
     readonly property int span: Theme.duration.expressiveDefaultSpatial + Theme.power.stagger * 12
-    // 0 to 1 over each open; cards and rows rise in from it, one after another.
     property real rise: 0
 
     function minutes(m: real): string {
@@ -33,7 +29,6 @@ OverlayWindow {
         return entry?.icon ? Quickshell.iconPath(entry.icon, true) : "";
     }
 
-    // How far card number `order` has risen in, 0 to 1.
     function shownAt(order: int): real {
         return Math.min(1, Math.max(0, (rise * span - order * Theme.power.stagger) / Math.max(1, Theme.duration.expressiveDefaultSpatial)));
     }
@@ -84,7 +79,6 @@ OverlayWindow {
             }
             spacing: Theme.spacing.extraLarge
 
-            // The answer first: how much of the battery this range used, and how long is left.
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacing.large
@@ -137,7 +131,6 @@ OverlayWindow {
                 }
             }
 
-            // The level as a card; it draws itself left to right whenever it changes.
             Card {
                 order: 0
                 Layout.fillWidth: true
@@ -230,7 +223,6 @@ OverlayWindow {
                 Layout.fillWidth: true
                 spacing: Theme.spacing.extraLarge
 
-                // Apps, by their share of the energy.
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignTop
@@ -271,7 +263,6 @@ OverlayWindow {
                                         sourceSize.height: Theme.power.appIcon * 2
                                     }
 
-                                    // No desktop entry (a daemon, the kernel): a chip glyph.
                                     MaterialIcon {
                                         anchors.centerIn: parent
                                         visible: row.icon === ""
@@ -298,7 +289,6 @@ OverlayWindow {
                                             font.pixelSize: Theme.fontSize.normal
                                         }
 
-                                        // Plugged-in minutes are estimated from your battery minutes, and say so.
                                         Text {
                                             visible: !!row.modelData?.est && (row.modelData?.wh ?? 0) > 0
                                             textFormat: Text.PlainText
@@ -321,7 +311,6 @@ OverlayWindow {
                                         }
                                     }
 
-                                    // A thin rounded share bar; it grows in with its card, scaled, never resized.
                                     Rectangle {
                                         Layout.fillWidth: true
                                         implicitHeight: Theme.power.bar
@@ -363,7 +352,6 @@ OverlayWindow {
                     }
                 }
 
-                // Why, as tiles: a glyph and one big value each.
                 ColumnLayout {
                     Layout.alignment: Qt.AlignTop
                     spacing: Theme.spacing.medium
@@ -372,7 +360,6 @@ OverlayWindow {
                         text: I18n.t("Why")
                     }
 
-                    // Fixed-width tiles: a filling grid would take the apps' room (Layout.fillWidth is contagious).
                     GridLayout {
                         columns: Theme.power.tiles
                         columnSpacing: Theme.spacing.medium
@@ -435,7 +422,6 @@ OverlayWindow {
         font.weight: Theme.weight.bold
     }
 
-    // A rounded card that rises in on open, after the cards before it.
     component Card: Rectangle {
         id: card
 

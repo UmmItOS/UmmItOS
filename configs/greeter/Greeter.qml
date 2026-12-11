@@ -5,14 +5,11 @@ import Quickshell.Widgets
 import QtQuick
 import QtQuick.Effects
 
-// The lock screen's look, logging in through greetd instead of unlocking.
 Item {
     id: root
 
-    // Kept current by the user's shell: the greeter user cannot read their home.
     readonly property string shared: "/var/lib/ummitos-greeter"
     property string user: ""
-    // A name typed here, not read from the shared file, can be retyped after a failure.
     property bool typedUser: false
     property bool busy: false
     property string message: ""
@@ -32,7 +29,6 @@ Item {
     }
 
     function refuse(text: string): void {
-        // Only an open session: cancelling an idle one could raise an error that lands back here.
         if (Greetd.available && Greetd.state !== GreetdState.Inactive)
             Greetd.cancelSession();
         if (typedUser) {
@@ -101,7 +97,6 @@ Item {
         printErrors: false
     }
 
-    // Checked first, so a fresh install without one logs no error.
     Process {
         onExited: code => root.hasWall = code === 0
 
@@ -123,7 +118,6 @@ Item {
             root.refuse("Wrong password");
         }
 
-        // UMMITOS_GREETER_SESSION swaps the session, for testing a login without a second Hyprland.
         function onReadyToLaunch(): void {
             Greetd.launch((Quickshell.env("UMMITOS_GREETER_SESSION") || "start-hyprland").split(" "));
         }
@@ -135,7 +129,6 @@ Item {
         target: Greetd
     }
 
-    // Outside greetd (qs -p for a look), nothing can log in.
     Timer {
         id: preview
 
@@ -179,7 +172,6 @@ Item {
         precision: SystemClock.Minutes
     }
 
-    // One centred column, so nothing overlaps on a short screen.
     Column {
         anchors.centerIn: parent
         spacing: Theme.spacing.medium
@@ -219,7 +211,6 @@ Item {
             height: Theme.spacing.extraLarge
         }
 
-        // The ring is a deliberate border, as on the lock screen.
         ClippingRectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             width: Theme.lock.avatar
@@ -244,7 +235,6 @@ Item {
             }
         }
 
-        // The name, or a field for one when no user has been set up yet.
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             visible: root.user !== ""
@@ -326,7 +316,6 @@ Item {
                 }
             }
 
-            // A wrong password shakes the field, like a head saying no.
             SequentialAnimation {
                 id: no
 
@@ -386,13 +375,11 @@ Item {
                 echoMode: TextInput.Password
                 horizontalAlignment: TextInput.AlignHCenter
                 verticalAlignment: TextInput.AlignVCenter
-                // Typing is drawn by the dots below.
                 color: "transparent"
                 cursorDelegate: Item {}
                 enabled: !root.busy
             }
 
-            // Never more dots than fit in the field.
             Row {
                 readonly property int fits: Math.max(1, Math.floor((field.width - Theme.spacing.large * 2 + spacing) / (Theme.spacing.medium + spacing)))
 

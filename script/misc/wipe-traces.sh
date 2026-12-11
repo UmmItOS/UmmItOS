@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# Overwrites, then deletes, the traces the desktop keeps about you, so they
-# cannot be read back from the files. Usage:
-#   wipe-traces.sh [--passes N] ocr battery intruders clipboard changes launches place wifi deepseek claude temp
-# Prints one "wiped<TAB>name<TAB>files" line per name. With --list it wipes
-# nothing and prints "file<TAB>name<TAB>path<TAB>bytes" for each file it would,
-# and "fs<TAB>type" for the file system they sit on.
-# Style: https://style.ysap.sh/
 
 passes=3
 mode=wipe
@@ -15,7 +8,6 @@ cache=${XDG_CACHE_HOME:-$HOME/.cache}
 run=${XDG_RUNTIME_DIR:-}
 wiped=0
 
-# Overwrite with random data N times, once with zeros, then unlink.
 shred_file() {
 	[[ -f $1 || -L $1 ]] || return
 	if [[ $mode == list ]]; then
@@ -28,7 +20,6 @@ shred_file() {
 	fi
 }
 
-# Every file under a path, then the folders it leaves empty.
 shred_tree() {
 	local f
 	[[ -e $1 ]] || return
@@ -44,7 +35,6 @@ shred_tree() {
 	fi
 }
 
-# Every file called NAME anywhere under the shell's per-instance folders.
 shred_named() {
 	local f
 	while IFS= read -r -d '' f; do

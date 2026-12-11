@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// check-countdown.mjs: Countdown.seconds/parse/serialize/format/crossed/add against plain reference versions, on fixed and random input,
-// in the machine's time zone and in four zones with daylight saving or odd offsets.
-// Usage: node check-countdown.mjs [file]   (exit 0 = holds; a file tests that copy of Countdown.qml, as a path from anywhere)
 import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lift } from "./lift.mjs";
@@ -15,7 +12,6 @@ const serialize = lift(file, ["serialize"]);
 const format = lift(file, ["format"]);
 const crossed = lift(file, ["crossed"]);
 const theme = { Theme: { countdown: { titleMax: TITLE_MAX } } };
-// add and edit share read(), which checks the name and the time.
 const read = lift(file, ["read"], { state: { root: { seconds } }, stubs: theme });
 function mkAdd(list) {
     const saved = [];
@@ -30,7 +26,6 @@ function mkEdit(list, pin = null) {
 }
 const input = lift(file, ["input"]);
 
-// Seeded, so a failure repeats.
 let seed = 11;
 const below = n => (seed = (seed * 48271) % 2147483647) % n;
 const pick = list => list[below(list.length)];
@@ -55,7 +50,6 @@ function wall(t, zone) {
     return [p.year, p.month, p.day, p.hour, p.minute];
 }
 
-// Reference seconds: own calendar, then the earliest instant whose wall clock in the zone reads that time, else NaN.
 const dim = (y, m) => (m === 2 ? (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0) ? 29 : 28) : [4, 6, 9, 11].includes(m) ? 30 : 31);
 function refSeconds(zone, y, mo, d, h, mi) {
     if (!(mo >= 1 && mo <= 12 && d >= 1 && d <= dim(y, mo) && h >= 0 && h <= 23 && mi >= 0 && mi <= 59)) return NaN;
@@ -76,7 +70,6 @@ function title(min = 1, max = 80) {
 function validParts() {
     return [range(1970, 2100), range(1, 12), 0, range(0, 23), range(0, 59)].map((v, i, a) => (i === 2 ? range(1, dim(a[0], a[1])) : v));
 }
-// Wall clocks near the daylight-saving changes of the test zones, where a local time may not exist or may happen twice.
 function nearChange() {
     const [mo, d] = pick([[3, 8], [3, 29], [10, 25], [11, 1], [4, 5], [10, 4], [3, 7], [10, 24]]);
     return [pick([2026, 2025, 2027]), mo, d + below(2), range(0, 4), pick([0, 30, 59])];
@@ -90,7 +83,6 @@ function suite(zone) {
     else process.env.TZ = zone;
     const tag = zone ?? "local";
 
-    // 2. seconds: fixed.
     for (const [name, args] of [["31 Feb", [2026, 2, 31, 9, 0]], ["month 13", [2026, 13, 1, 9, 0]], ["month 0", [2026, 0, 1, 9, 0]], ["hour 24", [2026, 1, 1, 24, 0]], ["minute 60", [2026, 1, 1, 0, 60]],
         ["29 Feb in a common year", [2025, 2, 29, 9, 0]], ["31 Apr", [2026, 4, 31, 9, 0]], ["day 0", [2026, 1, 0, 9, 0]], ["hour -1", [2026, 1, 1, -1, 0]], ["minute -1", [2026, 1, 1, 0, -1]], ["1900 is not a leap year", [1900, 2, 29, 0, 0]]])
         if (!isNaN(seconds(...args))) fail(`[${tag}] seconds ${name} is not NaN`, args);
@@ -101,14 +93,12 @@ function suite(zone) {
         if (isNaN(seconds(2026, 11, 1, 1, 30))) fail("[NY] a repeated autumn hour is NaN", 0);
         if (seconds(2026, 3, 8, 3, 0) - seconds(2026, 3, 8, 1, 59) !== 60) fail("[NY] the minute across the gap is not 60 s", 0);
     }
-    // 2. seconds: random, valid and not.
     for (let i = 0; i < 4000; i++) {
         const a = below(3) === 0 ? [range(1970, 2100), range(-1, 14), range(-1, 33), range(-1, 25), range(-1, 61)] : randomLocal();
         const got = seconds(...a), want = refSeconds(zone, ...a);
         if (!sameNum(got, want)) fail(`[${tag}] seconds differs from the reference (${want})`, { a, got });
     }
 
-    // 1. serialize/parse round trip, local time, sorted.
     for (let i = 0; i < 3000; i++) {
         const list = [];
         for (let k = below(9); k > 0; k--) {
@@ -128,7 +118,6 @@ function suite(zone) {
         if (serialize([{ title: "Maths 數學", at: seconds(2026, 12, 12, 9, 5) }]) !== "2026-12-12T09:05\tMaths 數學\n") fail(`[${tag}] serialize format`, 0);
     }
 
-    // 3. parse drops malformed lines and never throws.
     const valid = () => { const a = validParts(); const p = (n, w = 2) => String(n).padStart(w, "0"); return [`${p(a[0], 4)}-${p(a[1])}-${p(a[2])}T${p(a[3])}:${p(a[4])}\t${title()}`, a]; };
     const refLine = line => {
         const m = /^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2})\t([^]*)$/.exec(line);
@@ -158,7 +147,6 @@ function suite(zone) {
         if (parse(bad).length) fail(`[${tag}] parse kept a malformed line`, bad);
     if (zone === "America/New_York" && parse("2026-03-08T02:30\tgap\n2026-03-08T03:30\tok\n").map(e => e.title).join() !== "ok") fail("[NY] a line inside the gap is kept", 0);
 
-    // 6. add.
     const now = Date.now();
     const fmt = (t, sep, pad) => { const w = wall(t, zone), p = n => (pad ? String(n).padStart(2, "0") : String(n)); return `${w[0]}-${p(w[1])}-${p(w[2])}${sep}${p(w[3])}:${String(w[4]).padStart(2, "0")}`; };
     const NAME = "Give it a name.", REAL = "Use a real date and time, written YYYY-MM-DD HH:MM.", PAST = "That time has already passed.";
@@ -176,7 +164,6 @@ function suite(zone) {
         else if (saved[0][0].title !== "Final   exam" || saved[0][0].at !== seconds(2099, 12, 12, 9, 0)) fail(`[${tag}] add saved the wrong entry`, saved);
         if (add("T", " 2099-1-2 3:04 ") !== "" || saved[1][0].at !== seconds(2099, 1, 2, 3, 4)) fail(`[${tag}] add did not accept a short form`, saved);
     }
-    // 6b. edit, and the text it puts back in the fields.
     {
         const A = { title: "Maths", at: seconds(2099, 3, 1, 9, 0) }, B = { title: "Java", at: seconds(2099, 5, 1, 9, 0) };
         const rows = () => [A, B].map(e => ({ ...e }));
@@ -209,14 +196,12 @@ function suite(zone) {
         }
     }
     for (let i = 0; i < 3000; i++) {
-        // Only times that local text can name: the repeated hour when clocks go back has no unique text, and add() never makes one.
         const named = x => { const back = parse(serialize([{ title: "x", at: x }]))[0]; return back ? back.at : x; };
         const existing = Array.from({ length: below(5) }, () => ({ title: title(), at: named(futureAt()) }));
         const frozen = JSON.stringify(existing);
         const { add, saved } = mkAdd(existing);
         const rawChars = [...pool, "\t", "\n", "\r", "\t\t", "\r\n", "\u2028", " ", " "];
         const t = Array.from({ length: range(0, 120) }, () => pick(rawChars)).join("");
-        // Reference clean-up: each run of tab, CR, LF and line separators becomes one space; trim, cut, no half emoji at the cut, trim again.
         let name = "", run = false;
         for (const c of t) { if ("\t\r\n\u2028\u2029".includes(c)) { if (!run) name += " "; run = true; } else { name += c; run = false; } }
         name = Array.from(name.trim()).slice(0, TITLE_MAX).join("").trim();
@@ -241,7 +226,6 @@ function suite(zone) {
     }
 }
 
-// 4. format.
 const refFormat = left => {
     const mins = (Math.max(0, Math.floor(left)) - (Math.max(0, Math.floor(left)) % 60)) / 60;
     if (mins < 1) return "<1m";
@@ -270,7 +254,6 @@ for (let i = 0; i < 20000; i++) {
     if (format(left) !== refFormat(left)) fail(`format(${left}) differs on a fraction`, format(left));
 }
 
-// 5. crossed.
 const refCrossed = (items, before, after, leads) => {
     const out = [];
     for (const e of items) {
@@ -313,7 +296,6 @@ const refCrossed = (items, before, after, leads) => {
         if (got.some(h => h.item.at * 1000 <= A || !leads.includes(h.lead))) fail("crossed reports one that begun or a made-up lead", { items, B, A, leads, got });
         if (B >= A && got.length) fail("crossed reports in an empty window", { items, B, A, leads });
         if (A > B) {
-            // Adjacent windows (a tick every so often, or a wake) against the joined window.
             const cuts = [B];
             for (let t = B; t < A;) cuts.push((t = Math.min(A, t + pick([1000, 20000, 20000, 20000, 90000, 1e6, 6e7]))));
             const seen = new Map(), last = new Map();

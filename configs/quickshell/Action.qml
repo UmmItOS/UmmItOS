@@ -1,13 +1,11 @@
 import QtQuick
 
-// A pill button; primary is filled with the accent. Disabled, it goes flat and dim.
 Rectangle {
     id: action
 
     property string icon
     property string label
     property bool primary: false
-    // The resting fill of a plain one: glass on a blurred panel, a tone on an opaque card.
     property color rest: Theme.glass
 
     readonly property bool hovered: action.enabled && hover.hovered

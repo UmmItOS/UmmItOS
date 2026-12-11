@@ -10,7 +10,6 @@ import ".."
 OverlayWindow {
     id: win
 
-    // 0 is the grid, 1 the card at full screen.
     property real zoom: 0
     property Item focusCell: null
     property bool armed: false
@@ -21,12 +20,10 @@ OverlayWindow {
     readonly property real zoomX: zoomCard.x + (-stage.x - zoomCard.x) * zoom
     readonly property real zoomY: zoomCard.y + (-stage.y - zoomCard.y) * zoom
 
-    // Moves the row so the chosen card sits in the middle.
     function shiftFor(index: int, count: int, cell: real, gap: real): real {
         return ((count - 1) / 2 - index) * (cell + gap);
     }
 
-    // How whole a card of the strip is, by its distance from the chosen one.
     function levelFor(distance: int, fall: real, floor: real): real {
         return Math.max(floor, 1 - Math.abs(distance) * fall);
     }
@@ -41,7 +38,6 @@ OverlayWindow {
         return top.title === "" ? ws.name : top.title;
     }
 
-    // Called a frame late, once the grid is laid out.
     function zoomFrom(start: real): void {
         const c = focusCell;
         if (c) {
@@ -56,17 +52,14 @@ OverlayWindow {
 
     onOpened: {
         scope.forceActiveFocus();
-        // The first position is not a slide.
         armed = false;
         Qt.callLater(() => armed = true);
-        // Reset, or the next Alt+Tab opens as one giant card.
         zoomAnim.stop();
         if (Switcher.overviewing) {
             zoom = 1;
             Qt.callLater(() => zoomFrom(1));
         } else {
             zoom = 0;
-            // A stale overview picture must not cover Alt+Tab's zoom.
             Switcher.startId = -1;
         }
     }
@@ -110,7 +103,6 @@ OverlayWindow {
 
         Keys.onReleased: event => {
             if (event.key === Qt.Key_Alt || event.key === Qt.Key_Meta) {
-                // release(), not commit(): it respects the pin.
                 Switcher.release();
                 event.accepted = true;
             }
@@ -122,7 +114,6 @@ OverlayWindow {
         anchors.fill: parent
         focus: true
 
-        // Holding Alt, a click is easier than a key.
         Surface {
             id: pin
 
@@ -184,7 +175,6 @@ OverlayWindow {
             }
         }
 
-        // Full-resolution picture over the zoomed card; the live one is small.
         Image {
             onStatusChanged: {
                 if (status === Image.Ready || status === Image.Error)
@@ -198,7 +188,6 @@ OverlayWindow {
             z: 1
             source: Switcher.shotReady ? Switcher.shotUrl : ""
             cache: false
-            // Decoded off the UI thread while the overview waits to open.
             asynchronous: true
             fillMode: Image.PreserveAspectCrop
             visible: win.zoom > 0 && Switcher.index === Switcher.startIndex
@@ -225,9 +214,7 @@ OverlayWindow {
             Column {
                 id: grid
 
-                // Rows by hand, so a short last row is centred.
                 readonly property int count: Math.max(1, Switcher.workspaces.length)
-                // Alt+Tab is one row that slides; the overview is the grid.
                 readonly property bool strip: !Switcher.overviewing
                 readonly property int columns: strip ? count : count <= Theme.switcher.columns ? count : count <= Theme.switcher.wideAfter ? Theme.switcher.columns : Theme.switcher.maxColumns
                 readonly property int rows: Math.ceil(count / columns)
@@ -235,7 +222,6 @@ OverlayWindow {
                 readonly property int roomWide: (win.width - Theme.spacing.extraLarge * 4) / columns - spacing
                 readonly property int roomTall: (win.height - caption.implicitHeight - Theme.spacing.extraLarge * 3 - Theme.spacing.extraLarge * 2) / rows - spacing
                 readonly property int cellWidth: strip ? Math.min(win.width * Theme.switcher.heroWidth, roomTall / Theme.switcher.aspect) : Math.min(Theme.switcher.cellMax, roomWide, roomTall / Theme.switcher.aspect)
-                // Sliding the row, never laying it out again.
                 property real shift: strip ? win.shiftFor(Switcher.index, count, cellWidth, spacing) : 0
                 readonly property int cellHeight: cellWidth * Theme.switcher.aspect
 
@@ -278,7 +264,6 @@ OverlayWindow {
 
                                 readonly property int slot: cardRow.index * grid.columns + index
                                 readonly property bool current: Switcher.index === slot
-                                // Too far to be seen: not captured.
                                 readonly property bool far: grid.strip && Math.abs(slot - Switcher.index) > Theme.switcher.reach
 
                                 width: grid.cellWidth
@@ -289,11 +274,9 @@ OverlayWindow {
                                     property: "focusCell"
                                     value: cell
                                     when: cell.current
-                                    // Two cells swap in no set order.
                                     restoreMode: Binding.RestoreNone
                                 }
 
-                                // Hyprland's own border: dark for a card, the gradient for the chosen one.
                                 HyprRing {
                                     anchors.fill: card
                                     anchors.margins: -Theme.hyprBorder.width
@@ -323,10 +306,8 @@ OverlayWindow {
                                     id: card
 
                                     readonly property bool current: cell.current
-                                    // Empty while unmapped: each entry is a live capture.
                                     readonly property var windows: cell.modelData && !cell.far && (win.visible || Switcher.warming) ? [...cell.modelData.toplevels.values].slice(0, Theme.switcher.previews) : []
 
-                                    // Grows by its inset, not `scale`, which magnified the glow layer.
                                     anchors.fill: parent
                                     anchors.margins: current ? 0 : grid.strip ? cell.width * Theme.switcher.sideInset : Theme.spacing.largeIncreased
                                     radius: Theme.rounding.extraLarge
@@ -334,7 +315,6 @@ OverlayWindow {
 
                                     opacity: grid.strip || current ? 1 : Theme.switcher.dimOverview
 
-                                    // Off while zooming: a scaled layer magnifies pixels.
                                     layer.enabled: card.current && Switcher.overviewing && win.zoom < 0.01
 
                                     layer.effect: MultiEffect {
@@ -362,7 +342,6 @@ OverlayWindow {
                                         }
                                     }
 
-                                    // The strip's cards recede by darkening: opacity would show the blurred desktop through them.
                                     Rectangle {
                                         z: 1
                                         anchors.fill: parent
@@ -379,7 +358,6 @@ OverlayWindow {
                                         }
                                     }
 
-                                    // An unrendered workspace returns its last frame; a compositor limit.
                                     ClippingRectangle {
                                         anchors.fill: parent
                                         anchors.margins: Theme.spacing.small
@@ -396,7 +374,6 @@ OverlayWindow {
                                             Repeater {
                                                 model: card.windows
 
-                                                // Mipmapped, or a 3x shrink leaves text soft.
                                                 Item {
                                                     id: tile
 
@@ -471,7 +448,6 @@ OverlayWindow {
                                 }
 
                                 MouseArea {
-                                    // Only real pointer movement changes the selection.
                                     onPositionChanged: mouse => {
                                         if (win.pointerMoved(this, mouse.x, mouse.y))
                                             Switcher.index = cell.slot;
@@ -503,7 +479,6 @@ OverlayWindow {
                     id: captionTitle
 
                     anchors.horizontalCenter: parent.horizontalCenter
-                    // Against the window, not the grid, to avoid a cycle.
                     width: Math.min(implicitWidth, win.width * Theme.switcher.captionWidth)
                     horizontalAlignment: Text.AlignHCenter
                     textFormat: Text.PlainText
@@ -605,7 +580,6 @@ OverlayWindow {
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    // Opacity, not visibility, so the line stays reserved.
                     opacity: Switcher.pinned ? 1 : 0
                     text: Switcher.overviewing ? I18n.t("Pinned  ·  Enter to switch  ·  Esc to close") : I18n.t("Enter to switch  ·  Esc to close")
                     color: Theme.dim
@@ -654,7 +628,6 @@ OverlayWindow {
             Rectangle {
                 required property int index
 
-                // Each ring a step behind the one before.
                 readonly property real k: Math.max(0, Math.min(1, cornerRipple.t * Theme.switcher.ringSpeed - index * Theme.switcher.ringStagger))
 
                 x: -width / 2

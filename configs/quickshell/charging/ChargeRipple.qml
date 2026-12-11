@@ -14,7 +14,6 @@ Scope {
     property bool playing: false
     property real progress: 0
 
-    // Grains as (distance 0-1, angle); each lights as the ring passes.
     property var sparks: []
     property var wobble: []
 
@@ -42,7 +41,6 @@ Scope {
                 }));
     }
 
-    // 0.4-1.0 around the arc: how bright the edge is at angle `a`.
     function strength(a: real): real {
         let v = 0;
         for (const w of wobble)
@@ -81,7 +79,6 @@ Scope {
         }
 
         color: "transparent"
-        // Nothing here takes a click.
         mask: Region {}
 
         Canvas {
@@ -100,7 +97,6 @@ Scope {
                 const fade = p < Theme.charge.fadeFrom ? 1 : 1 - (p - Theme.charge.fadeFrom) / (1 - Theme.charge.fadeFrom);
                 const c = Theme.accentText;
 
-                // The glow behind the edge, and a fainter echo trailing it.
                 const rings = [[r, 1], [r * Theme.charge.echo, Theme.charge.echoAlpha]];
                 for (const [rr, k] of rings) {
                     if (rr <= 1)
@@ -156,7 +152,6 @@ Scope {
             }
         }
 
-        // The charge, low and centred, like the phone's line under its clock.
         Text {
             anchors {
                 horizontalCenter: parent.horizontalCenter
@@ -174,7 +169,6 @@ Scope {
     }
 
     IpcHandler {
-        // For seeing it without unplugging anything.
         function play(): void {
             root.play();
         }

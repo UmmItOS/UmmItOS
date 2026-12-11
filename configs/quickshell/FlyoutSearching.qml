@@ -1,6 +1,5 @@
 import QtQuick
 
-// A list's last row while a scan may still add more.
 Item {
     id: root
 

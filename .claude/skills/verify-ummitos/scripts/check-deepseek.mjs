@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// check-deepseek.mjs: DeepSeek.spent() and DeepSeek.merged() against plain reference versions, on fixed and random input.
-// Usage: node check-deepseek.mjs [file]   (exit 0 = holds; a file tests that copy of DeepSeek.qml, as a path from anywhere)
 import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lift } from "./lift.mjs";
@@ -10,7 +8,6 @@ const file = process.argv[2] ? relative(repo, resolve(process.argv[2])) : "confi
 const spent = lift(file, ["spent"]);
 const merged = lift(file, ["merged"]);
 
-// Seeded, so a failure repeats.
 let seed = 7;
 const below = n => (seed = (seed * 48271) % 2147483647) % n;
 const pick = list => list[below(list.length)];
@@ -21,7 +18,6 @@ function fail(what, input) {
 }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-// Reference spent: sum of falls over the pairs from the last reading before `since` on.
 function refSpent(series, since) {
     let base = -1;
     series.forEach((s, i) => { if (s.t < since) base = i; });
@@ -31,7 +27,6 @@ function refSpent(series, since) {
     return sum;
 }
 
-// Reference merged, per currency.
 function refMerged(history, infos, now, keep, every) {
     const next = history.filter(s => s[0] > now - keep && s[0] <= now);
     let changed = next.length !== history.length;
@@ -48,7 +43,6 @@ function refMerged(history, infos, now, keep, every) {
     return changed ? next : null;
 }
 
-// Spent: fixed cases, then random.
 const S = (...p) => p.map(([t, v]) => ({ t, v }));
 for (const [name, series, since, want] of [
     ["empty", [], 0, 0],
@@ -72,14 +66,12 @@ for (let i = 0; i < 20000; i++) {
     n++;
     if (got < 0) fail("spent is negative", { series, since, got });
     if (Math.abs(got - refSpent(series, since)) > 1e-9) fail(`spent differs from the reference (${refSpent(series, since)})`, { series, since, got });
-    // A top-up of any size must not change the total.
     if (series.length && series.at(-1).t >= since) {
         const extra = series.concat({ t: series.at(-1).t + 1, v: series.at(-1).v + 1 + below(50) });
         if (spent(extra, since) !== got) fail("a top-up changed spent", { series, since });
     }
 }
 
-// Merged: fixed cases.
 const eq = (name, got, want) => same(got, want) || fail(`merged ${name}: want ${JSON.stringify(want)}`, got);
 eq("empty history records", merged([], [{ currency: "CNY", total_balance: "5.00" }], 100, 1000, 60), [[100, "CNY", 5]]);
 eq("unchanged within every is null", merged([[90, "CNY", 5]], [{ currency: "CNY", total_balance: "5.00" }], 100, 1000, 60), null);
@@ -92,7 +84,6 @@ eq("currencies stay apart", merged([[99, "CNY", 5]], [{ currency: "USD", total_b
 const keepIn = [[50, "CNY", 1]];
 eq("history is not mutated", (merged(keepIn, [{ currency: "CNY", total_balance: "2" }], 100, 1000, 60), keepIn), [[50, "CNY", 1]]);
 
-// Merged: random.
 const cur = () => pick(["CNY", "USD", "EUR"]);
 const badCur = () => pick(["cny", "CN", "CNYY", "C1Y", "", " CNY", undefined, null, 5, "ＣＮＹ"]);
 const badAmt = () => pick(["abc", NaN, undefined, {}, "1e999", "-Infinity", "x1"]);
@@ -131,7 +122,6 @@ for (let i = 0; i < 20000; i++) {
     }
 }
 
-// Feeding a long sequence keeps the history bounded.
 for (let run = 0; run < 40; run++) {
     const keep = 600 + below(3000), every = 30 + below(300), codes = ["CNY", "USD"];
     const level = { CNY: 50, USD: 9 }, changes = { CNY: 0, USD: 0 };
@@ -147,12 +137,10 @@ for (let run = 0; run < 40; run++) {
         if (peak[c] > keep / every + changes[c] + 1) fail(`history grew past keep/every + changes + 1 for ${c}`, { keep, every, rows: peak[c], changes: changes[c] });
 }
 
-// A reading from the future (a clock set back) is dropped, so it cannot block new ones.
 {
     const got = merged([[5000, "CNY", 9], [900, "CNY", 8]], [{ currency: "CNY", total_balance: "7" }], 1000, 10000, 3600);
     if (!got || got.some(r => r[0] > 1000) || !got.some(r => r[0] === 1000 && r[2] === 7)) fail("a future reading stayed or the new one was not recorded", got);
 }
-// An empty or odd amount is not a reading, and not a balance of 0; a negative balance (an overdraft) is one.
 for (const bad of ["", null, undefined, "--1", "1e3", " 5", "5 ", "-"]) {
     if (merged([], [{ currency: "CNY", total_balance: bad }], 1000, 10000, 3600) !== null) fail("a bad amount was recorded", bad);
 }

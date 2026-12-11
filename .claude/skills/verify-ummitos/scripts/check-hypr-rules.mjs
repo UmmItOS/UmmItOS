@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// check-hypr-rules.mjs: Settings.rulesCurrent(), which tells whether a user's windowrules.lua can read the "One window per workspace" switch.
-// Run on the repo's file and on the handler that older installs have, so the check is not just its own idea of a file.
-// Usage: node check-hypr-rules.mjs   (exit 0 = holds)
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { lift } from "./lift.mjs";
@@ -16,7 +13,6 @@ function eq(what, want, got) {
 }
 
 const current = readFileSync(repo + path, "utf8");
-// The handler every install had before the switch: it never looks at desktop.conf.
 const before = `hl.window_rule({ name = "zoom-float", match = { class = "^(zoom)$" }, float = true })
 
 hl.on("window.open", function(w)

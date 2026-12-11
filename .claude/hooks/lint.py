@@ -60,7 +60,6 @@ def check(root, base):
     rel = lambda p: os.path.relpath(p, root)
     qml = sorted(glob.glob(os.path.join(root, "configs/quickshell/**/*.qml"), recursive=True))
 
-    # One short line per comment (DOCS/CHECKLIST.md); 17 older blocks exist, so only new lines fail.
     for path, lines in added_lines(root, base).items():
         if not path.endswith(".qml"):
             continue
@@ -74,7 +73,6 @@ def check(root, base):
             if is_comment(i) and (is_comment(i - 1) or is_comment(i + 1)) and not allowed(text[i], "comments", problems, f"{path}:{n}"):
                 problems.append(f"{path}:{n}: a comment is one short line, only for a why the code cannot show (DOCS/CHECKLIST.md); fold this block into one line or delete it")
 
-    # Every literal I18n.t() key is in every language file (.claude/rules/shell.md).
     langs = {os.path.basename(p)[:-5]: json.load(open(p)) for p in sorted(glob.glob(os.path.join(root, "configs/quickshell/i18n/*.json")))}
     for path in qml:
         for n, line in enumerate(open(path, errors="replace"), 1):
@@ -86,7 +84,6 @@ def check(root, base):
                     if key not in table and not allowed(line, "i18n", problems, f"{rel(path)}:{n}"):
                         problems.append(f'{rel(path)}:{n}: "{key}" is missing from configs/quickshell/i18n/{lang}.json; add the key to every language file')
 
-    # Every design value is a Theme token (.claude/rules/shell.md, Design system).
     for path in qml:
         if path.endswith("/Theme.qml"):
             continue
@@ -95,7 +92,6 @@ def check(root, base):
             if m and float(m.group(1)) not in (0, 1) and not allowed(line, "tokens", problems, f"{rel(path)}:{n}"):
                 problems.append(f"{rel(path)}:{n}: {line.strip()} is a magic number; use a Theme token (configs/quickshell/Theme.qml), or add one")
 
-    # No recipe kills by a command-line pattern: it can match the agent's own shell.
     docs = glob.glob(os.path.join(root, ".claude/**/*.md"), recursive=True) + glob.glob(os.path.join(root, "DOCS/*.md")) + [os.path.join(root, "CLAUDE.md")]
     for path in sorted(docs):
         if not os.path.exists(path):
@@ -149,7 +145,6 @@ def zsh_trap(command):
     return None
 
 
-# Only a command that runs it counts, not a commit message or an echo that names it.
 KILL_RUN = re.compile(r"(?:^|[;&|(`\n]|\$\(|\b(?:if|then|do|while|until|xargs|sudo|exec|time)\s)\s*p(?:kill|grep)\b[^;&|\n]*\s(?:-[A-Za-z]*f\b|--full\b)")
 
 
@@ -184,7 +179,6 @@ def main():
         if os.path.realpath(top) != os.path.realpath(root):
             return 0
         branch = git(cwd, "rev-parse", "--abbrev-ref", "HEAD").strip()
-        # Only the push's own arguments count: `gh pr create --base master` in the same command is fine.
         pushes = re.findall(r"git\s+(?:-C\s+\S+\s+)?push\b([^;&|\n]*)", command)
         to_master = any(re.search(r"(^|[\s:+])(refs/heads/)?(master|main)(\s|$)", seg) for seg in pushes)
         if branch in ("master", "main") or to_master:

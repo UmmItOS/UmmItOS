@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// check-powersave.mjs: when the shell turns its animations off, and that turning them off breaks nothing.
-// Usage: node check-powersave.mjs   (exit 0 = holds)
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -16,7 +14,6 @@ function fail(what, detail) {
 }
 const eq = (what, want, got) => JSON.stringify(want) === JSON.stringify(got) || fail(what, `want ${JSON.stringify(want)}, got ${JSON.stringify(got)}`);
 
-// decide(present, onBattery, pct 0..1, limit percent, was): in at below the limit, out again 5 points above it.
 const stubs = { Theme: { powerSave: { margin: 5, cooldown: 10 } } };
 const decide = lift("configs/quickshell/services/PowerSave.qml", ["decide"], { stubs });
 const decideHot = lift("configs/quickshell/services/PowerSave.qml", ["decideHot"], { stubs });
@@ -50,7 +47,6 @@ for (let i = 0; i < 20000; i++) {
     }
 }
 
-// decideHot(temp in C, limit, was): in at the limit, out again 10 below it.
 eq("hot off", false, decideHot(95, 0, true));
 eq("no reading", false, decideHot(NaN, 85, true));
 eq("at the limit", true, decideHot(85, 85, false));
@@ -70,7 +66,6 @@ for (let i = 0; i < 20000; i++) {
     }
 }
 
-// The heat choices must be the same on the page, in what is read back from the file, and the default must be one.
 const settingsQml = readFileSync(qml + "settings/Settings.qml", "utf8"), miscQml = readFileSync(qml + "settings/MiscPage.qml", "utf8");
 const listIn = (text, re) => { const m = re.exec(text); return m ? JSON.parse(m[1].replace(/ /g, "")) : null; };
 const accepted = listIn(settingsQml, /powerhot="\) && (\[[^\]]*\])\.includes/);
@@ -80,7 +75,6 @@ eq("the heat choices on the page are the ones accepted from the file", accepted,
 eq("the heat choices", [0, 50, 60, 70, 85], accepted);
 eq("the default heat limit is one of them, and not so low that rest trips it", [true, true], [accepted?.includes(chosen), chosen >= 70]);
 
-// blurPlan(active, blurIsOn, markerExists): what to do to Hyprland's blur. Only ever undo what we did.
 eq("saving, blur on, nothing done yet: turn it off", "off", blurPlan(true, true, false));
 eq("saving, blur already off by the user: leave it", "none", blurPlan(true, false, false));
 eq("saving, already turned off by us", "none", blurPlan(true, false, true));
@@ -88,7 +82,6 @@ eq("saving ended, we turned it off: turn it back on", "on", blurPlan(false, fals
 eq("saving ended, nothing of ours: leave it", "none", blurPlan(false, true, false));
 eq("saving ended, the user's own off stays", "none", blurPlan(false, false, false));
 
-// Who must stop when saving: the frame counter, the spectrum, and the spectrum's frame rate.
 const read = f => readFileSync(qml + f, "utf8");
 const fps = read("desktop/FpsMeter.qml");
 if (!/FrameAnimation \{[^}]*running: Settings\.fpsActive/.test(fps)) fail("the frame counter's redraw loop", "desktop/FpsMeter.qml: FrameAnimation must run only on Settings.fpsActive");
@@ -98,12 +91,10 @@ for (const f of ["services/Cava.qml", "services/MicCava.qml"])
 const cava = /framerate = \$\{([^}]+)\}|framerate = (\d+)/.exec(read("services/Cava.qml"));
 if (!cava || cava[2] || !/Theme\.cava\.framerate/.test(cava[1])) fail("the spectrum's frame rate", "services/Cava.qml: framerate must be Theme.cava.framerate");
 
-// The health check says when something that costs CPU is on.
 function doctor(fpsOn) {
     const home = mkdtempSync(join(tmpdir(), "ps-doctor-"));
     mkdirSync(home + "/.config/ummitos", { recursive: true });
     mkdirSync(home + "/.config/quickshell", { recursive: true });
-    // Linked to this checkout, as on a machine that updates with git pull, so the repository is found.
     symlinkSync(repo + "configs/quickshell", home + "/.config/quickshell/ummitos");
     writeFileSync(home + "/.config/ummitos/desktop.conf", `fps=${fpsOn ? 1 : 0}\n`);
     const r = spawnSync("bash", [repo + "script/misc/doctor.sh"], { env: { PATH: process.env.PATH, HOME: home, XDG_CONFIG_HOME: home + "/.config", XDG_STATE_HOME: home + "/state" }, encoding: "utf8", timeout: 60000 });
@@ -114,7 +105,6 @@ const on = doctor(true), off = doctor(false);
 eq("fps on: a warning about it", true, on.length === 1 && on[0].startsWith("warn\tPerformance\tFPS counter\t"));
 eq("fps off: nothing to warn about", true, off.length === 1 && off[0].startsWith("ok\tPerformance\t"));
 
-// What turning animations off must not touch: waits, and sums that divide by a time.
 const files = [];
 (function walk(d) {
     for (const n of readdirSync(d)) {
@@ -138,7 +128,6 @@ for (const file of files) {
             fail("a wait on a time that can be 0", `${at}: ${line.trim()}`);
         if (line.includes("Animation.Infinite")) {
             const block = lines.slice(Math.max(0, i - 8), i + 8).join("\n");
-            // The lock's alarm is a warning, not decoration; it says so with calm-exempt.
             if (!/running:[^\n]*!Theme\.calm/.test(block) && !block.includes("calm-exempt"))
                 fail("a loop that keeps going when animations are off", `${at}: add !Theme.calm to its running`);
         }

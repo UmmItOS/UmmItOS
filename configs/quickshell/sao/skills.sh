@@ -1,6 +1,4 @@
 #!/bin/sh
-# The agent skills Claude Code can use here, one per line: how to call it, a tab, what it does.
-# Your own first (~/.claude/skills), then plugins' (plugin:skill); a name seen twice is listed once.
 
 emit() {
     awk -v pre="$2" '

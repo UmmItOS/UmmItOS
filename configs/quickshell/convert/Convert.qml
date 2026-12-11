@@ -5,14 +5,11 @@ import Quickshell.Io
 import QtQuick
 import ".."
 
-// The picture converter (Super+I): pictures dropped on GTA's weapon wheel, a format picked on its ring, then a mission banner.
 Singleton {
     id: root
 
     property bool open: false
-    // Local paths and web links, in the order they were dropped.
     property var files: []
-    // The picture the centre shows, and the ring's picked format.
     property int index: 0
     property int choice: 0
     readonly property var formats: [
@@ -66,9 +63,7 @@ Singleton {
         }
     ]
     readonly property bool busy: converter.running
-    // How many pictures the converter has answered for.
     property int done: 0
-    // The banner after a run: "" none, "passed" or "failed", with its two lines.
     property string result: ""
     property string headline: ""
     property string detail: ""
@@ -86,7 +81,6 @@ Singleton {
         open = true;
     }
 
-    // Drops arrive as file:// and web links; anything else is not a picture we can fetch.
     function take(urls: var, text: string): void {
         const links = Array.from(urls, u => u.toString());
         if (links.length === 0)

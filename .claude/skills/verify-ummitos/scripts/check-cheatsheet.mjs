@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// check-cheatsheet.mjs: the cheat sheet lists what a person presses, in the shell's one border style.
-// Usage: node check-cheatsheet.mjs   (exit 0 = holds)
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { lift } from "./lift.mjs";
@@ -10,7 +8,6 @@ const read = f => readFileSync(repo + f, "utf8");
 let bad = 0;
 const fail = msg => { bad++; console.log("FAIL " + msg); };
 
-// A release bind is not something a person presses: it only reads "Alt" with no key.
 const state = { groups: [], order: ["Shell", "Apps", "Window", "Workspace", "Utilities", "Media"] };
 const build = lift("configs/quickshell/cheatsheet/Cheatsheet.qml", ["split", "keysOf", "build"], { state });
 const bind = (description, modmask, key, release) => ({ has_description: true, description, modmask, key, release });

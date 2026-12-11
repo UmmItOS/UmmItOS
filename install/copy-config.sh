@@ -1,19 +1,14 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC1091
 
-# Get the directory where this script is located
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PARENT_DIR="$(dirname "$SCRIPT_DIR")"
 
-# Source library functions
 source "$PARENT_DIR/lib/common.sh"
 source "$PARENT_DIR/lib/display-utils.sh"
 
-# Default config directory
 config_dir="$HOME/.config"
 
-# Function to safely copy configuration with existence check
-# A directory's contents merge into dest; a file is copied over it.
 copy_any() {
     local src="$1" dest="$2"
     if [[ -d "$src" ]]; then
@@ -33,12 +28,10 @@ safe_copy() {
     
     echo "${COLOR_BLUE}[$current/$total] Processing $name configuration...${COLOR_RESET}"
     
-    # Ensure the parent directory exists
     mkdir -p "$(dirname "$dest")"
     
     if [[ -d "$dest" ]] || [[ -f "$dest" ]]; then
         echo "${COLOR_YELLOW}:: $name already exists at $dest${COLOR_RESET}"
-        # Unattended: the file here is Oh My Zsh's stock .zshrc or an old copy, so replace it, keeping a backup.
         local replace=0
         if [[ -n ${UMMITOS_UNATTENDED:-} ]]; then
             backup_file "$dest" || true
@@ -60,21 +53,18 @@ safe_copy() {
     fi
 }
 
-# Record where this repo lives so script/misc/first-run.sh can find post-install.sh
 record_repo_path() {
     local state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/ummitos"
     mkdir -p "$state_dir"
     echo "$PARENT_DIR" > "$state_dir/repo-path"
 }
 
-# Function to set zsh as default shell
 set_zsh_default() {
     if [[ "$SHELL" == "/usr/bin/zsh" ]]; then
         echo "${COLOR_GREEN}:: We're detected that ZSH is already set as default shell!${COLOR_RESET}"
         return 0
     else
         echo "${COLOR_YELLOW}:: Setting zsh as default shell...${COLOR_RESET}"
-        # Plain chsh asks for a password; sudo does not, and unattended has no one to type it.
         local chsh_cmd=(chsh)
         [[ -n $UMMITOS_UNATTENDED ]] && chsh_cmd=(sudo chsh)
         if "${chsh_cmd[@]}" -s /usr/bin/zsh ${UMMITOS_UNATTENDED:+"$USER"}; then
@@ -88,10 +78,8 @@ set_zsh_default() {
     fi
 }
 
-# Function to copy all configuration files
 copy_all_configs() {
     if prompt_yna ":: Copy configuration files?"; then
-        # src|dest|name; the step counter is derived from this list
         local steps=(
             "$PARENT_DIR/configs/hypr|$config_dir/hypr|Hyprland"
             "$PARENT_DIR/configs/kitty|$config_dir/kitty|Kitty"
@@ -108,7 +96,6 @@ copy_all_configs() {
         local i src dest name
         for i in "${!steps[@]}"; do
             IFS='|' read -r src dest name <<< "${steps[$i]}"
-            # Switch the login shell right before .zshrc is copied
             if [[ $name == zsh ]]; then
                 echo "${COLOR_GREEN}:: Basic Configuration files copied successfully.${COLOR_RESET}"
                 echo "${COLOR_GREEN}:: Now setting zsh as default shell...${COLOR_RESET}"

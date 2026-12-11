@@ -4,12 +4,10 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// GNOME's way: a Wi-Fi password, or a Bluetooth yes or no, asked in the middle of the screen.
 OverlayWindow {
     id: win
 
     property bool showText: false
-    // Set on open, so the exit keeps the look it opened with.
     property bool bt: false
     readonly property bool wrong: !win.bt && WifiAsk.error !== ""
     readonly property color mood: win.wrong ? Theme.urgent : Theme.accent
@@ -50,7 +48,6 @@ OverlayWindow {
         anchors.fill: parent
     }
 
-    // Holds the keys when there is no field to type in.
     Item {
         id: keys
 
@@ -68,7 +65,6 @@ OverlayWindow {
         opacity: Math.min(1, win.reveal)
         scale: Theme.popScale + (1 - Theme.popScale) * win.reveal
 
-        // Clicks on the card stay on the card.
         MouseArea {
             anchors.fill: parent
         }
@@ -179,7 +175,6 @@ OverlayWindow {
                     FastColor {}
                 }
 
-                // A wrong password shakes the field, as the lock screen does.
                 SequentialAnimation {
                     id: no
 
@@ -283,7 +278,6 @@ OverlayWindow {
                 Action {
                     onClicked: win.cancel()
 
-                    // Equal halves: fillWidth alone shares by each button's own width.
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
                     label: I18n.t("Cancel")

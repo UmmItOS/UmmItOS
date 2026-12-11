@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC1091
-# Tune the desktop after the first login: tick what to change, answer each
-# step's questions, then see how it went. Needs a Hyprland session and jq.
-# Style: https://style.ysap.sh/
 
 repo=$(cd "${BASH_SOURCE[0]%/*}" && pwd)
 
@@ -13,18 +10,14 @@ source "$repo/script/misc/_tui.sh"
 hypr_conf=$HOME/.config/hypr/hyprland.lua
 env_conf=$HOME/.config/hypr/hyprland/env.lua
 
-# The first hl.monitor line of hyprland.lua, which the monitor step rewrites.
 monitor_line() {
 	grep -m1 '^hl\.monitor(' "$1"
 }
 
-# The HYPRSHOT_DIR value from env.lua: the path itself when it is a quoted
-# string, otherwise the Lua expression as written.
 hyprshot_dir() {
 	grep -m1 '^hl\.env("HYPRSHOT_DIR"' "$1" | sed -E 's/^hl\.env\("HYPRSHOT_DIR",[[:space:]]*(.*)\)[[:space:]]*$/\1/; s/^"(.*)"$/\1/'
 }
 
-# The monitor line for the screen Hyprland says is focused, or nothing.
 detect_monitor_line() {
 	local json name width height rate x y scale
 	command_exists hyprctl || return
@@ -42,8 +35,6 @@ detect_monitor_line() {
 		"$name" "$width" "$height" "$rate" "$x" "$y" "$scale"
 }
 
-# Step: lock the first monitor line to the focused screen. Returns 1 when it
-# could not, 0 when it did or you said no.
 tune_monitor() {
 	local current new line_no updated
 	print_header 'Monitor mode (hyprland.lua)'
@@ -92,7 +83,6 @@ tune_monitor() {
 	return 1
 }
 
-# Step: the folder screenshots are saved to, in env.lua.
 tune_shots() {
 	local current wanted updated
 	print_header 'Screenshot folder (env.lua)'
@@ -103,7 +93,6 @@ tune_shots() {
 		return 1
 	fi
 	current=$(hyprshot_dir "$env_conf")
-	# A Lua expression such as home .. "/Pictures" is not a path to offer.
 	[[ $current == *[\"\\]* || $current == *..* ]] && current=$HOME/Pictures
 	wanted=$(prompt_with_default "Full path of the screenshot folder: " "${current:-$HOME/Pictures/Screenshots}")
 	if [[ -z $wanted ]]; then

@@ -6,21 +6,16 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// What an upgrade would bring, and one click to run script/misc/update.sh.
 ColumnLayout {
     id: page
 
-    // "idle" until Check is pressed, then "checking", "ok", "pending", "offline" or "noTool" (pacman-contrib missing).
     property string result: "idle"
-    // "repo name old new" or "aur name old new".
     property var pending: []
     property var lastUpgrade: null
 
-    // Where the running shell lives: {linked, dir, root, branch, upstream, behind, dirty, known}.
     property var source: null
     property bool pulling: false
 
-    // vX.Y.Z against vX.Y.Z by number; no release name (a detached commit) counts as older.
     function newerRelease(have: string, latest: string): bool {
         if (!latest)
             return false;
@@ -36,13 +31,10 @@ ColumnLayout {
 
     readonly property int aurCount: pending.filter(p => p.startsWith("aur ")).length
     readonly property int daysSince: lastUpgrade ? Math.floor((Date.now() - lastUpgrade.getTime()) / 86400000) : -1
-    // UpdateReminder starts nagging at a week.
     readonly property bool stale: daysSince >= 7
 
-    // Opening the page reads only local state: the pacman log and the clone, without fetching.
     readonly property bool watching: Settings.open && visible
 
-    // Only on request: checkupdates and git fetch go to the network.
     function check(): void {
         result = "checking";
         scan.running = false;
@@ -63,7 +55,6 @@ ColumnLayout {
     function runUpdate(): void {
         if (upgrade.running)
             return;
-        // The UmmItOS folder this shell runs from first, then ~/script, then plain paru.
         upgrade.command = ["kitty", "-e", "sh", "-c", 'for s in "$(readlink -f "$1")/../../script/misc/update.sh" "$HOME/script/misc/update.sh"; do [ -x "$s" ] && exec "$s"; done; paru; printf "\\nPress Enter to close. "; read -r _', "sh", Quickshell.shellDir];
         upgrade.running = true;
     }
@@ -73,7 +64,6 @@ ColumnLayout {
 
     spacing: Theme.spacing.large
 
-    // checkupdates syncs a copy of the databases, so it needs no root and leaves pacman's alone.
     Process {
         id: scan
 
@@ -100,7 +90,6 @@ ColumnLayout {
         }
     }
 
-    // Linked means the running shell resolves into a git clone, so `git pull` updates it.
     Process {
         id: where
 
@@ -153,7 +142,6 @@ ColumnLayout {
         }
     }
 
-    // Fast-forward only: a clone with its own commits is left for the user to merge.
     Process {
         id: pull
 
@@ -173,11 +161,9 @@ ColumnLayout {
         }
     }
 
-    // A terminal: update.sh asks what to upgrade, and paru asks for the password.
     Process {
         id: upgrade
 
-        // Back to unchecked: what is left to update is only looked up when asked.
         onExited: {
             page.pending = [];
             page.result = "idle";
@@ -239,14 +225,12 @@ ColumnLayout {
         }
     }
 
-    // Where UmmItOS lives, and whether `git pull` there updates this shell.
     Rectangle {
         id: card
 
         readonly property bool linked: page.source?.linked ?? false
         readonly property bool behind: (page.source?.behind ?? 0) > 0
 
-        // A real directory would take the link inside it, so it is moved aside first.
         readonly property string linkCommand: {
             const q = s => "'" + s.replace(/'/g, "'\\''") + "'";
             const dir = Quickshell.shellDir.replace(/\/+$/, "");
@@ -336,7 +320,6 @@ ColumnLayout {
                 primary: true
                 icon: page.pulling ? "hourglass_top" : "download"
                 label: page.source?.release ? (page.pulling ? I18n.t("Updating") : I18n.t("Update")) : (page.pulling ? I18n.t("Pulling") : I18n.t("Pull"))
-                // A pull reloads the shell, which would kill the tracked upgrade terminal.
                 enabled: !page.pulling && !upgrade.running
             }
 
@@ -361,7 +344,6 @@ ColumnLayout {
     SettingsList {
         id: rows
 
-        // ScriptModel diffs, so a package still pending after a re-check keeps its row.
         model: ScriptModel {
             values: page.pending
         }
@@ -428,7 +410,6 @@ ColumnLayout {
                 }
             }
 
-            // The package's page, for its changelog and news.
             TapHandler {
                 id: press
 

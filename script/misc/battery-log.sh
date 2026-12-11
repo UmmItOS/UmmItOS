@@ -1,17 +1,9 @@
 #!/usr/bin/env bash
-# One battery sample, run by the shell every minute, plugged in or not: the
-# battery's energy and draw, each program's CPU time since the last sample,
-# brightness, Wi-Fi, Bluetooth and power profile, into a SQLite table the
-# battery screen reads. A long gap with a drop in energy is a sleep.
-# Style: https://style.ysap.sh/
 
 state=${XDG_STATE_HOME:-$HOME/.local/state}/ummitos
 db=$state/battery.db
 prev=${XDG_RUNTIME_DIR:?not in a session}/ummitos-battery
-# Longer than this between samples means the machine slept.
 sleep_gap=180
-# On battery, an app that takes this share of a full battery in the last
-# window gets one notice per unplug.
 alert_pct=10
 alert_window=900
 
@@ -19,7 +11,6 @@ sql() {
 	sqlite3 -cmd '.timeout 10000' "$db" "$@"
 }
 
-# The first battery and whether any mains supply is online.
 bat=
 plugged=0
 for d in /sys/class/power_supply/*; do
@@ -44,7 +35,6 @@ for b in /sys/class/backlight/*; do
 	break
 done
 
-# On when the radio is not blocked, soft or hard.
 radio() {
 	local r on=0
 	for r in /sys/class/rfkill/rfkill*; do
@@ -65,9 +55,6 @@ CREATE INDEX IF NOT EXISTS usage_t ON usage (t);
 CREATE TABLE IF NOT EXISTS sleeps (start INTEGER, end INTEGER, wh REAL);'
 chmod 600 "$db"
 
-# Each process's CPU ticks now, as "pid<TAB>app<TAB>ticks". The app is the program file, so a
-# browser's many tab processes count as one; without one (kernel threads) it is the process name,
-# which sits in brackets and may hold spaces, so the fields are counted after the last ")".
 exes=$(find /proc -mindepth 2 -maxdepth 2 -name exe -printf '%h\t%l\n' 2> /dev/null)
 snapshot=$(awk -v exes="$exes" 'BEGIN {
 	n = split(exes, lines, "\n")
@@ -84,7 +71,6 @@ snapshot=$(awk -v exes="$exes" 'BEGIN {
 	printf "%s\t%s\t%d\n", p[3], name, f[12] + f[13]
 }' /proc/[0-9]*/stat 2> /dev/null)
 
-# Usage needs the last sample to diff against; the first run only sets it.
 if [[ -r $prev.ticks && -r $prev.last ]]; then
 	read -r last_t last_energy < "$prev.last"
 	gap=$((now - last_t))
@@ -109,7 +95,6 @@ if [[ -r $prev.ticks && -r $prev.last ]]; then
 		${cpu:-NULL}, ${brightness:-NULL}, $wifi, $bt, '${profile//\'/}'); $rows $slept COMMIT;"
 fi
 
-# Plugged in clears who was warned; on battery, warn once per app per unplug.
 if ((plugged)); then
 	rm -f "$prev.warned"
 elif [[ -r $bat/energy_full ]]; then

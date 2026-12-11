@@ -8,11 +8,10 @@ import ".."
 Singleton {
     id: root
 
-    property real cpuUsage: 0      // 0-1
-    // Degrees C; NaN when no sensor reported one.
+    property real cpuUsage: 0
     property real cpuTemp: NaN
     property real gpuTemp: NaN
-    property real memUsed: 0       // bytes
+    property real memUsed: 0
     property real memTotal: 1
     property real storageUsed: 0
     property real storageTotal: 1
@@ -36,7 +35,6 @@ Singleton {
         return minutes(m);
     }
 
-    // Nothing polls unless something on screen shows it; turning on samples at once.
     property bool onDashboard: false
     property bool onProfile: false
     readonly property bool active: onDashboard || onProfile
@@ -60,7 +58,6 @@ Singleton {
     }
 
     onActiveChanged: {
-        // A baseline kept while hidden would average the whole hidden period into the first sample.
         lastIdle = 0;
         lastTotal = 0;
         if (active)
@@ -79,7 +76,6 @@ Singleton {
         id: stat
 
         onLoaded: {
-            // cpu  user nice system idle iowait irq softirq steal
             const f = text().split("\n")[0].trim().split(/\s+/).slice(1).map(Number);
             const idle = f[3] + f[4];
             const total = f.reduce((a, b) => a + b, 0);
@@ -133,7 +129,6 @@ Singleton {
         printErrors: false
     }
 
-    // hwmon indices shuffle between boots, so resolve the sensors by name.
     Process {
         id: temps
 

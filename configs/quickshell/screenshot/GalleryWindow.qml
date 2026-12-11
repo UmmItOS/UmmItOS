@@ -9,7 +9,6 @@ import ".."
 OverlayWindow {
     id: win
 
-    // A picture is copied again; a folder is entered; the up card goes back.
     function accept(): void {
         const shot = Gallery.shots[grid.currentIndex];
         if (!shot || Gallery.leaving)
@@ -22,13 +21,11 @@ OverlayWindow {
             Gallery.up();
     }
 
-    // The pseudo-random 0..1 of a card and a salt: the same card always starts in the same place.
     function rnd(index: int, salt: real): real {
         const v = Math.sin(index * 12.9898 + salt * 78.233) * 43758.5453;
         return v - Math.floor(v);
     }
 
-    // Cards made while the sheet arrives fly in; ones made by scrolling later just appear.
     property bool arriving: false
     readonly property var shots: Gallery.shots
     readonly property int pictures: shots.filter(s => s.kind === "file").length
@@ -47,7 +44,6 @@ OverlayWindow {
     name: "gallery"
     scrim: Theme.shade.heavy
 
-    // A new folder's cards arrive like the first ones, and the folder just left is picked.
     Connections {
         function onShotsChanged(): void {
             if (!Gallery.open || Gallery.loading)
@@ -145,7 +141,6 @@ OverlayWindow {
                 opacity: Gallery.loading ? 0 : 1
             }
 
-            // Type to search the text inside the pictures.
             Rectangle {
                 Layout.fillWidth: true
                 Layout.topMargin: Theme.spacing.medium
@@ -218,7 +213,6 @@ OverlayWindow {
                 }
             }
 
-            // How far the reading of every picture's text has got.
             Item {
                 id: reading
 
@@ -258,12 +252,10 @@ OverlayWindow {
         GridView {
             id: grid
 
-            // Where a mouse-wheel glide is headed, and how many notches came in quick succession.
             property real aim: 0
             property real lastWheel: 0
             property int streak: 0
 
-            // A notch glides the grid a fraction of a row, further when notches follow each other fast.
             function nudge(delta: real): void {
                 const now = Date.now();
                 streak = now - lastWheel < Theme.gallery.wheelBurst ? Math.min(streak + 1, Theme.gallery.wheelMaxStreak) : 0;
@@ -291,7 +283,6 @@ OverlayWindow {
             }
 
             clip: true
-            // Drag past an end and it gives, then springs back, like the rest of the system.
             boundsBehavior: Flickable.DragAndOvershootBounds
             flickDeceleration: Theme.gallery.deceleration
             maximumFlickVelocity: Theme.gallery.maxVelocity
@@ -303,7 +294,6 @@ OverlayWindow {
             }
 
             opacity: Gallery.leaving ? 0 : 1
-            // The cards rush toward you as the folder opens.
             scale: Gallery.leaving ? Theme.gallery.enterScale : 1
             transformOrigin: Item.Center
             cellWidth: Math.floor(width / Math.min(Theme.gallery.maxColumns, Math.max(Theme.gallery.minColumns, Math.floor(width / Theme.gallery.cellMin))))
@@ -335,7 +325,6 @@ OverlayWindow {
 
                 readonly property bool active: GridView.isCurrentItem
                 readonly property bool isFile: modelData.kind === "file"
-                // 1 where it started, scattered; 0 in its place.
                 property real arrive: win.arriving ? 1 : 0
 
                 width: grid.cellWidth
@@ -443,7 +432,6 @@ OverlayWindow {
                             }
                         }
 
-                        // Sharpens out of a blur as it decodes.
                         Image {
                             id: thumb
 
@@ -512,7 +500,6 @@ OverlayWindow {
                 }
             }
 
-            // The mouse wheel glides; a touchpad keeps the Flickable's own momentum.
             WheelHandler {
                 onWheel: event => grid.nudge(event.angleDelta.y)
 
@@ -529,10 +516,8 @@ OverlayWindow {
                 easing.bezierCurve: Theme.curve.emphasizedDecel
             }
 
-            // A touch or key takes over from a glide.
             onMovementStarted: glide.stop()
 
-            // Once the glide ends past an end, ease back to it.
             Timer {
                 id: settle
 
@@ -550,7 +535,6 @@ OverlayWindow {
             }
         }
 
-        // The scroll edge: cards fade out under the header and above the hint, only on the side with more.
         Item {
             id: edgeMask
 
@@ -598,7 +582,6 @@ OverlayWindow {
             }
         }
 
-        // The scroll indicator: a thin translucent thumb that shows while scrolling and fades after.
         Rectangle {
             id: indicator
 
@@ -627,7 +610,6 @@ OverlayWindow {
             interval: Theme.gallery.linger
         }
 
-        // While the folder is read: a spinner that sharpens in and blurs out.
         Column {
             id: loader
 

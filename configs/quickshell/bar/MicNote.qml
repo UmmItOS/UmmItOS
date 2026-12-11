@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import ".."
 
-// What the microphone sensor last reported (plugged in, pulled out), beside its disc; fades when stale.
 Text {
     id: root
 

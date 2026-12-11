@@ -1,11 +1,8 @@
 #!/usr/bin/env bash
-# First Hyprland login: offer the optional tuning pass once, then never again.
-# Launched at login by hypr/hyprland/autostart.lua.
 
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/ummitos"
 sentinel="$state_dir/first-run-done"
 
-# Second stage: we are already inside a terminal, ask the user.
 if [[ "$1" == "--prompt" ]]; then
     repo_path=""
     [[ -f "$state_dir/repo-path" ]] && repo_path=$(<"$state_dir/repo-path")
@@ -32,10 +29,8 @@ if [[ "$1" == "--prompt" ]]; then
     exit 0
 fi
 
-# First stage: run once per user only.
 [[ -f "$sentinel" ]] && exit 0
 mkdir -p "$state_dir"
-# Marked before prompting: a cancelled prompt must not nag on every login.
 touch "$sentinel"
 
 exec kitty -e "$0" --prompt

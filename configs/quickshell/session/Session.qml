@@ -16,7 +16,6 @@ Singleton {
             icon: "lock",
             label: "Lock",
             key: "l",
-            // No command: run() locks directly, once the menu has faded.
             command: null
         },
         {
@@ -58,7 +57,6 @@ Singleton {
 
     function run(index: int): void {
         const action = actions[index];
-        // A second click during the exit must not run it again.
         if (!action || !open)
             return;
         open = false;
@@ -72,7 +70,6 @@ Singleton {
         return actions.findIndex(a => a.key === key.toLowerCase());
     }
 
-    // After the fade, so the menu is not in the lock's picture.
     Timer {
         id: lockLater
 

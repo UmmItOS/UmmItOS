@@ -3,7 +3,6 @@ import Quickshell.Io
 import QtQuick
 import ".."
 
-// One battery sample a minute, plugged in or not, for the battery screen (script/misc/battery-log.sh).
 Scope {
     Timer {
         running: true

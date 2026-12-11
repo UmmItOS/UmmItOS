@@ -10,12 +10,9 @@ import ".."
 OverlayWindow {
     id: win
 
-    // Where the cursor was when the sheet opened, for the light until it moves (window coordinates; -1 is unknown).
     property point seed: Qt.point(-1, -1)
-    // Set by the first real hover change; from then on the seed is stale and a late query must not restore it.
     property bool pointerSeen: false
 
-    // A bind's description in the chosen language; numbered ones ("1–10" once merged) share one template.
     function said(text: string): string {
         const n = text.match(/^(.*workspace) ([\d–-]+)$/);
         return n ? I18n.t(n[1] + " %1").arg(n[2]) : I18n.t(text);
@@ -32,7 +29,6 @@ OverlayWindow {
     name: "cheatsheet"
     scrim: Theme.shade.normal
 
-    // A key, drawn as a key.
     component Keycap: Rectangle {
         required property string label
 
@@ -54,7 +50,6 @@ OverlayWindow {
         }
     }
 
-    // Hyprland's cursor position is in layout coordinates: take this screen's origin off.
     Process {
         id: cursor
 
@@ -86,12 +81,10 @@ OverlayWindow {
         opacity: Math.min(1, win.reveal)
         scale: Theme.popScale + (1 - Theme.popScale) * win.reveal
 
-        // Clicks on the sheet stay on the sheet.
         MouseArea {
             anchors.fill: parent
         }
 
-        // The window border's gradient, turning, cut to an outline by a mask.
         Item {
             id: ringFill
 
@@ -143,7 +136,6 @@ OverlayWindow {
             }
         }
 
-        // The ring's source is hidden, so its turning draws no frames of its own: this near-invisible pulse asks for them.
         Rectangle {
             width: 1
             height: 1
@@ -159,7 +151,6 @@ OverlayWindow {
             }
         }
 
-        // The outline the gradient shows through; a mask, never drawn.
         Rectangle {
             id: ring
 
@@ -183,7 +174,6 @@ OverlayWindow {
             maskSource: ring
         }
 
-        // Captured with padding, or the blur stops at the ring's edge.
         ShaderEffectSource {
             id: lineShot
 
@@ -258,7 +248,6 @@ OverlayWindow {
                     spot.at = point.position
             }
 
-            // A plain clip is square and lights the empty corners.
             ClippingRectangle {
                 anchors.fill: parent
                 radius: sheet.radius
@@ -271,7 +260,6 @@ OverlayWindow {
 
                     width: spot.size
                     height: spot.size
-                    // Holds its last place while fading out, so it never slides away.
                     property point at: Qt.point(0, 0)
                     readonly property bool lit: pointer.hovered || (win.seed.x >= 0 && at.x >= 0 && at.y >= 0 && at.x <= sheet.width && at.y <= sheet.height)
 
@@ -310,7 +298,6 @@ OverlayWindow {
                         }
                     }
 
-                    // Fades to zero before its edge, so it reads as light, not a shape.
                     Canvas {
                         id: glow
 

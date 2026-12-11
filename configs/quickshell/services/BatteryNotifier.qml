@@ -3,7 +3,6 @@ import Quickshell.Services.UPower
 import QtQuick
 import ".."
 
-// Through notify-send, so they land in the history too.
 Scope {
     id: root
 
@@ -14,13 +13,10 @@ Scope {
     readonly property int lowThreshold: 20
     readonly property int criticalThreshold: 10
 
-    // Nothing should fire because the shell restarted.
     property bool primed: false
     property int lastState: -1
-    // Lowest band warned about, so hovering at 20% warns once.
     property int warned: 100
 
-    // For the charging ripple.
     signal pluggedIn
 
     function percent(): int {
@@ -58,7 +54,6 @@ Scope {
                 return;
             root.lastState = state;
 
-            // Not the brief "fully charged" some drivers report on plug-in.
             if (state === UPowerDeviceState.FullyCharged && root.percent() >= 99)
                 Notifs.say("Battery", I18n.t("Battery full"), I18n.t("Charged. You can unplug."), "low");
         }
@@ -67,7 +62,6 @@ Scope {
         enabled: root.present
     }
 
-    // The charger reports at once; the battery lags seconds behind.
     Connections {
         function onOnBatteryChanged() {
             if (!root.primed)
@@ -84,7 +78,6 @@ Scope {
         enabled: root.present
     }
 
-    // One pass to settle the starting state, then arm.
     Timer {
         onTriggered: {
             root.lastState = root.battery?.state ?? -1;

@@ -5,31 +5,25 @@ import Quickshell.Io
 import QtQuick
 import ".."
 
-// Weather from wttr.in for the desktop widget, refreshed every half hour.
 Singleton {
     id: root
 
-    // The place the user typed, shown under that name; no IP guess, which a VPN moves elsewhere.
     property string location: ""
     property var data: null
     property bool failed: false
 
     readonly property bool ready: data !== null
-    // Ticks each hour, so day and night icons switch even when the sky stays the same.
     readonly property int hour: clock.date.getHours()
     readonly property var now: data?.current_condition?.[0] ?? null
     readonly property var today: data?.weather?.[0] ?? null
-    // Where wttr.in matched the name, which may not be the place meant.
     readonly property string matched: [data?.nearest_area?.[0]?.areaName?.[0]?.value, data?.nearest_area?.[0]?.country?.[0]?.value].filter(v => v).join(", ")
     readonly property string temp: now?.temp_C ?? ""
-    // wttr.in writes Traditional Chinese for zh-tw, which Hong Kong reads too.
     readonly property string wttrLang: I18n.lang === "en" ? "" : "zh-tw"
     readonly property string condition: (now?.["lang_" + wttrLang]?.[0]?.value ?? now?.weatherDesc?.[0]?.value ?? "").trim()
     readonly property int code: Number(now?.weatherCode ?? 113)
     readonly property string high: today?.maxtempC ?? ""
     readonly property string low: today?.mintempC ?? ""
 
-    // Now, then the next four 3-hourly forecasts, running into tomorrow.
     readonly property var hours: {
         if (!data)
             return [];
@@ -58,7 +52,6 @@ Singleton {
         return out;
     }
 
-    // WWO weather codes, as wttr.in reports them, to Material Symbols.
     function icon(code: int, hour: int): string {
         const night = hour < 6 || hour >= 18;
         if (code === 113)
@@ -84,7 +77,6 @@ Singleton {
         fetch.running = true;
     }
 
-    // An empty place turns the weather off.
     function setLocation(place: string): void {
         location = place.trim();
         locationFile.setText(location);
@@ -102,12 +94,9 @@ Singleton {
     Process {
         id: fetch
 
-        // The place this fetch asked for; an answer for an older place is dropped.
         property string place
-        // A language switch mid-fetch asks again once this one ends.
         property string lang
 
-        // 22 is wttr.in's HTTP error for an unknown place; any other failure (no network yet) is retried.
         onExited: code => {
             if (fetch.place !== root.location || fetch.lang !== root.wttrLang)
                 Qt.callLater(root.refresh);
@@ -120,7 +109,6 @@ Singleton {
         command: ["curl", "-sf", "--max-time", "15", "https://wttr.in/" + encodeURIComponent(place) + "?format=j1" + (lang !== "" ? "&lang=" + lang : "")]
 
         stdout: StdioCollector {
-            // A failed fetch keeps the last forecast rather than blanking the widget.
             onStreamFinished: {
                 if (fetch.place !== root.location || text.trim() === "")
                     return;
@@ -147,7 +135,6 @@ Singleton {
         blockWrites: false
     }
 
-    // A new language needs the conditions written in it.
     Connections {
         function onLangChanged(): void {
             root.refresh();
@@ -156,7 +143,6 @@ Singleton {
         target: I18n
     }
 
-    // Timers stop while the laptop sleeps, so waking would show last night's forecast.
     Connections {
         function onWoke(): void {
             root.refresh();
@@ -182,7 +168,6 @@ Singleton {
     }
 
     IpcHandler {
-        // A place name wttr.in understands ("Hong Kong"); an empty string turns the weather off.
         function setLocation(place: string): void {
             root.setLocation(place);
         }

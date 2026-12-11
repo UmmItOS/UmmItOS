@@ -18,7 +18,6 @@ Singleton {
     readonly property var last: entries.length > 0 ? entries[0] : null
     readonly property bool recent: quiet.running
 
-    // Drops the list from memory and the pending write, ahead of a wipe of its file.
     function forget(): void {
         save.stop();
         entries = [];
@@ -87,7 +86,6 @@ Singleton {
         interval: Theme.duration.toast
     }
 
-    // exec: inotifywait is the Process itself, so a reload cannot orphan it.
     Process {
         running: Settings.watchShow && !root.restarting
         command: ["sh", "-c", root.dir + ' exec inotifywait -m -r -q -e create,modify,delete,moved_to --exclude "/\\.git/" --format "%e %w%f" "$d"'].concat(root.target)
@@ -101,7 +99,6 @@ Singleton {
         }
     }
 
-    // Saving a file of the shell reloads it and loses what was caught meanwhile.
     Process {
         id: catchUp
 

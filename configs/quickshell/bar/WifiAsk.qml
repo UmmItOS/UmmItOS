@@ -5,15 +5,12 @@ import Quickshell.Networking
 import QtQuick
 import ".."
 
-// The Wi-Fi password dialog: out of the network list, which every scan rebuilds mid-typing.
 Singleton {
     id: root
 
     property var network: null
-    // Kept after closing, so the dialog's exit still shows the name.
     property string name: ""
     property string error: ""
-    // The network last given a password, to ask again if it is rejected.
     property var pending: null
 
     readonly property bool open: network !== null

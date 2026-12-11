@@ -6,19 +6,14 @@ import Quickshell.Io
 import QtQuick
 import ".."
 
-// QR codes on the screen: photograph it, find every code, let the user read and act on each.
 Singleton {
     id: root
 
     property bool open: false
     property bool scanning: false
-    // Set by the window, so a press during the fade-out closes instead of photographing it.
     property bool showing: false
-    // Picked once, so the washes stay on the screen that was scanned.
     property var screen: null
-    // See finish(): what each code holds, where it is on screen and in the picture.
     property var codes: []
-    // Bumped per scan: the picture keeps one path, and Qt caches images by URL.
     property int taken: 0
 
     readonly property string shot: Quickshell.env("XDG_RUNTIME_DIR") + "/ummitos-scan.ppm"
@@ -37,7 +32,6 @@ Singleton {
         find.running = true;
     }
 
-    // Percent-decoded, and left as it is when the encoding is broken.
     function decode(text: string): string {
         try {
             return decodeURIComponent(text.replace(/\+/g, " "));
@@ -53,21 +47,16 @@ Singleton {
         });
     }
 
-    // Kind, the panel's type line, a short title for the label, and the labelled fields.
     function describe(data: string): var {
-        // Open only printable-ASCII links, so nothing invisible reaches xdg-open.
         const web = data.match(/^(https?):\/\/([\x21-\x7e]+)$/i);
         if (web) {
             const rest = web[2];
             const cut = rest.search(/[?#]/);
-            // Browsers read \ as / and skip every slash before the authority, so do the same before cutting it.
             const head = (cut < 0 ? rest : rest.slice(0, cut)).replace(/\\/g, "/").replace(/^\/+/, "");
             const authority = head.split("/")[0];
-            // A user:password@ before the host is a classic disguise; the host is after the last @.
             const hostPort = authority.split("@").pop();
             const portAt = hostPort.match(/^(.*):(\d*)$/);
             const rawHost = portAt ? portAt[1] : hostPort;
-            // Not decode(): its + to space is for query strings, and + is a legal host character.
             let host = rawHost;
             try {
                 host = decodeURIComponent(rawHost);
@@ -95,7 +84,6 @@ Singleton {
             };
         }
         const uri = data.match(/^(mailto|tel|geo):([\x21-\x7e]+)$/i);
-        // A tel: or geo: of any other shape is shown as text, not handed to whatever handler is installed.
         const shaped = {
             tel: /^[+\d().\-]+$/,
             geo: /^-?[\d.]+,-?[\d.]+(,-?[\d.]+)?([;?][\w.=,;&+\-%]*)?$/
@@ -120,7 +108,6 @@ Singleton {
             };
         }
         if (/^WIFI:/i.test(data)) {
-            // Split on unescaped ";" first, so an escaped ":" or ";" in a value cannot start a field.
             const values = {};
             for (const part of data.slice(5).match(/(?:\\.|[^;])+/g) ?? []) {
                 const colon = part.indexOf(":");
@@ -136,7 +123,6 @@ Singleton {
                 title: values.S ?? "",
                 fields: fields,
                 password: values.P ?? "",
-                // The raw text with only the P field hidden, by a fixed count that does not tell its length.
                 masked: data.replace(/(^WIFI:|;)(P:)((?:\\.|[^;])*)/i, (m, before, key, value) => value === "" ? m : before + key + "••••••••")
             };
         }
@@ -158,7 +144,6 @@ Singleton {
         open = false;
     }
 
-    // Some mail clients attach a local file named in attach=; only the plain fields go through.
     function mailto(link: string): string {
         const [head, query] = link.split("?");
         const kept = (query ?? "").split("&").filter(p => /^(to|cc|bcc|subject|body)=/i.test(p));
@@ -170,7 +155,6 @@ Singleton {
         open = false;
     }
 
-    // Size line, then zbar's XML; XML mangles non-ASCII into broken base64, so those are read again.
     function parse(text: string): void {
         if (!text.includes("<barcodes")) {
             scanning = false;
@@ -217,7 +201,6 @@ Singleton {
             return code;
         });
         if (codes.length > 0) {
-            // A rising two-note bip, only when something was found.
             Sounds.play("qr-found");
             open = true;
         } else {
@@ -230,7 +213,6 @@ Singleton {
         Quickshell.execDetached(["rm", "-f", shot]);
     }
 
-    // The scan picture stays for the detail panel's crop until the overlay has gone.
     onShowingChanged: if (!showing && !open)
         forget()
 
@@ -239,13 +221,11 @@ Singleton {
 
         command: ["sh", "-c", 'grim -t ppm -o "$1" "$2" || exit; head -c 32 "$2" | sed -n 2p; zbarimg -q --xml "$2"', "sh", root.screen?.name ?? "", root.shot]
 
-        // Also ends a scan whose grim or zbar failed, so a second press works.
         stdout: StdioCollector {
             onStreamFinished: root.parse(text)
         }
     }
 
-    // Each unread code on its own, in zbar's raw mode, which keeps UTF-8 intact.
     Process {
         id: reread
 

@@ -15,18 +15,13 @@ OverlayWindow {
     property point from: Qt.point(width / 2, height / 2)
     property point to: from
     property bool dragging: false
-    // A release with no press here (from the keys) takes nothing.
     property bool pressed: false
-    // Corners jump instead of springing while set.
     property bool snap: false
-    // The window being cut out for a window shot.
     property var cutting: null
-    // 0 while picking, 1 once released.
     property real release: 0
     property string pendingGeometry: ""
 
     property real phase: 0
-    // view = screen * zoom + t.
     property real zoom: 1
     property real tx: 0
     property real ty: 0
@@ -46,7 +41,6 @@ OverlayWindow {
     readonly property real selH: Math.abs(to.y - from.y)
 
     readonly property string mode: Screenshot.mode
-    // Window mode: the window the frame is on, in local coordinates.
     property var picked: null
 
     readonly property var boxes: Screenshot.windows.map(b => ({
@@ -66,7 +60,6 @@ OverlayWindow {
         return (v - ty) / zoom;
     }
 
-    // Zoom about the pointer, keeping the screen covering the view.
     function zoomAt(px: real, py: real, steps: real): void {
         const z = Math.max(1, Math.min(Theme.screenshot.zoomMax, zoom * Math.pow(Theme.screenshot.zoomStep, steps)));
         const w = screen?.width ?? width, h = screen?.height ?? height;
@@ -83,7 +76,6 @@ OverlayWindow {
         const n = Theme.screenshot.tendrilSegments;
         const left = [], right = [];
         for (let i = 0; i <= n; i++) {
-            // Only the grown part is drawn; its end tapers like a tip.
             const t = Math.max(0.001, grow) * i / n, u = 1 - t;
             const bx = u * u * u * ax + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * cx;
             const by = u * u * u * ay + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * cy;
@@ -104,7 +96,6 @@ OverlayWindow {
         return sx + (corner - sx) * release;
     }
 
-    // Pull the frame onto a box; the springs carry the corners there.
     function frame(b: var): void {
         from = Qt.point(b.x, b.y);
         to = Qt.point(b.x + b.w, b.y + b.h);
@@ -121,7 +112,6 @@ OverlayWindow {
         frame(b);
     }
 
-    // Starts a little outside the window and springs in.
     function focusFirst(b: var): void {
         if (!b)
             return;
@@ -137,7 +127,6 @@ OverlayWindow {
         Qt.callLater(() => pick(b));
     }
 
-    // Spread the frame to the screen's edges, let it settle, then take it.
     function wholeScreen(): void {
         frame({
             x: 0,
@@ -151,7 +140,6 @@ OverlayWindow {
     function commit(): void {
         if (finishing.running || !win.shown)
             return;
-        // A window shot needs a window: nothing is taken before one is picked.
         if (mode === "window" && !picked)
             return;
         if (selW < Theme.screenshot.minSelection || selH < Theme.screenshot.minSelection) {
@@ -164,7 +152,6 @@ OverlayWindow {
         finishing.start();
     }
 
-    // A window that closed or never sent a frame is taken as a region instead.
     function cutFailed(): void {
         cutFallback.stop();
         if (!cutting)
@@ -173,13 +160,11 @@ OverlayWindow {
         Screenshot.region(pendingGeometry);
     }
 
-    // The window list arrives after the overlay opens: start on the active one.
     onBoxesChanged: {
         if (shown && mode === "window" && !picked)
             focusFirst(boxes[0] ?? null);
     }
 
-    // A close mid-finish cancels the shot.
     onShownChanged: {
         if (!shown) {
             finishing.stop();
@@ -191,7 +176,6 @@ OverlayWindow {
 
     onOpened: {
         cutting = null;
-        // Only a closed overlay captures, or it photographs itself.
         if (!visible) {
             frozen.captureFrame();
             haze = 0;
@@ -207,7 +191,6 @@ OverlayWindow {
         dragging = false;
         picked = null;
         pressed = false;
-        // The screen's size: the window may be unsized yet.
         from = to = Qt.point((screen?.width ?? width) / 2, (screen?.height ?? height) / 2);
         scope.forceActiveFocus();
         if (mode === "window")
@@ -219,7 +202,6 @@ OverlayWindow {
     name: "screenshot"
     screen: Screenshot.screen ?? Quickshell.screens[0]
 
-    // A corner that trails its target on a spring.
     component Corner: QtObject {
         required property real tx
         required property real ty
@@ -227,7 +209,6 @@ OverlayWindow {
         property real y: ty
 
         Behavior on x {
-            // A region's corners are the pointer, no spring.
             enabled: !win.snap && win.mode === "window"
 
             SpringAnimation {
@@ -237,7 +218,6 @@ OverlayWindow {
         }
 
         Behavior on y {
-            // A region's corners are the pointer, no spring.
             enabled: !win.snap && win.mode === "window"
 
             SpringAnimation {
@@ -289,7 +269,6 @@ OverlayWindow {
 
         onTriggered: win.commit()
 
-        // Long enough to see the frame fill the screen before it is taken.
         interval: win.sproutDelay + win.sproutDuration + Theme.duration.shotSettle
     }
 
@@ -308,7 +287,6 @@ OverlayWindow {
 
         ScriptAction {
             script: {
-                // A window is cut from its own surface; anything else is grim.
                 const top = win.mode === "window" && win.picked ? Hyprland.toplevels.values.find(t => t && (t.address === win.picked.address || "0x" + t.address === win.picked.address)) : null;
                 if (top?.wayland) {
                     win.cutting = {
@@ -390,7 +368,6 @@ OverlayWindow {
             blur: win.haze * (1 - win.release) * (win.mode === "window" ? Theme.screenshot.blurWindow : Theme.screenshot.blur)
         }
 
-        // The selection itself stays sharp: what you frame is what you get.
         Item {
             x: tl.x
             y: tl.y
@@ -407,7 +384,6 @@ OverlayWindow {
             }
         }
 
-        // Dim everything outside the selection.
         Item {
             anchors.fill: parent
             opacity: 1 - win.release
@@ -445,14 +421,12 @@ OverlayWindow {
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
 
-            // Filled, not stroked, so it can taper.
             component Thread: ShapePath {
                 id: thread
 
                 required property real sx
                 required property real sy
                 required property QtObject corner
-                // Offsets the wave so the four do not move in step.
                 property real seed: 0
 
                 readonly property real ax: win.anchorOf(sx, corner.x)
@@ -524,7 +498,6 @@ OverlayWindow {
             }
         }
 
-        // A bead on every corner, where the thread is tied.
         Repeater {
             model: [tl, tr, bl, br]
 
@@ -547,7 +520,6 @@ OverlayWindow {
             }
         }
 
-        // Size, under the selection while dragging.
         Rectangle {
             visible: (win.dragging || win.mode === "window") && win.selW > 0
             opacity: 1 - win.release
@@ -612,7 +584,6 @@ OverlayWindow {
                 }
             }
 
-            // Scroll to zoom the frozen screen for a precise region.
             onWheel: wheel => {
                 if (win.mode !== "window")
                     win.zoomAt(wheel.x, wheel.y, wheel.angleDelta.y / 120);
@@ -621,7 +592,6 @@ OverlayWindow {
             onReleased: mouse => {
                 if (!win.pressed)
                     return;
-                // The window under the click, not wherever the frame is.
                 if (win.mode === "window") {
                     const b = win.boxAt(mouse.x, mouse.y);
                     if (!b)
@@ -647,7 +617,6 @@ OverlayWindow {
         interval: Theme.duration.cutLimit
     }
 
-    // Off screen, clipped to Hyprland's rounding; keeps transparency.
     ClippingRectangle {
         id: cutter
 
@@ -655,7 +624,6 @@ OverlayWindow {
         width: win.cutting?.w ?? 1
         height: win.cutting?.h ?? 1
         visible: win.cutting !== null
-        // Hyprland's decoration:rounding (20).
         radius: Theme.rounding.largeIncreased
         color: "transparent"
 
@@ -667,7 +635,6 @@ OverlayWindow {
                     return;
                 const file = Screenshot.newFile();
                 const ok = cutter.grabToImage(result => {
-                    // The fallback already took it, or the overlay was closed.
                     if (!win.cutting)
                         return;
                     cutFallback.stop();

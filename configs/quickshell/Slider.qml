@@ -41,7 +41,6 @@ Item {
         implicitHeight: implicitWidth
         radius: width / 2
         color: Theme.fg
-        // Grows under the finger by scale, so the track does not relayout.
         scale: drag.pressed ? (root.knobSize + Theme.spacing.hair * 2) / root.knobSize : 1
 
         Behavior on scale {
@@ -52,7 +51,6 @@ Item {
     MouseArea {
         id: drag
 
-        // In track coordinates: the hit area starts left of the track.
         function apply(x: real): void {
             root.moved(Math.max(0, Math.min(1, drag.mapToItem(track, x, 0).x / track.width)));
         }
@@ -65,7 +63,6 @@ Item {
         }
 
         anchors.fill: parent
-        // A slider thin enough to look right is thinner than a finger.
         anchors.margins: -Theme.spacing.small
         cursorShape: Qt.PointingHandCursor
     }

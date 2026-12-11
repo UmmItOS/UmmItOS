@@ -14,23 +14,19 @@ RowLayout {
     readonly property var active: root.wifi ? root.wifi.networks.values.find(n => n.connected) ?? null : null
     readonly property bool plugged: root.wired?.hasLink ?? false
 
-    // Not by signal: it changes every scan and rebuilt the rows.
     readonly property var networks: root.wifi ? [...root.wifi.networks.values].sort((a, b) => (b.connected - a.connected) || (b.known - a.known) || a.name.localeCompare(b.name)) : []
 
-    // The last failed network and why; cleared by the next attempt.
     property string failedFor: ""
     property string failReason: ""
 
     property bool popupOpen: false
     property bool menuOpen: false
-    // The strongest access point's dBm per network name, as the driver measured it.
     property var levels: ({})
     property bool scanning: false
 
     readonly property bool searching: Networking.wifiEnabled && root.wifi && root.scanning
 
     function bars(strength: real): string {
-        // NetworkManager reports 0-100; some backends hand back 0-1.
         const pct = strength > 1 ? strength / 100 : strength;
         if (pct > 0.7)
             return "wifi";
@@ -92,7 +88,6 @@ RowLayout {
         color: root.active || root.plugged ? Theme.fg : Theme.dim
     }
 
-    // NetworkManager only gives a percentage; iw's scan cache has the dBm, without root.
     Process {
         id: dump
 
@@ -152,7 +147,6 @@ RowLayout {
         acceptedButtons: Qt.RightButton
     }
 
-    // Right click: the same kind of menu a tray app gets.
     Flyout {
         onCloseRequested: root.menuOpen = false
 
@@ -222,7 +216,6 @@ RowLayout {
         busy: root.scanning && root.networks.length > 0
         checked: Networking.wifiEnabled
 
-        // Only while this flyout is open, so another screen's bar cannot stop it.
         Binding {
             target: root.wifi
             property: "scannerEnabled"
@@ -230,7 +223,6 @@ RowLayout {
             when: root.wifi !== null && root.popupOpen
         }
 
-        // Every empty case says which one it is.
         FlyoutEmpty {
             visible: !Networking.wifiEnabled || !root.wifi || root.networks.length === 0
             searching: root.searching
@@ -276,7 +268,6 @@ RowLayout {
                     function onConnectionFailed(reason: int): void {
                         root.failedFor = row.modelData.name;
                         root.failReason = root.failText(reason);
-                        // A rejected password asks again; the other failures are not the password.
                         const secrets = reason === ConnectionFailReason.NoSecrets || reason === ConnectionFailReason.WifiClientDisconnected || reason === ConnectionFailReason.WifiAuthTimeout;
                         if (secrets && root.secured(row.modelData)) {
                             root.popupOpen = false;
@@ -327,7 +318,6 @@ RowLayout {
 
                         Text {
                             visible: row.modelData.connected && !row.busy
-                            // Says what a click does.
                             text: row.hovered ? I18n.t("Disconnect") : I18n.t("Connected")
                             color: row.ink
 
@@ -356,7 +346,6 @@ RowLayout {
                             }
                         }
 
-                        // The number airodump calls PWR: nearer zero is closer.
                         Text {
                             readonly property var level: root.levels[row.modelData.name]
 
@@ -409,7 +398,6 @@ RowLayout {
                         }
                     }
 
-                    // Under the content, so the forget button gets its own click.
                     z: -1
 
                     anchors {

@@ -1,12 +1,4 @@
 #!/usr/bin/env bash
-# Checks that this machine really runs what the repo holds: the shell loaded
-# without errors, the live copies of the scripts and keybinds are current, the
-# packages and submodules are there. Prints one line per check:
-#   ok|warn|fail<TAB>group<TAB>title<TAB>detail
-# and "done<TAB>ok<TAB>warn<TAB>fail" at the end. With --fix scripts it puts
-# the repo's scripts in ~/script (the repo is their source): as links when the
-# shell is linked to the repo too, so a pull updates both, else as copies.
-# Style: https://style.ysap.sh/
 
 home_cfg=${XDG_CONFIG_HOME:-$HOME/.config}
 state=${XDG_STATE_HOME:-$HOME/.local/state}/ummitos
@@ -15,8 +7,6 @@ warn=0
 fail=0
 repo=
 
-# The repo: where the shell's config link points, else where the installer
-# recorded it, else ~/UmmItOS.
 find_repo() {
 	local link dir
 	link=$(readlink -f "$home_cfg/quickshell/ummitos" 2> /dev/null)
@@ -34,12 +24,10 @@ find_repo() {
 	return 1
 }
 
-# The shell runs straight from the repo, so a pull updates it at once.
 linked() {
 	[[ $(readlink -f "$home_cfg/quickshell/ummitos" 2> /dev/null) == "$repo/configs/quickshell" ]]
 }
 
-# say STATUS GROUP TITLE DETAIL
 say() {
 	case $1 in
 		ok) ((ok++)) ;;
@@ -136,9 +124,6 @@ check_scripts() {
 	fi
 }
 
-# Every bind of the repo's shortcuts must be in the live file: the live copy is
-# the user's own, so only missing binds are reported, never overwritten.
-# What is switched on that costs CPU and heat all the time.
 check_load() {
 	local conf=${XDG_CONFIG_HOME:-$HOME/.config}/ummitos/desktop.conf
 	if grep -qx 'fps=1' "$conf" 2> /dev/null; then
@@ -148,18 +133,16 @@ check_load() {
 	fi
 }
 
-# A health check starts a process every few seconds for as long as the container runs.
 check_docker() {
 	command -v docker > /dev/null || return 0
 	local ids name every secs total=0 frequent=0
 	ids=$(timeout 5 docker ps -q 2> /dev/null) || return 0
 	[[ -n $ids ]] || return 0
-	# shellcheck disable=SC2086 # One id per word.
+	# shellcheck disable=SC2086
 	while IFS=$'\t' read -r name every; do
 		[[ -n $name ]] || continue
 		((total++))
 		[[ -n $every ]] || continue
-		# Docker prints a duration such as 5s, 1m30s or 500ms; 0s means its default of 30 s.
 		secs=$(awk -v d="$every" 'BEGIN { s = 0; while (match(d, /^[0-9.]+(h|ms|m|s)/)) { n = substr(d, 1, RLENGTH); u = n; sub(/^[0-9.]+/, "", u); sub(/(h|ms|m|s)$/, "", n); s += n * (u == "h" ? 3600 : u == "m" ? 60 : u == "ms" ? 0.001 : 1); d = substr(d, RLENGTH + 1) } print (s == 0 ? 30 : s) }')
 		if awk -v s="$secs" 'BEGIN { exit !(s < 30) }'; then
 			((frequent++))
@@ -228,7 +211,6 @@ check_system() {
 	done
 }
 
-# The commands the shell and its scripts call; one missing breaks one feature.
 check_tools() {
 	local cmd missing=()
 	for cmd in qs hyprctl grim wl-copy wl-paste cliphist cava tesseract sqlite3 notify-send pw-play jq magick zbarimg wlrctl hypridle gpu-screen-recorder; do
@@ -241,7 +223,6 @@ check_tools() {
 	fi
 }
 
-# The input method: running, the UmmItOS popup theme chosen, a language beside English.
 check_input() {
 	local conf=$home_cfg/fcitx5/conf/classicui.conf theme
 	if ! command -v fcitx5 &> /dev/null; then
@@ -271,7 +252,6 @@ check_input() {
 	fi
 }
 
-# Things the repo ships and you may have changed: only differences are reported, never overwritten.
 check_dotfiles() {
 	local pair src dst
 	for pair in configs/kitty/kitty.conf:kitty/kitty.conf configs/fastfetch/config.jsonc:fastfetch/config.jsonc configs/starship.toml:starship.toml configs/hypr/hyprland/permissions.lua:hypr/hyprland/permissions.lua configs/hypr/hyprland/autostart.lua:hypr/hyprland/autostart.lua; do
@@ -312,7 +292,6 @@ if [[ $1 == --fix ]]; then
 	exit 0
 fi
 
-# The live ISO has no repo to compare with, and says so in this file.
 if [[ -e ${UMMITOS_LIVE_MARK:-/etc/ummitos-live} ]]; then
 	say ok Repository 'Live session' 'The try-out image: nothing is installed, so there is no repo to compare'
 	printf 'done\t%d\t%d\t%d\n' "$ok" "$warn" "$fail"

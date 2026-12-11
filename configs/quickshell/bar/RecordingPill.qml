@@ -4,7 +4,6 @@ import Quickshell
 import QtQuick
 import ".."
 
-// Shown while a screen recording runs, with its length; a click stops and saves it.
 Rectangle {
     id: root
 

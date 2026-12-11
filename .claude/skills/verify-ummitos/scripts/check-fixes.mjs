@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// check-fixes.mjs: properties that past fixes restored, on generated input. Each must hold now and fail on the code
-// just before its fix, so every property is shown to catch its bug.
-// Usage: node check-fixes.mjs   (exit 0 = all hold now and all fail on the old code)
 import { lift } from "./lift.mjs";
 
 let seed;
@@ -13,7 +10,6 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const I18n = { t: s => s };
 const describe = rev => lift("configs/quickshell/scan/Scan.qml", ["decode", "pairs", "describe"], { stubs: { I18n }, rev });
 
-// Each check returns the first input that breaks the property, or undefined.
 const checks = [
     ["696965d", "a Wi-Fi code says No password exactly when it has none", rev => {
         const run = describe(rev);
@@ -79,7 +75,6 @@ const checks = [
         for (let count = 1; count <= 6; count++)
             for (let here = 0; here < count; here++)
                 for (const delta of [1, -1]) {
-                    // The flag can be off on the workspace in use, so nothing here sets it.
                     const workspaces = times(count, (_, i) => ({ id: i, focused: false }));
                     const state = { workspaces, open: false, index: 0 };
                     lift("configs/quickshell/switcher/Switcher.qml", ["step"], { stubs: { Hyprland: { focusedWorkspace: workspaces[here] } }, state, rev })(delta);
@@ -107,7 +102,6 @@ for (const [fix, name, check] of checks) {
         now = run();
         before = run(`${fix}^`);
     } catch (e) {
-        // A crash is no proof that the property caught the bug.
         now = `error: ${e.message}`;
     }
     const ok = now === undefined && before !== undefined;

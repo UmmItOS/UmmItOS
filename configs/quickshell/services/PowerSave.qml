@@ -6,29 +6,22 @@ import Quickshell.Services.UPower
 import QtQuick
 import ".."
 
-// Power saving: on a low battery that is not charging, or when the machine is hot (Settings → Misc). Theme.powerSaving turns the animations, the frame counter and the spectrum off; here also Hyprland's blur, and back on afterwards.
 Scope {
     id: root
 
-    // "auto" follows the battery; "on" and "off" are set by `ipc call powersave force`.
     property string forced: "auto"
-    // What the battery alone says, and what the temperature says.
     property bool low: false
     property bool hot: false
-    // Hottest reading of the CPU and the GPU, in degrees C; NaN until there is one.
     property real temp: NaN
     property var sensors: []
     property var readings: ({})
     readonly property bool active: root.forced === "on" ? true : root.forced === "off" ? false : (root.low || root.hot)
-    // A blur change waits for the one in progress, then looks again.
     property bool blurBusy: false
     property bool blurAgain: false
     readonly property string blurMarker: Quickshell.env("XDG_RUNTIME_DIR") + "/ummitos-blur-off-" + Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")
     readonly property var device: UPower.displayDevice
-    // Desktops report no laptop battery, so nothing ever turns on there.
     readonly property bool present: (root.device?.isLaptopBattery ?? false) && (root.device?.isPresent ?? false)
 
-    // In below the limit on battery; out again a few points above it, so a level that hovers does not flicker.
     function decide(present: bool, onBattery: bool, pct: real, limit: real, was: bool): bool {
         if (!present || !onBattery || limit <= 0)
             return false;
@@ -38,7 +31,6 @@ Scope {
         return percent >= limit + Theme.powerSave.margin ? false : was;
     }
 
-    // In at the limit, out again below it by `cooldown`, so a temperature that hovers does not flicker.
     function decideHot(temp: real, limit: real, was: bool): bool {
         if (limit <= 0 || Number.isNaN(temp))
             return false;
@@ -47,7 +39,6 @@ Scope {
         return temp <= limit - Theme.powerSave.cooldown ? false : was;
     }
 
-    // What to do to Hyprland's blur: only ever undo what we did, so a blur the user switched off stays off.
     function blurPlan(active: bool, blurIsOn: bool, ours: bool): string {
         if (active)
             return blurIsOn && !ours ? "off" : "none";
@@ -84,7 +75,6 @@ Scope {
     Component.onCompleted: {
         root.refresh();
         finder.running = true;
-        // A blur left off by a shell that died is put back, or kept off if we are saving.
         root.applyBlur();
     }
 
@@ -128,7 +118,6 @@ Scope {
         }
     }
 
-    // The sensors that matter: the processor's and the graphics chip's.
     Process {
         id: finder
 
@@ -163,7 +152,6 @@ Scope {
         }
     }
 
-    // Only while the heat option is on; plain file reads, no process.
     Timer {
         interval: Theme.powerSave.heatPoll
         running: Settings.powerSaveHot > 0 && root.sensors.length > 0
@@ -175,7 +163,6 @@ Scope {
         }
     }
 
-    // Reads the blur and whether we turned it off, then does what blurPlan says.
     Process {
         id: probe
 
@@ -184,7 +171,6 @@ Scope {
         stdout: StdioCollector {
             onStreamFinished: {
                 const [b, ours] = text.trim().split(" ");
-                // No answer from Hyprland: leave the blur as it is.
                 const plan = b === "" || b === undefined ? "none" : root.blurPlan(root.active, b === "1", ours === "yes");
                 if (plan === "none") {
                     root.blurDone();
@@ -196,7 +182,6 @@ Scope {
         }
     }
 
-    // Turning it off leaves a marker and a watchdog that puts it back if this shell dies first.
     Process {
         id: turner
 

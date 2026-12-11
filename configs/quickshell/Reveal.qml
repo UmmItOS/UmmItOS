@@ -1,6 +1,5 @@
 import QtQuick
 
-// Closing never overshoots: below zero would map the window again.
 NumberAnimation {
     property bool opening
 

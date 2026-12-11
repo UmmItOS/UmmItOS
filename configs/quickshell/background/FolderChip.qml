@@ -4,7 +4,6 @@ import QtQuick
 import ".."
 import "../bar"
 
-// A folder chip of the wallpaper browser; `here` is the open folder.
 Rectangle {
     id: chip
 
@@ -14,7 +13,6 @@ Rectangle {
     property string here
 
     readonly property bool active: chip.here === chip.path
-    // The parent of the selected child.
     readonly property bool lit: chip.path !== "" && !chip.active && chip.here.startsWith(chip.path + "/")
 
     signal chosen(string path)

@@ -14,7 +14,6 @@ RowLayout {
             "Fcitx": "keyboard"
         })
 
-    // "ente_status_icon_1" → ente, then ente-desktop.
     function appIcon(id: string): string {
         const stem = id.replace(/_status_icon_\d+$/, "").toLowerCase();
         const apps = DesktopEntries.applications.values;
@@ -34,7 +33,6 @@ RowLayout {
 
             readonly property string source: modelData.icon
 
-            // A theme icon the theme lacks, or a pixmap that never came (…/0).
             readonly property bool missing: {
                 const themed = source.match(/^image:\/\/icon\/([^/].*)$/);
                 if (themed)

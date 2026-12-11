@@ -9,24 +9,17 @@ Singleton {
     id: root
 
     property bool open: false
-    // The folder shown: the screenshot folder, or one inside it.
     property string folder: ""
     readonly property bool atRoot: folder === Screenshot.dir
-    // The up card first, then folders, then pictures newest first: {kind: "up"|"dir"|"file", path, name, time}.
     property var shots: []
     property bool loading: false
-    // The old cards are on their way out before the next folder's arrive.
     property bool leaving: false
-    // The folder just left, so going up lands on its card.
     property string came: ""
 
     property string pending: ""
 
-    // Text typed in the search field; a picture matches when its read text contains it.
     property string query: ""
-    // Whether the shown cards should fly in: a folder does, search results do not.
     property bool flyIn: true
-    // How many pictures have their text read, out of how many there are.
     property int indexed: 0
     property int total: 0
 
@@ -43,7 +36,6 @@ Singleton {
         flyIn = true;
         load();
         open = true;
-        // Reads the text of any picture not yet read; it is a no-op while one run is going.
         if (Settings.ocrEnabled)
             Quickshell.execDetached(["sh", "-c", 'd=$(readlink -f "$1"); for s in "$d/../../script/misc/ocr-index.sh" "$HOME/script/misc/ocr-index.sh"; do [ -x "$s" ] && exec nice -n 19 "$s"; done', "sh", Quickshell.shellDir]);
         progress.restart();
@@ -74,7 +66,6 @@ Singleton {
         list.running = true;
     }
 
-    // Out first, then the new folder's cards fly in.
     function go(path: string, from: string): void {
         if (leaving)
             return;
@@ -94,7 +85,6 @@ Singleton {
             go(folder.slice(0, folder.lastIndexOf("/")), folder);
     }
 
-    // To the clipboard again; the watcher shows the usual copy pill and sound.
     function copy(path: string): void {
         const type = path.toLowerCase().endsWith(".png") ? "image/png" : path.toLowerCase().endsWith(".webp") ? "image/webp" : "image/jpeg";
         Quickshell.execDetached(["sh", "-c", 'wl-copy --type "$2" < "$1"', "sh", path, type]);
@@ -112,7 +102,6 @@ Singleton {
         interval: Theme.duration.expressiveFastSpatial
     }
 
-    // Pictures whose read text holds the query, from anywhere in the folder.
     Process {
         id: find
 
@@ -133,7 +122,6 @@ Singleton {
         }
     }
 
-    // Progress of reading the pictures' text, while the gallery is open and it is unfinished.
     Process {
         id: count
 

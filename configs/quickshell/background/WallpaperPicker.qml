@@ -13,10 +13,8 @@ OverlayWindow {
 
     property string filter: ""
 
-    // Folder paths end in "/"; ".." goes back up.
     property string folder: Wallpapers.dir
     readonly property bool atRoot: folder === Wallpapers.dir
-    // The open folder relative to the wallpaper dir; "" at the top.
     readonly property string here: folder.slice(Wallpapers.dir.length + 1)
 
     readonly property var matches: {
@@ -47,7 +45,6 @@ OverlayWindow {
         return entry.endsWith("/");
     }
 
-    // The image a folder card shows: the first one anywhere inside it.
     function coverOf(entry: string): string {
         if (entry === "..")
             return "";
@@ -71,7 +68,6 @@ OverlayWindow {
         turn.open(1);
     }
 
-    // Back up one level, landing on the folder just left.
     function up(): void {
         if (atRoot)
             return;
@@ -83,7 +79,6 @@ OverlayWindow {
         turn.open(-1);
     }
 
-    // Snap, or the carousel animates through every card between.
     function land(): void {
         const actual = Wallpapers.actual;
         folder = actual.startsWith(Wallpapers.dir + "/") ? actual.slice(0, actual.lastIndexOf("/")) : Wallpapers.dir;
@@ -112,10 +107,8 @@ OverlayWindow {
         search.forceActiveFocus();
     }
 
-    // On the flag, not on unmapping, so it does not wait for the exit.
     onShownChanged: {
         if (!shown) {
-            // A preview still pending would land after the restore and stick.
             previewDebounce.stop();
             Wallpapers.clearPreview();
         }
@@ -128,7 +121,6 @@ OverlayWindow {
     implicitHeight: Theme.picker.height
     color: "transparent"
 
-    // The rescan lands after the jump to the current one; land again.
     Connections {
         function onListChanged(): void {
             if (picker.shown && picker.filter === "")
@@ -138,7 +130,6 @@ OverlayWindow {
         target: Wallpapers
     }
 
-    // Enough wash to read type against any wallpaper, no edge, no card.
     Rectangle {
         anchors.fill: parent
         opacity: Math.min(1, picker.reveal)
@@ -179,7 +170,6 @@ OverlayWindow {
         anchors.fill: parent
         focus: true
 
-        // The name doubles as the search field.
         Column {
             id: meta
 
@@ -218,7 +208,6 @@ OverlayWindow {
                 Keys.onRightPressed: list.incrementCurrentIndex()
                 Keys.onReturnPressed: picker.apply(list.currentIndex)
 
-                // With no query to delete, Backspace goes up a folder.
                 Keys.onPressed: event => {
                     if (event.key === Qt.Key_Backspace && text === "" && !picker.atRoot) {
                         picker.up();
@@ -251,7 +240,6 @@ OverlayWindow {
                         })
                 }
 
-                // Where you are, when it is not the top.
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: search.text === "" && !picker.atRoot
@@ -263,7 +251,6 @@ OverlayWindow {
                     font.weight: Theme.weight.medium
                 }
 
-                // The bar's shuffle draws from here from now on; right-clicking its button does the same.
                 Action {
                     id: shuffleHere
 
@@ -272,10 +259,8 @@ OverlayWindow {
                     onClicked: Wallpapers.setFolder(picker.here)
 
                     anchors.verticalCenter: parent.verticalCenter
-                    // Stays laid out until the fade ends, so it leaves before the row closes up.
                     visible: opacity > 0
                     opacity: shown ? 1 : 0
-                    // Disabled, Action draws flat whatever primary says.
                     primary: true
                     icon: "shuffle"
                     label: Wallpapers.folder === picker.here ? I18n.t("Shuffling from here") : I18n.t("Shuffle from here")
@@ -321,7 +306,6 @@ OverlayWindow {
         PathView {
             id: list
 
-            // Debounced so a held arrow key does not decode every image.
             onCurrentIndexChanged: previewDebounce.restart()
 
             anchors {
@@ -350,7 +334,6 @@ OverlayWindow {
                 }
             }
 
-            // PathView wraps around at both ends; ListView cannot.
             pathItemCount: Math.max(Theme.picker.minCards, Math.floor(width / (picker.focusedWidth * Theme.picker.cardSpan)))
             preferredHighlightBegin: 0.5
             preferredHighlightEnd: 0.5
@@ -413,7 +396,6 @@ OverlayWindow {
                 readonly property bool focused: PathView.isCurrentItem
                 readonly property bool isUp: modelData === ".."
                 readonly property bool isFolder: picker.isFolder(modelData)
-                // A folder counts as confirmed when the wallpaper is inside it.
                 readonly property bool confirmed: isFolder ? Wallpapers.actual.startsWith(modelData) : modelData === Wallpapers.actual
 
                 width: picker.focusedWidth
@@ -421,7 +403,6 @@ OverlayWindow {
 
                 scale: PathView.itemScale ?? picker.shrink
 
-                // Translate, not `y`: PathView overwrites y on every update.
                 transform: Translate {
                     y: cell.PathView.itemLift ?? 0
                 }
@@ -455,7 +436,6 @@ OverlayWindow {
                         sourceSize.height: picker.focusedHeight
                     }
 
-                    // As drawn, crop included; the Image's own texture is the uncropped file.
                     ShaderEffectSource {
                         id: pictureShot
 

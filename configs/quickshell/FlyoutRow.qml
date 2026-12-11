@@ -9,12 +9,10 @@ Rectangle {
     readonly property var flyout: root.QsWindow.window?.registerKeyboardStop ? root.QsWindow.window : null
     property var registeredFlyout: null
     property var activationHandlers: []
-    // Existing callers own the row's primary pointer handler.
     readonly property var activationHandler: root.activationHandlers.find(item => item.enabled && (!(item instanceof MouseArea) || item.visible) && (item.acceptedButtons & Qt.LeftButton)) ?? null
     readonly property bool keyboardActivatable: root.visible && root.enabled && root.activationHandler !== null
     readonly property bool keyboardFocused: root.activeFocus && (root.flyout?.keyboardNavigation ?? false)
     property eventPoint keyboardPoint
-    // Content colours: readable on the accent fill once active.
     readonly property color ink: root.active ? Theme.accentOn : Theme.fg
     readonly property color inkDim: root.active ? Theme.accentOn : Theme.dim
 
@@ -48,7 +46,6 @@ Rectangle {
 
     implicitHeight: Theme.control.row
     radius: Theme.rounding.large
-    // The one in use is filled with the accent, so it cannot be missed.
     color: root.active ? Theme.accent : root.hovered ? Theme.bgTray : "transparent"
 
     Behavior on color {
@@ -62,7 +59,6 @@ Rectangle {
         cursorShape: Qt.PointingHandCursor
     }
 
-    // A separate fill survives callers that paint their own selection background.
     Rectangle {
         anchors {
             left: parent.left

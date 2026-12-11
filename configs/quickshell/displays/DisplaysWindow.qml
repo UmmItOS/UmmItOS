@@ -5,17 +5,13 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// The Win+P chooser: four ways to use the connected screens, then the screens themselves.
 OverlayWindow {
     id: win
 
     property int current: 0
-    // True while the keyboard moved the selection last; a real pointer move clears it.
     property bool keyboard: false
-    // False until the pointer really moves after opening, so a card under a still pointer does not look hovered.
     property bool pointerLive: false
 
-    // a and b: how much of the first and second screen's ink is drawn; stacked: the second sits behind the first.
     readonly property var modes: [
         {
             id: "single",
@@ -47,7 +43,6 @@ OverlayWindow {
         }
     ]
 
-    // The card for what is on now.
     readonly property int modeIndex: Math.max(0, modes.findIndex(m => m.id === Displays.mode))
 
     onOpened: {
@@ -61,7 +56,6 @@ OverlayWindow {
     name: "displays"
     scrim: Theme.shade.normal
 
-    // A screen of the little picture on a card.
     component Screen: Rectangle {
         property real level: 1
         property color ink
@@ -76,7 +70,6 @@ OverlayWindow {
         }
     }
 
-    // After an apply, or once the outputs are first read, the selection follows what is on.
     Connections {
         function onConfirmingChanged(): void {
             if (!Displays.confirming && win.shown) {
@@ -132,7 +125,6 @@ OverlayWindow {
             tone: Theme.bg
             lift: Theme.lift.panel
 
-            // Swallows clicks so they do not close the panel; a real move anywhere on it ends the keyboard cue.
             MouseArea {
                 onPositionChanged: mouse => {
                     if (win.pointerMoved(this, mouse.x, mouse.y))
@@ -177,13 +169,10 @@ OverlayWindow {
                             required property int index
 
                             readonly property bool chosen: Displays.mode === modelData.id
-                            // Qt 6 still sends hover to a disabled item, so a card that cannot apply never lights.
                             readonly property bool hovered: card.enabled && press.containsMouse && win.pointerLive
                             readonly property bool picked: win.keyboard && win.current === index
                             readonly property color ink: chosen ? Theme.accentOn : Theme.fg
-                            // Only the picture dims when the card cannot apply; the label stays readable.
                             readonly property color labelInk: enabled || chosen ? ink : Theme.dim
-                            // Duplicating puts the second screen behind and above the first.
                             readonly property real pairLeft: (Theme.displays.screenWidth + Theme.spacing.small - Theme.displays.screenShift) / 2
 
                             Accessible.onPressAction: if (card.enabled) Displays.apply(card.modelData.id)
@@ -402,11 +391,9 @@ OverlayWindow {
                     }
                 }
 
-                // Its space opens only while a change waits to be kept.
                 Item {
                     id: confirmRow
 
-                    // Wait for the fade's first frame before focusing or announcing the row.
                     readonly property bool ready: Displays.confirming && visible
 
                     onReadyChanged: if (ready) Qt.callLater(() => {

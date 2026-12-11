@@ -6,13 +6,11 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// Drawn by the shell: Qt's own menus follow the light platform theme.
 Flyout {
     id: root
 
     required property QsMenuHandle menu
 
-    // Submenus entered, innermost last.
     property var trail: []
 
     signal done
@@ -29,11 +27,9 @@ Flyout {
     QsMenuOpener {
         id: opener
 
-        // Only while open: an opener keeps the D-Bus menu live.
         menu: !root.visible ? null : root.trail.length > 0 ? root.trail[root.trail.length - 1] : root.menu
     }
 
-    // Scrolls once the menu is taller than the screen allows.
     Flickable {
         Layout.fillWidth: true
         Layout.fillHeight: true
@@ -47,7 +43,6 @@ Flyout {
             id: rows
 
             width: parent.width
-            // The same gap the flyout body puts between rows.
             spacing: Theme.spacing.medium
 
             FlyoutRow {
@@ -93,7 +88,6 @@ Flyout {
                     Layout.fillWidth: true
                     implicitHeight: modelData.isSeparator ? Theme.spacing.medium : Theme.control.row
 
-                    // A divider, not a border: the gap between two groups of rows.
                     Rectangle {
                         anchors.centerIn: parent
                         width: parent.width - Theme.spacing.medium * 2
@@ -131,7 +125,6 @@ Flyout {
                             }
 
                             IconImage {
-                                // A missing theme icon loads as a checkerboard, not an error.
                                 readonly property var themed: item.modelData.icon.match(/^image:\/\/icon\/([^/].*)$/)
 
                                 visible: item.modelData.buttonType === QsMenuButtonType.None && item.modelData.icon !== "" && status === Image.Ready && (!themed || Quickshell.iconPath(themed[1], true) !== "")
@@ -141,7 +134,6 @@ Flyout {
 
                             Text {
                                 Layout.fillWidth: true
-                                // dbusmenu marks keyboard accelerators with an underscore.
                                 textFormat: Text.PlainText
                                 text: item.modelData.text.replace(/_([^_])/g, "$1")
                                 color: item.modelData.enabled ? Theme.fg : Theme.dim

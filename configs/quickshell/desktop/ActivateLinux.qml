@@ -5,7 +5,6 @@ import Quickshell.Wayland
 import QtQuick
 import ".."
 
-// A joke: the grey "Activate" reminder another system leaves in the corner.
 Variants {
     model: Quickshell.screens
 
@@ -18,7 +17,6 @@ Variants {
 
         screen: modelData
         visible: shown > 0
-        // Outside the ummitos-* layer rule, which would blur a rectangle behind the words.
         WlrLayershell.namespace: "activate-linux"
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
@@ -37,7 +35,6 @@ Variants {
         implicitWidth: words.implicitWidth
         implicitHeight: words.implicitHeight
         color: "transparent"
-        // Clicks go to what is under it.
         mask: Region {}
 
         Behavior on shown {
