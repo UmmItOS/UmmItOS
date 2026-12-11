@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
-# Build the UmmItOS live ISO in Docker. Usage: iso/build.sh [--print-packages | --print-aur]
 set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo=$(dirname "$here")
-# The live session has no login screen and no compiler
 skipped='greetd|cage|base-devel'
 
 print_packages() {
@@ -35,7 +33,6 @@ if [[ ${1:-} != --inside ]]; then
         archlinux:latest bash /repo/iso/build.sh --inside
 fi
 
-# Inside the container, as root.
 trap 'chown -R "$HOST_UID:$HOST_GID" /work /out' EXIT
 iso=/repo/iso
 
@@ -46,13 +43,10 @@ pacman -Syu --noconfirm archiso reflector base-devel git sudo
 id builder &>/dev/null || useradd -m builder
 echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
 
-# AUR packages go into a local repo that iso/pacman.conf points at
 mkdir -p /work/local-repo /work/aur
 chown builder: /work/aur
 mapfile -t aur < <(print_aur)
 
-# Resolve dependencies: repo ones go into one pacman run (parallel makepkg -s would fight over the
-# pacman lock); ones only the AUR has (python-clickgen for the cursor theme) are built first.
 all_aur=("${aur[@]}")
 declare -A aur_deps=()
 repo_deps=()
@@ -75,7 +69,6 @@ for ((i = 0; i < ${#all_aur[@]}; i++)); do
 done
 ((${#repo_deps[@]} == 0)) || pacman -S --needed --noconfirm --asdeps "${repo_deps[@]}"
 
-# Build in rounds: a package waits until the AUR packages it needs are built and installed.
 built=" "
 pending=("${all_aur[@]}")
 failed=()
@@ -110,7 +103,6 @@ done
 rm -f /work/local-repo/ummitos-local.*
 repo-add /work/local-repo/ummitos-local.db.tar.gz /work/local-repo/*.pkg.tar.*
 
-# Stage the profile: user files from the repo, then the iso/ overlay on top.
 profile=/work/profile
 rm -rf "$profile" /work/wd
 home=$profile/airootfs/home/ummitos
@@ -125,26 +117,21 @@ while IFS='|' read -r src dest; do
         cp "/repo/$src" "$home/$dest"
     fi
 done < "$iso/copy-list"
-# The owner's wallpapers are too big for an ISO: the live image gets the one picture drawn for it.
 rm -rf "$home/.wallpaper"
 mkdir -p "$home/.wallpaper"
 cp "$iso/wallpaper/UmmItOS.jpg" "$home/.wallpaper/"
-# Oh My Zsh is not installed on the live image
 # shellcheck disable=SC2016
 sed -i 's|^source \$ZSH/oh-my-zsh.sh|[[ -r $ZSH/oh-my-zsh.sh ]] \&\& &|' "$home/.zshrc"
 # shellcheck disable=SC2016
 grep -qF '[[ -r $ZSH/oh-my-zsh.sh ]]' "$home/.zshrc" || { echo "build: .zshrc no longer sources oh-my-zsh as expected" >&2; exit 1; }
-# oh-my-zsh sets the ls colours; without it ls is plain
 printf '%s\n' "alias ls='ls --color=auto'" >> "$home/.zshrc"
 tar -C "$iso" --exclude=./work --exclude=./out --exclude=./build.sh --exclude=./README.md \
     --exclude=./packages.base --exclude=./copy-list --exclude=./wallpaper -cf - . | tar -C "$profile" -xf -
 print_packages > "$profile/packages.x86_64"
-# mkarchiso copies airootfs without file modes, so every executable is listed again.
 while IFS= read -r -d '' f; do
     p=${f#"$profile/airootfs"}
     [[ $p == *[\"\$\\]* ]] && { echo "build: cannot list $p in profiledef.sh" >&2; exit 1; }
     printf 'file_permissions+=(["%s"]="1000:1000:755")\n' "$p" >> "$profile/profiledef.sh"
 done < <(find "$home" -type f -perm -u+x -print0)
-# The profile lives in /work, so mkarchiso sees the repo's iso/ only through this copy.
 mkarchiso -v -w /work/wd -o /out "$profile"
 ls -la /out

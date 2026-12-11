@@ -7,7 +7,6 @@ import Quickshell.Services.Pipewire
 import QtQuick
 import ".."
 
-// Observes only: the keys already run wpctl and brightnessctl.
 Singleton {
     id: root
 
@@ -18,30 +17,23 @@ Singleton {
     property bool muted: false
     property bool shown: false
 
-    // Nothing should flash on screen just because the shell started.
     property bool primed: false
 
     readonly property PwNode sink: Pipewire.defaultAudioSink
     readonly property var audio: sink ? sink.audio : null
 
-    // The input method in use, shown when it switches.
     property string glyph: ""
     property string inputName: ""
-    // The methods in fcitx's group, in order, and the one in use.
     property var inputs: []
     property int inputIndex: 0
     property string current: ""
-    // id, name and label of each method, read once per profile change, so a switch shows at once.
     property var methods: []
     property real focusedAt: 0
 
-    // sysfs backlight emits no reliable inotify events, so the keys ask for a read.
     property real brightnessMax: 1
     property real brightnessRaw: 0
-    // amdgpu_bl1 here, intel_backlight elsewhere.
     property string backlight: ""
 
-    // A switch on a card already showing; the window pops the glyph and name.
     signal inputSwitched
 
     function present(newKind: string, newValue: real, newMuted: bool): void {
@@ -52,7 +44,6 @@ Singleton {
             label = "";
         }
         kind = newKind;
-        // Volume can pass 100%, up to the chosen limit.
         value = Math.max(0, Math.min(newKind === "volume" ? Audio.limit : 1, newValue));
         muted = newMuted;
         shown = true;
@@ -87,7 +78,6 @@ Singleton {
         kind = "input";
         shown = true;
         hide.restart();
-        // A card that just appeared shows the old method's place first, then slides.
         if (appearing) {
             Qt.callLater(() => root.inputIndex = index);
         } else {
@@ -96,7 +86,6 @@ Singleton {
         }
     }
 
-    // Another app's tooltip leaves the method unchanged, so nothing shows.
     function ask(quiet: bool): void {
         exact.quiet = exact.quiet || quiet;
         if (exact.running)
@@ -153,7 +142,6 @@ Singleton {
         target: Hyprland
     }
 
-    // fcitx signals a switch on key press; the tray model re-reads lazily and would miss a quick switch back.
     Process {
         id: watch
 
@@ -174,11 +162,9 @@ Singleton {
     Process {
         id: exact
 
-        // The state at start is not a switch.
         property bool quiet: false
         property bool again: false
 
-        // A switch that came while this read ran.
         onExited: if (again) {
             again = false;
             running = true;
@@ -189,7 +175,6 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 const id = text.trim();
-                // fcitx keeps a method per window: a change right after a focus change is not a switch.
                 if (id !== "" && id !== root.current)
                     root.apply(id, !exact.quiet && Date.now() - root.focusedAt > Theme.duration.imeFocus);
                 exact.quiet = false;
@@ -197,7 +182,6 @@ Singleton {
         }
     }
 
-    // fcitx or the session bus restarted.
     Timer {
         id: retry
 
@@ -206,7 +190,6 @@ Singleton {
         interval: Theme.duration.imeRetry
     }
 
-    // The group's methods; fcitx rewrites this file when they change.
     FileView {
         onFileChanged: reload()
 
@@ -228,7 +211,6 @@ Singleton {
         printErrors: false
     }
 
-    // Each method's id, name and short label (速, 倉); a keyboard's name comes from xkb, as fcitx shows it.
     Process {
         id: table
 

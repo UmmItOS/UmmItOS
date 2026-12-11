@@ -1,14 +1,12 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2153,SC1091
 
-# Source common utilities if not already sourced
 if [[ -z "$COLOR_GREEN" ]]; then
     lib_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
     # shellcheck source=lib/common.sh
     source "$lib_dir/common.sh"
 fi
 
-# Function to display the banner for the main packages installation
 display_banner_start() {
     cat <<EOF
 ${COLOR_GREY}---------------------------------------------------------${COLOR_RESET}
@@ -28,7 +26,6 @@ ${COLOR_GREY}---------------------------------------------------------${COLOR_RE
 EOF
 }
 
-# Function to display the laptop banner
 display_laptop_banner() {
     cat <<EOF
 ${COLOR_GREY}---------------------------------------------------------${COLOR_RESET}
@@ -39,7 +36,6 @@ ${COLOR_GREY}---------------------------------------------------------${COLOR_RE
 EOF
 }
 
-# Function to display the configuration copy banner
 display_config_banner() {
     cat <<EOF
 ${COLOR_GREEN}--------------------------------------------------${COLOR_RESET}
@@ -78,7 +74,6 @@ ${COLOR_GREY}---------------------------------------------------------${COLOR_RE
 EOF
 }
 
-# Function to display completion message
 display_completion_message() {
     echo "${COLOR_GREEN}:: Installation completed successfully.${COLOR_RESET}"
     echo "${COLOR_GREEN}:: Please reboot your system to apply all changes!${COLOR_RESET}"
@@ -89,9 +84,7 @@ display_completion_message() {
     echo "${COLOR_GREEN}:: ./post-install.sh --start-config${COLOR_RESET}"
 }
 
-# Draw header
 draw_header() {
-    # $1 names the installer: "Menu" or "CLI".
     local title="UmmItOS $1 Installer :D"
     local left=$(( (62 - ${#title}) / 2 ))
     echo -e "${COLOR_BLUE}╔══════════════════════════════════════════════════════════════╗"
@@ -99,7 +92,6 @@ draw_header() {
     echo -e "╚══════════════════════════════════════════════════════════════╝${COLOR_RESET}\n"
 }
 
-# Function to show current HYPRSHOT_DIR
 show_hyprshot_info() {
     local env_file="$HOME/.config/hypr/hyprland/env.lua"
     echo "${COLOR_BLUE}Current HYPRSHOT_DIR setting from $env_file:${COLOR_RESET}"

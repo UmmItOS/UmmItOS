@@ -1,6 +1,3 @@
-# gpu-screen-recorder gives gsr-kms-server cap_sys_admin so it can read the screen through KMS,
-# past Hyprland's screencopy permissions, for any program you run. UmmItOS records through the
-# portal instead, which asks first, so the capability is taken away after every install or upgrade.
 [Trigger]
 Operation = Install
 Operation = Upgrade

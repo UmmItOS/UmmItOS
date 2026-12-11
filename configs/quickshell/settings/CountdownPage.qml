@@ -8,9 +8,7 @@ import ".."
 ColumnLayout {
     id: page
 
-    // What the last Add said was wrong, in English; shown through I18n.t.
     property string problem: ""
-    // The item whose fields are open for change, or null while adding.
     property var editing: null
 
     function add(): void {

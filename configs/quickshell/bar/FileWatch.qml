@@ -1,7 +1,6 @@
 import QtQuick
 import ".."
 
-// The latest file change: + new, ~ changed, − deleted, → moved. Fades when quiet.
 Text {
     id: root
 

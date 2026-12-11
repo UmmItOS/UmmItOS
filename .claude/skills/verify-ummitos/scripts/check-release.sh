@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# release.sh on a scratch repo: it picks the newest vX.Y.Z (by number, not text), ignores -rc and other tags,
-# moves a clone onto it, and refuses a folder that is not a clone.
 set -u
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)
 rel=$root/script/misc/release.sh
@@ -10,7 +8,6 @@ fail() { echo "FAIL $*"; failed=1; }
 check() {
 	if [[ $2 == "$3" ]]; then ok "$1"; else fail "$1: got '$2', want '$3'"; fi
 }
-# The owner's git config signs tags and commits, which a scratch repo has no key for.
 g() { git -c user.email=t@example.com -c user.name=t -c tag.gpgSign=false -c commit.gpgSign=false "$@"; }
 
 tmp=$(mktemp -d)

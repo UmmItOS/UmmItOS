@@ -3,7 +3,6 @@ import Quickshell.Io
 import QtQuick
 import ".."
 
-// The built-in mic can get stuck after a sleep; only a reboot brings it back, so say so once.
 Scope {
     id: root
 
@@ -17,7 +16,6 @@ Scope {
         target: Wake
     }
 
-    // After the audio devices have come back from the sleep.
     Timer {
         id: settle
 

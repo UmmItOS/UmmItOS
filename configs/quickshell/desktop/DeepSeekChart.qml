@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// The balance since the first reading in the last week as a stepped, filled line like the bar's traffic chart; the newest reading is at the right edge.
 ColumnLayout {
     id: root
 
@@ -34,17 +33,14 @@ ColumnLayout {
             if (data.length < 2)
                 return;
             const to = DeepSeek.stamp / 1000;
-            // From the first reading, at least an hour, so a young history still fills the width.
             const from = Math.min(data[0].t, to - Theme.deepseek.keepEvery);
             const lo = data.reduce((m, s) => Math.min(m, s.v), Infinity);
             const hi = data.reduce((m, s) => Math.max(m, s.v), -Infinity);
             const room = height - Theme.bar.chartLine;
             const x = t => Math.max(0, Math.min(width, (t - from) / (to - from) * width));
-            // A flat balance sits in the middle.
             const y = v => height - Theme.bar.chartLine / 2 - (hi > lo ? (v - lo) / (hi - lo) : 0.5) * room;
             ctx.lineWidth = Theme.bar.chartLine;
             ctx.lineJoin = "round";
-            // The balance stays what it was until the next reading.
             ctx.beginPath();
             ctx.moveTo(x(data[0].t), y(data[0].v));
             for (let i = 1; i < data.length; i++) {
@@ -60,7 +56,6 @@ ColumnLayout {
             ctx.fillStyle = Qt.alpha(Theme.accentText, Theme.bar.chartFill);
             ctx.fill();
         }
-        // Not painted while hidden, so the fade-in paints once it shows.
         onVisibleChanged: if (visible)
             requestPaint()
         onWidthChanged: requestPaint()

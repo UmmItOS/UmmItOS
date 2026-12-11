@@ -1,15 +1,12 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC1091
 
-# Get the directory where this script is located
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PARENT_DIR="$(dirname "$SCRIPT_DIR")"
 
-# Source library functions
 source "$PARENT_DIR/lib/common.sh"
 source "$PARENT_DIR/lib/display-utils.sh"
 
-# Function to read packages from a file into an array
 read_packages_from_file() {
     local file_path="$1"
     local -n packages_array=$2
@@ -21,9 +18,7 @@ read_packages_from_file() {
         return 1
     fi
 
-    # Read packages from the file, skipping empty lines
     while IFS= read -r package; do
-        # Check if the line is not empty
         if [[ -n "$package" ]]; then
             packages_array+=("$package")
         fi
@@ -32,7 +27,6 @@ read_packages_from_file() {
     return 0
 }
 
-# Function to install packages with paru
 install_packages_with_paru() {
     local -n packages=$1
     local package_type="$2"
@@ -59,7 +53,6 @@ install_packages_with_paru() {
     fi
 }
 
-# Function to display packages in columns
 display_packages() {
     local -n packages=$1
     local package_type="$2"
@@ -79,7 +72,6 @@ display_packages() {
     return 0
 }
 
-# Function to install main packages
 install_main_packages() {
     # shellcheck disable=SC2034
     local main_packages=()
@@ -90,7 +82,6 @@ install_main_packages() {
     fi
 }
 
-# Function to install GPU packages
 install_gpu_packages() {
     if has_nvidiagpu; then
         echo "${COLOR_YELLOW}:: Nvidia GPU detected, but unfortunatly, this script is not support Nvidia GPU.${COLOR_RESET}"
@@ -120,7 +111,6 @@ install_gpu_packages() {
     fi
 }
 
-# Function to install laptop packages
 install_laptop_packages() {
     if ! is_laptop; then
         echo "${COLOR_YELLOW}:: Not a laptop. Skipping laptop package installation.${COLOR_RESET}"
@@ -144,16 +134,12 @@ install_gsr_hook() {
 }
 
 install_all_packages() {
-    # Display the banner
     display_banner_start
 
-    # Install main packages
     install_main_packages
 
-    # Install GPU packages
     install_gpu_packages
 
-    # Install laptop packages
     if is_laptop; then
         display_laptop_banner
         install_laptop_packages
@@ -165,7 +151,6 @@ install_all_packages() {
     install_gsr_hook
 }
 
-# install-menu.sh sources this file and call the functions themselves
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     install_all_packages
 fi

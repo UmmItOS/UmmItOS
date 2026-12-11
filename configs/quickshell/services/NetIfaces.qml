@@ -5,11 +5,9 @@ import Quickshell.Io
 import QtQuick
 import ".."
 
-// Every connected network interface and what kind it is, re-read whenever NetworkManager reports a change.
 Singleton {
     id: root
 
-    // { device, kind, name } per connected interface, loopback and helpers left out.
     property var list: []
     readonly property var main: root.list.find(i => i.kind === "Wi-Fi" || i.kind === "LAN") ?? null
     readonly property bool vpn: root.list.some(i => i.kind === "VPN")
@@ -37,7 +35,6 @@ Singleton {
             onStreamFinished: {
                 const found = [];
                 for (const line of text.split("\n")) {
-                    // -t escapes a ":" inside a connection name as "\:".
                     const m = line.match(/^((?:\\.|[^:])*):([^:]*):(connected[^:]*):(.*)$/);
                     const kind = m ? root.kind(m[1], m[2]) : "";
                     if (kind !== "")
@@ -52,7 +49,6 @@ Singleton {
         }
     }
 
-    // NetworkManager's own event stream, so nothing polls.
     Process {
         id: watch
 
@@ -67,7 +63,6 @@ Singleton {
         }
     }
 
-    // One re-read for a burst of events.
     Timer {
         id: settle
 

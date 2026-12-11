@@ -5,22 +5,17 @@ import Quickshell.Io
 import QtQuick
 import ".."
 
-// Claude Code's 5-hour and weekly usage for the desktop card, read from what its status line recorded; nothing here goes online, runs claude or polls: it reads when the status line writes.
 Singleton {
     id: root
 
     property var rows: []
-    // Claude Code is on this machine; without it nothing is read or changed. Unknown until `detected`.
     property bool available: false
     property bool detected: false
-    // Why the status line could not be set up, in English; shown through I18n.t.
     property string problem: ""
-    // The time the card counts from, in ms.
     property real now: Date.now()
     readonly property var usage: root.view(root.rows, Math.floor(root.now / 1000))
     readonly property string db: (Quickshell.env("XDG_STATE_HOME") || Settings.home + "/.local/state") + "/ummitos/claude-usage.db"
 
-    // The latest window of each kind. Usage cannot fall inside one, so the highest number is the true one.
     function view(rows: var, now: real): var {
         const out = {
             five: null,
@@ -58,13 +53,11 @@ Singleton {
         return out;
     }
 
-    // What the card says; "wait" keeps it from claiming anything before the first look.
     function face(detected: bool, available: bool, plain: real, problem: string, latest: real): string {
         if (!detected)
             return "wait";
         if (!available)
             return "absent";
-        // The newest reply came without limits: this login has none. Newer numbers outweigh it.
         if (plain > 0 && plain >= latest)
             return "other";
         if (problem !== "")
@@ -72,7 +65,6 @@ Singleton {
         return latest === 0 ? "empty" : "numbers";
     }
 
-    // When the newest reply without limits arrived, or 0.
     function noneAt(rows: var, now: real): real {
         let at = 0;
         for (const r of rows) {
@@ -84,7 +76,6 @@ Singleton {
 
     function read(): void {
         root.now = Date.now();
-        // A write during a read is read again after it.
         if (reader.running)
             reader.again = true;
         else
@@ -96,7 +87,6 @@ Singleton {
             detector.running = true;
     }
 
-    // Puts our status line into Claude Code's settings, or takes it out.
     function setup(on: bool): void {
         installer.wanted = on;
         if (!installer.running)
@@ -120,7 +110,6 @@ Singleton {
 
         property bool again: false
 
-        // A failed read prints nothing, so the card keeps what it had.
         command: ["bash", "-c", '[[ -f $1 ]] || { echo "[]"; exit; }; rows=$(sqlite3 -readonly -cmd ".timeout 2000" -json "$1" "select win, pct, resets, at from reading order by at, rowid") || exit; printf %s "${rows:-[]}"', "bash", root.db]
 
         stdout: StdioCollector {
@@ -171,7 +160,6 @@ Singleton {
             if (wanted !== applied)
                 apply();
             else if (applied)
-                // The folder may be new: watch it from here.
                 watcher.reload();
         }
     }
@@ -200,7 +188,6 @@ Singleton {
         }
     }
 
-    // In the shell itself: moves the countdown on, starting nothing.
     Timer {
         interval: Theme.claude.tick
         running: Settings.claudeShow

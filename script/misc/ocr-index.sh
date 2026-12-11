@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Reads the text out of screenshots into a SQLite table the gallery searches.
-# With no arguments it does every new or changed picture under the screenshot
-# folder; with files, just those. Style: https://style.ysap.sh/
 
 state=${XDG_STATE_HOME:-$HOME/.local/state}/ummitos
 umask 077
@@ -25,7 +22,6 @@ folder() {
 	echo "${dir:-${HYPRSHOT_DIR:-$HOME/Pictures/Screenshots}}"
 }
 
-# One picture: skip it when its time has not changed, else read and store.
 index_one() {
 	local file=$1 q mtime have tmp
 	q=${file//\'/\'\'}
@@ -33,7 +29,6 @@ index_one() {
 	have=$(sql "SELECT mtime FROM shots WHERE path = '$q'")
 	[[ $have == "$mtime" ]] && return
 	tmp=$(mktemp)
-	# Chinese is read with a space between every character; take those out.
 	OMP_THREAD_LIMIT=1 nice -n 19 tesseract "$file" stdout -l "$langs" \
 		2> /dev/null | tr '\n' ' ' \
 		| perl -CSD -pe "s/(?<=$cjk) +(?=$cjk)//g" > "$tmp"
@@ -42,7 +37,6 @@ index_one() {
 	rm -f -- "$tmp"
 }
 
-# Off in Settings > Anti-forensics: read nothing, and leave no table behind.
 if grep -qx 'ocr=0' "${XDG_CONFIG_HOME:-$HOME/.config}/ummitos/privacy.conf" \
 	2> /dev/null; then
 	exit 0
@@ -72,7 +66,6 @@ flock -n 9 || exit 0
 dir=$(folder)
 [[ -d $dir ]] || exit 0
 
-# Pictures that are gone drop out of the table.
 while IFS= read -r path; do
 	[[ -e $path ]] && continue
 	q=${path//\'/\'\'}

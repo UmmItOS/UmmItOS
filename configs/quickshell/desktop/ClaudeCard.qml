@@ -4,7 +4,6 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// Claude Code's usage: the 5-hour and weekly windows as bars, with when each resets.
 Rectangle {
     id: card
 
@@ -13,7 +12,6 @@ Rectangle {
     readonly property real latest: Math.max(card.usage.five?.at ?? 0, card.usage.week?.at ?? 0)
     readonly property string face: ClaudeUsage.face(ClaudeUsage.detected, ClaudeUsage.available, ClaudeUsage.noneAt(ClaudeUsage.rows, ClaudeUsage.now / 1000), ClaudeUsage.problem, card.latest)
     readonly property bool absent: card.face === "absent"
-    // Nothing to measure: no Claude Code, or a login without plan limits.
     readonly property bool bare: card.absent || card.face === "other"
     readonly property string note: card.absent ? I18n.t("You don't have Claude Code.") : card.face === "other" ? I18n.t("This login has no usage limits to show.") : card.face === "problem" ? I18n.t(ClaudeUsage.problem) : card.face === "empty" ? I18n.t("Numbers appear after Claude Code's next reply.") : ""
 
@@ -22,7 +20,6 @@ Rectangle {
     radius: Theme.rounding.extraLarge
     color: Theme.scrim(Theme.panelTint)
 
-    // Its window maps when the card has something to say, so this runs on each appearance; once faded it leaves the column.
     visible: opacity > 0
     opacity: card.wanted ? 1 : 0
     layer.enabled: opacity < 1

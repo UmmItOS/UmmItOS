@@ -10,21 +10,16 @@ PanelWindow {
     id: win
 
     readonly property int segments: Theme.osd.segments
-    // Volume fills against its limit, so 300% of 400% is not a full bar.
     readonly property int filled: Math.round(Osd.value / (Osd.kind === "volume" ? Audio.limit : 1) * win.segments)
     readonly property bool app: Osd.kind === "app"
     readonly property bool input: Osd.kind === "input"
-    // An input card leaves quicker: it was only a glance.
     readonly property int leave: input && !Osd.shown ? Theme.duration.imeLeave : Theme.duration.expressiveFastSpatial
 
-    // Anything past Latin (Han, kana, Hangul, bopomofo) draws in the CJK face, not a fallback Qt picks.
     function cjk(text: string): bool {
         return /[^\u0000-\u024f]/.test(text);
     }
 
-    // Mapped until the fade ends.
     visible: Osd.shown || card.opacity > 0.01
-    // No anchors: layer-shell centres it.
     WlrLayershell.namespace: "ummitos-osd"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
@@ -51,7 +46,6 @@ PanelWindow {
 
         scale: Osd.shown ? 1 : Theme.popScale
 
-        // Same length as the scale, or the unmap cut it mid-animation.
         Behavior on opacity {
             NumberAnimation {
                 duration: win.leave
@@ -86,7 +80,6 @@ PanelWindow {
                     opacity: Osd.muted ? Theme.osd.mutedIcon : 1
                 }
 
-                // The input method's own label: A, 速, 倉. It pops in when the method changes.
                 Text {
                     id: glyph
 
@@ -144,7 +137,6 @@ PanelWindow {
 
                 MaterialIcon {
                     anchors.centerIn: parent
-                    // An input method with no label of its own shows a keyboard instead of a blank.
                     visible: win.input ? Osd.glyph === "" : !win.app || appIcon.status !== Image.Ready
 
                     text: {
@@ -193,17 +185,14 @@ PanelWindow {
                     pixelSize: Osd.muted ? Theme.fontSize.extraLarge : Theme.fontSize.huge
                     weight: Theme.weight.bold
 
-                    // Tabular, or the square twitches as the digits change.
                     features: ({
                             tnum: 1
                         })
                 }
             }
 
-            // One dot per method in fcitx's group; the accent pill slides to the one in use.
             Item {
                 anchors.horizontalCenter: parent.horizontalCenter
-                // One method has nothing to switch between.
                 visible: win.input && Osd.inputs.length > 1
                 implicitWidth: dots.implicitWidth
                 implicitHeight: Theme.osd.dot
@@ -234,7 +223,6 @@ PanelWindow {
                     transform: Translate {
                         x: Osd.inputIndex * (Theme.osd.dot + dots.spacing) - (Theme.osd.dotPill - Theme.osd.dot) / 2
 
-                        // Only while on screen, the exit fade included: a focus change moves it unseen.
                         Behavior on x {
                             enabled: win.visible
 

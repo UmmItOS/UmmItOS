@@ -14,23 +14,18 @@ Singleton {
     property bool pickerOpen
     property bool browserOpen
 
-    // `actual` is confirmed; `previewPath` is what the picker hovers.
     property string actual
     property string previewPath
     readonly property string current: previewPath !== "" ? previewPath : actual
 
-    // Only the random pick reveals through a circle; the rest fade.
     property bool reveal: false
 
     property bool pendingRandom: false
 
-    // The folder the random pick draws from, relative to dir; "" is every wallpaper.
     property string folder: ""
     readonly property var inFolder: folder === "" ? [] : list.filter(p => p.startsWith(dir + "/" + folder + "/"))
-    // Falls back to everything when the chosen folder is gone or empty, so a pick never does nothing.
     readonly property var pool: inFolder.length > 0 ? inFolder : list
 
-    // Every folder holding pictures, a parent before its subfolders: {path, name, depth, count}.
     readonly property var folders: {
         const counts = {};
         for (const p of list) {
@@ -40,7 +35,6 @@ Singleton {
                 counts[key] = (counts[key] ?? 0) + 1;
             }
         }
-        // Segment by segment, so "Anime Foo" cannot fall between "Anime" and "Anime/Alya".
         return Object.keys(counts).map(k => k.split("/")).sort((a, b) => {
             for (let i = 0; i < Math.min(a.length, b.length); i++)
                 if (a[i] !== b[i])
@@ -57,15 +51,11 @@ Singleton {
         });
     }
 
-    // True only while the chosen folder still has pictures, so the bar never marks a fallback.
     readonly property bool filtered: inFolder.length > 0
     readonly property bool scanning: scan.running
-    // Set after the first scan, so views can skip animating the values it brings.
     property bool ready: false
-    // The first scan waits for both state files, or it picks over the saved wallpaper or folder.
     property int loading: 2
 
-    // "…/Anime/foo.jpg" -> "foo"
     function name(path: string): string {
         const base = path.slice(path.lastIndexOf("/") + 1);
         const dot = base.lastIndexOf(".");
@@ -98,7 +88,6 @@ Singleton {
             while (next === actual)
                 next = from[Math.floor(Math.random() * from.length)];
         set(next);
-        // Cleared once every screen has read it, not by the first to swap.
         Qt.callLater(() => reveal = false);
     }
 
@@ -111,7 +100,6 @@ Singleton {
     }
 
     function set(path: string): void {
-        // Assign first, or `current` flashes the old wallpaper for a frame.
         actual = path;
         previewPath = "";
         stateFile.setText(path);
@@ -131,7 +119,6 @@ Singleton {
         }
     }
 
-    // Recursive, so the Anime/ and Landscape/ subfolders are included.
     Process {
         id: scan
 
@@ -139,7 +126,6 @@ Singleton {
 
         stdout: StdioCollector {
             onStreamFinished: {
-                // Only a real change: a new array resets every view on it.
                 const found = text.trim().split("\n").filter(l => l !== "");
                 if (found.join("\n") !== root.list.join("\n"))
                     root.list = found;
@@ -152,7 +138,6 @@ Singleton {
         }
     }
 
-    // Remembers the wallpaper across restarts.
     FileView {
         id: stateFile
 
@@ -167,7 +152,6 @@ Singleton {
 
         path: root.statePath
         printErrors: false
-        // Never stall the UI thread on Enter to save one line of text.
         blockWrites: false
     }
 
@@ -186,13 +170,11 @@ Singleton {
         blockWrites: false
     }
 
-    // qs -c ummitos ipc call wallpaper next
     IpcHandler {
         function next(): void {
             root.setRandom();
         }
 
-        // Only a known wallpaper: GreeterSync copies it where every account can read it.
         function set(path: string): void {
             if (root.list.includes(path))
                 root.set(path);

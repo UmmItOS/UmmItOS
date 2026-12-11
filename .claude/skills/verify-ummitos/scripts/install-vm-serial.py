@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# Serial side of install-vm.sh: `login` waits for the ISO's prompt and signs in as root, `exec` runs one command and returns its exit code.
 import re, socket, sys, time, uuid
 
 ANSI = re.compile(r"\x1b(\[[0-9;?]*[A-Za-z]|\][^\x07\x1b]*(\x07|\x1b\\)|[()][A-Z0-9])")
@@ -31,7 +30,6 @@ def drain(s, until, limit):
 
 
 def login(s):
-    # A fresh boot shows "login:"; an open session answers a newline with a prompt that has no such word.
     for _ in range(40):
         s.sendall(b"\n")
         buf, _m = drain(s, lambda b: None, 2)
@@ -52,7 +50,6 @@ NOISE = re.compile(r"\d+(\.\d+)? [KMG]iB/s|\[#*-*\]|^\s*\(\s*\d+/\d+\)")
 
 
 def run(s, cmd, limit):
-    # Lines are printed as they arrive, so a long command (an install) shows where it is; progress bars are dropped.
     tag = uuid.uuid4().hex[:8]
     s.sendall(("%s\necho __EN\"\"D_%s:$?__\n" % (cmd, tag)).encode())
     rx = re.compile(rb"__END_%s:(\d+)__" % tag.encode())

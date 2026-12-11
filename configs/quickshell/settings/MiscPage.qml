@@ -2,11 +2,9 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// Small switches that belong to no other page.
 ColumnLayout {
     id: page
 
-    // The key field's last try was refused.
     property bool keyRejected: false
 
     spacing: Theme.spacing.large

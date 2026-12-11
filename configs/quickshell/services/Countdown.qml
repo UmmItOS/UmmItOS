@@ -5,15 +5,11 @@ import Quickshell.Io
 import QtQuick
 import ".."
 
-// The things you typed in Settings (an exam, a deadline), and the countdown to each. One line each in countdown.conf: local time, a tab, the title.
 Singleton {
     id: root
 
-    // [{title, at}], soonest first; at is seconds since the epoch.
     property var list: []
-    // In ms; moves on every tick, and everything below counts from it.
     property real now: Date.now()
-    // Which of the upcoming ones the card shows, and the one it was last stepped to, so a passed item does not skip one.
     property int index: 0
     property var pin: null
 
@@ -25,7 +21,6 @@ Singleton {
     }
     readonly property var current: root.upcoming[root.shown] ?? null
 
-    // The entries in `text`, soonest first; a line that is not "YYYY-MM-DDTHH:MM<TAB>title" is left out.
     function parse(text: string): var {
         const out = [];
         for (const line of text.split("\n")) {
@@ -42,7 +37,6 @@ Singleton {
         return out.sort((a, b) => a.at - b.at);
     }
 
-    // Local time to seconds, or NaN when the date is not real (a 31st of February would roll into March).
     function seconds(y: int, mo: int, d: int, h: int, mi: int): real {
         const date = new Date(y, mo - 1, d, h, mi);
         return date.getFullYear() === y && date.getMonth() === mo - 1 && date.getDate() === d && date.getHours() === h && date.getMinutes() === mi ? date.getTime() / 1000 : NaN;
@@ -56,7 +50,6 @@ Singleton {
         }).join("\n") + "\n";
     }
 
-    // "10d 15h 38m", "15h 38m", "38m"; under a minute "<1m". `left` is in seconds.
     function format(left: real): string {
         const minutes = Math.floor(Math.max(0, left) / 60);
         const d = Math.floor(minutes / 1440), h = Math.floor(minutes / 60) % 24, m = minutes % 60;
@@ -65,7 +58,6 @@ Singleton {
         return (d > 0 ? d + "d " : "") + (d > 0 || h > 0 ? h + "h " : "") + m + "m";
     }
 
-    // Entries reaching a lead (s before the start) in (before, after] ms: one notice each, the nearest lead, none once begun.
     function crossed(items: var, before: real, after: real, leads: var): var {
         const out = [];
         for (const e of items) {
@@ -87,7 +79,6 @@ Singleton {
         return out;
     }
 
-    // The checked item for what was typed, or why not: {why: "", item} or {why: "<English text>"}; the page translates it.
     function read(title: string, when: string): var {
         const name = Array.from(title.replace(/[\t\r\n\u2028\u2029]+/g, " ").trim()).slice(0, Theme.countdown.titleMax).join("").trim();
         if (name === "")
@@ -113,7 +104,6 @@ Singleton {
         };
     }
 
-    // "" when added, else the English text of what to fix.
     function add(title: string, when: string): string {
         const got = root.read(title, when);
         if (got.why === "")
@@ -121,7 +111,6 @@ Singleton {
         return got.why;
     }
 
-    // Changes one item; "" when saved, else what to fix. The card keeps showing it if it was the one it showed.
     function edit(at: real, title: string, newTitle: string, when: string): string {
         const i = root.list.findIndex(e => e.at === at && e.title === title);
         if (i < 0)
@@ -135,14 +124,12 @@ Singleton {
         return "";
     }
 
-    // The local time as the Date and time field writes it, "YYYY-MM-DD HH:MM".
     function input(at: real): string {
         const d = new Date(at * 1000);
         const two = n => String(n).padStart(2, "0");
         return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()) + " " + two(d.getHours()) + ":" + two(d.getMinutes());
     }
 
-    // The date and time for a person, in their language.
     function stamp(at: real): string {
         return new Date(at * 1000).toLocaleString(I18n.locale, I18n.t("ddd d MMM yyyy, HH:mm"));
     }
@@ -153,7 +140,6 @@ Singleton {
             root.save(root.list.filter((_, j) => j !== i));
     }
 
-    // The card's arrows: -1 or +1, around the ends.
     function step(by: int): void {
         const n = root.upcoming.length;
         if (n === 0)
@@ -176,7 +162,6 @@ Singleton {
 
     Component.onCompleted: Quickshell.execDetached(["mkdir", "-p", root.file.replace(/\/[^/]*$/, "")])
 
-    // Moves the clock, and says what was crossed since the last tick (none at start, so a reload does not repeat a notice).
     Timer {
         property real last: Date.now()
 

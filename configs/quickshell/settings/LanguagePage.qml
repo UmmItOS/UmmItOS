@@ -4,7 +4,6 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// The shell's language; each is named in itself, so it can be found whatever is showing.
 ColumnLayout {
     id: page
 

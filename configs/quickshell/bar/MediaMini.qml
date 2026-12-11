@@ -56,7 +56,6 @@ Item {
             id: bar
 
             required property int index
-            // Right half runs top to bottom, the left half mirrors it back, like the dashboard's ring.
             readonly property int slot: index < root.count / 2 ? index : root.count - 1 - index
             readonly property real level: Cava.levels[Math.round(slot * (Cava.bars - 1) / (root.count / 2 - 1))] ?? 0
 

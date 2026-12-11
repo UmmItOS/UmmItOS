@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC1091
-# The installer's screens and steps, run by install-menu.sh:
-# a checklist of steps, each run in turn, then how it went. Style:
-# https://style.ysap.sh/
 
 repo=$(cd "${BASH_SOURCE[0]%/*}/.." && pwd)
 
@@ -55,7 +52,6 @@ step_dm() {
 	bash ./install/setup-dm.sh
 }
 
-# What this machine can use; steps it cannot are listed, unticked.
 define_steps() {
 	labels=('Main packages' 'GPU packages' 'Laptop packages' 'oh-my-zsh' 'Dotfiles' 'Login screen')
 	steps=(step_main step_gpu step_laptop step_omz step_dots step_dm)
@@ -95,7 +91,6 @@ countdown_reboot() {
 	systemctl reboot
 }
 
-# Every picked step in order, no screens; stops at the first failure. The caller reboots.
 run_unattended() {
 	local i failed=0
 	for i in "${!steps[@]}"; do

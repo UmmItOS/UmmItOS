@@ -1,8 +1,5 @@
 #!/bin/sh
-# One shot: prints "pid<TAB>cpu<TAB>gpu<TAB>name" (at most 5) for processes using >= 15% of the
-# machine's CPU or >= 30% of the GPU (amdgpu gfx engine) over a 1 s window. Read-only, never kills.
 
-# Per pid: "c pid jiffies" and "g pid ns". The comm in stat can hold spaces and ')', so cut at the last ')'.
 sample() {
     awk '
         FILENAME ~ /\/stat$/ {

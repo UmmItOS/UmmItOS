@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Upgrade UmmItOS: pick what to update in a colourful menu, watch each step
-# run, then read how it went. Style: https://style.ysap.sh/
 
 dir=${BASH_SOURCE[0]%/*}
 [[ $dir == "${BASH_SOURCE[0]}" ]] && dir=.
@@ -37,20 +35,15 @@ yes=()
 assume=0
 snapshot=
 
-# Built first and installed together, so sudo asks about once instead of after every package.
 aur_upgrade=(paru -Sua --batchinstall)
 
-# What p chose for each AUR package: ask, yes (auto-yes) or skip. Empty until p is used, and then
-# a package that is not in it is skipped.
 declare -A aur_want=()
-# Whether p has been used, which Enter requires while the AUR row is ticked.
 aur_checked=0
 aur_idx=-1
 aur_names=()
 aur_texts=()
 aur_held=0
 
-# Fills aur_names and aur_texts with the AUR updates that are waiting. Returns 1 when they cannot be read.
 aur_read() {
 	local list rc line
 	aur_names=()
@@ -58,7 +51,6 @@ aur_read() {
 	aur_held=0
 	list=$(LC_ALL=C timeout 60 paru -Qua --color never 2>&1)
 	rc=$?
-	# paru exits 1 both for nothing to update and for an error.
 	((rc > 1)) && return 1
 	while IFS= read -r line; do
 		[[ $line == error:* ]] && return 1
@@ -68,16 +60,13 @@ aur_read() {
 			continue
 		fi
 		aur_names+=("${BASH_REMATCH[1]}")
-		# The new version first: on a narrow terminal the end is cut off.
 		aur_texts+=("${BASH_REMATCH[3]}, now ${BASH_REMATCH[2]}")
 	done <<< "$list"
 	return 0
 }
 
-# aur_pass ask|yes: upgrades the packages with that choice and ignores every other one waiting.
 aur_pass() {
 	local name n=0 skip=() opts=()
-	# Read again each time, so an update that has appeared since p is ignored too.
 	if ! aur_read; then
 		printf '%sCould not read the AUR list, so nothing was upgraded.%s\n' "$fg_bad" "$reset"
 		return 1
@@ -107,8 +96,6 @@ update_repos() {
 
 update_aur() {
 	local ran=0
-	# Only what p chose, and nothing when p found nothing: an update that appears later is not upgraded unseen.
-	# A package you refuse must not be followed by unattended ones, which could pull it in.
 	aur_pass ask && aur_pass yes || return 1
 	((ran)) || printf '%sNone of the AUR packages you picked has an update.%s\n' "$fg_mute" "$reset"
 	return 0
@@ -150,7 +137,6 @@ for i in "${!steps[@]}"; do
 	fi
 done
 
-# Sets the AUR row (index $1) to match aur_want.
 aur_show() {
 	local want n=0 auto=0
 	for want in "${aur_want[@]}"; do
@@ -165,7 +151,6 @@ aur_show() {
 	return 0
 }
 
-# y on the AUR row (index $1) after p: every picked package follows it.
 aur_all() {
 	local name want=ask
 	((${#aur_want[@]})) || return 0
@@ -176,7 +161,6 @@ aur_all() {
 	aur_show "$1"
 }
 
-# aur_version DIR COMMIT: the package version that commit builds.
 aur_version() {
 	git -C "$1" show "$2:.SRCINFO" 2> /dev/null | awk -F ' = ' '
 		{ gsub(/^[ \t]+/, "", $1) }
@@ -186,12 +170,10 @@ aur_version() {
 		END { print e v "-" r }'
 }
 
-# aur_base DIR VERSION: the commit to compare with, or nothing when the history does not have VERSION.
 aur_base() {
 	local commit base=
 	while IFS= read -r commit; do
 		if [[ $(aur_version "$1" "$commit") == "$2" ]]; then
-			# On to the oldest one, so an edit that kept the version is shown too.
 			base=$commit
 		elif [[ -n $base ]]; then
 			break
@@ -200,8 +182,6 @@ aur_base() {
 	printf '%s' "$base"
 }
 
-# aur_show_diff DIR NAME VERSION: what changed in the build files since VERSION, in colour. They are a stranger's, so:
-# --text, or .gitattributes could hide a file; control characters become ?, or they could hide text on screen.
 aur_show_diff() {
 	local base
 	base=$(aur_base "$1" "$3")
@@ -219,8 +199,6 @@ aur_show_diff() {
 		sed -e "s/^+.*/$fg_ok&$reset/" -e "s/^-.*/$fg_bad&$reset/" -e "s/^@@.*/$fg_accent&$reset/" -e "s/^diff .*/$bold&$reset/"
 }
 
-# r in the AUR list: read what changed in a package before upgrading it. It is downloaded apart from paru's own
-# copy, so paru still shows its review.
 aur_diff() {
 	local name=$1 work dirs
 	if ! command -v less > /dev/null; then
@@ -230,16 +208,12 @@ aur_diff() {
 	note="Downloading $name..."
 	tui_draw_select
 	note=
-	# Inside notices_dir, which goes when the updater ends.
 	work=$(mktemp -d "$notices_dir/review.XXXXXX")
 	(cd "$work" && GIT_TERMINAL_PROMPT=0 timeout 60 paru -G --color never -- "$name") &> /dev/null < /dev/null
-	# The folder has the name of the base package, which can differ.
 	dirs=("$work"/*/.git)
 	if [[ -d ${dirs[0]} ]]; then
-		# Ctrl+C in less must not end the updater.
 		trap : INT
 		tui_leave
-		# No -S or -F: they would cut off long lines, and close a short text at once.
 		aur_show_diff "${dirs[0]%/.git}" "$name" "$(pacman -Q -- "$name" | cut -d ' ' -f 2)" |
 			LESS='' LESSOPEN='' LESSSECURE=1 less -R '-P?e(end) .space or arrows to scroll, / to search, q to go back to the list'
 		tui_enter
@@ -250,7 +224,6 @@ aur_diff() {
 	rm -rf -- "$work"
 }
 
-# In the AUR list: r reviews a package, and y sets auto-yes for that package only.
 aur_key() {
 	if [[ $1 == [rR] ]]; then
 		aur_diff "${labels[cursor]}"
@@ -263,8 +236,6 @@ aur_key() {
 	return 0
 }
 
-# The AUR list, in the same checklist: its variables are local here, so the main one keeps its own.
-# Fills aur_want on Enter; returns 1 on q.
 aur_pick() {
 	local start=$1 i want
 	local labels=("${aur_names[@]}") descs=("${aur_texts[@]}") picked=() yes=() tags=()
@@ -298,7 +269,6 @@ aur_pick() {
 	done
 }
 
-# p on the AUR row: choose which packages to upgrade, and which of them run on auto-yes.
 aur_review() {
 	local row=$cursor start=ask
 	((yes[row])) && start=yes
@@ -322,7 +292,6 @@ aur_review() {
 	fi
 }
 
-# Enter does not run the AUR step before p: its packages are written by anyone, and malware has been found among them.
 update_enter() {
 	((aur_idx >= 0 && picked[aur_idx] && !aur_checked)) || return 0
 	cursor=$aur_idx
@@ -331,7 +300,6 @@ update_enter() {
 }
 tui_enter_hook=update_enter
 
-# y toggles auto-yes on the row, p picks AUR packages; n leaves, like q.
 update_key() {
 	case $1 in
 		y | Y)
@@ -362,8 +330,6 @@ update_step() {
 }
 tui_step_hook=update_step
 
-# Fills the results screen's Status box: how this run went, the run before
-# it, what is still waiting to update, and whether a reboot is due.
 update_status() {
 	local when=$1 before=$2 list rc repo=0 aur=0 flat=0 left
 	local checked=1 text up new gone
@@ -373,7 +339,6 @@ update_status() {
 	if command -v checkupdates &> /dev/null; then
 		list=$(checkupdates 2> /dev/null)
 		rc=$?
-		# 2 is "nothing to update"; anything else but 0 is a failed check.
 		if ((rc == 0)); then
 			repo=$(wc -l <<< "$list")
 		elif ((rc != 2)); then
@@ -416,7 +381,6 @@ update_status() {
 	else
 		results_info+=('ok|Nothing left to update')
 	fi
-	# A replaced kernel removes the modules of the one that is running.
 	if [[ ! -d /usr/lib/modules/$(uname -r) ]]; then
 		results_info+=('warn|Reboot needed: a new kernel was installed')
 	fi
@@ -448,7 +412,6 @@ run_steps() {
 
 countdown_reboot() {
 	local s verb=reboot what=Rebooting note=
-	# A soft reboot keeps the running kernel, whose modules a kernel update removed.
 	if ((soft)) && [[ ! -d /usr/lib/modules/$(uname -r) ]]; then
 		soft=0
 		note='A new kernel was installed, so this is a full reboot.'
@@ -477,7 +440,6 @@ if [[ ! -t 0 || ! -t 1 ]]; then
 	exit 1
 fi
 
-# The notices are fetched while the checklist is already on screen.
 notices_dir=$(mktemp -d)
 ("$dir/advisories.sh" > "$notices_dir/rows" 2> /dev/null; : > "$notices_dir/done") &
 sel_info=('mute|Checking the Arch news...')

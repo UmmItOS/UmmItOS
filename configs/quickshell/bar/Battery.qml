@@ -7,15 +7,11 @@ RowLayout {
     id: root
 
     readonly property var battery: UPower.displayDevice
-    // Desktops report no laptop battery; every state below is false then, so nothing says "charging".
     readonly property bool present: (battery?.isLaptopBattery ?? false) && (battery?.isPresent ?? false)
     readonly property real pct: battery ? battery.percentage : 1
-    // Not `state`: every Item already has one, for its States.
     readonly property int charge: battery ? battery.state : UPowerDeviceState.Unknown
 
-    // Charging from the plug, not the battery's report; not at a charge limit.
     readonly property bool charging: present && !full && charge !== UPowerDeviceState.PendingCharge && (!UPower.onBattery || charge === UPowerDeviceState.Charging)
-    // Drivers report "fully charged" briefly on plug-in; check the level.
     readonly property bool full: present && charge === UPowerDeviceState.FullyCharged && Math.round(pct * 100) >= Theme.battery.full
     readonly property bool low: present && pct < Theme.battery.low && !charging && !full
 
@@ -62,7 +58,6 @@ RowLayout {
         return "battery_1_bar";
     }
 
-    // UPower's estimate in seconds, for the way the battery is going; 0 when it has none yet.
     readonly property int seconds: (charging ? battery?.timeToFull : battery?.timeToEmpty) ?? 0
 
     function span(total: int): string {
@@ -77,7 +72,6 @@ RowLayout {
         Layout.alignment: Qt.AlignVCenter
         text: root.glyph
         color: root.tone
-        // Filled while charging so the state reads before the number does.
         fill: root.charging || root.full ? 1 : 0
 
         Behavior on color {
@@ -87,7 +81,6 @@ RowLayout {
         }
 
         SequentialAnimation on opacity {
-            // Not behind the lock, where nobody sees the bar it redraws.
             running: root.charging && !Lock.locked && !Theme.calm
             loops: Animation.Infinite
             alwaysRunToEnd: true
@@ -124,7 +117,6 @@ RowLayout {
         }
     }
 
-    // Opens the battery screen: what used the battery and why.
     TapHandler {
         onTapped: Power.toggle()
     }
@@ -135,7 +127,6 @@ RowLayout {
         cursorShape: Qt.PointingHandCursor
     }
 
-    // The level and state, and the time left when UPower knows it.
     Tip {
         anchorItem: root
         rows: [

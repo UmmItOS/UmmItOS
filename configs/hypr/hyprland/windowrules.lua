@@ -1,4 +1,3 @@
--- Fixed-size windows refuse tiling, leaving oversized borders.
 hl.window_rule({
     name = "protonvpn-float",
     match = {
@@ -37,7 +36,6 @@ hl.window_rule({
     no_initial_focus = true,
 })
 
--- Exact meeting-code title avoids matching the main browser tab.
 hl.window_rule({
     name = "google-meet-pip",
     match = {
@@ -49,7 +47,6 @@ hl.window_rule({
     no_initial_focus = true,
 })
 
--- Hiding on a special workspace keeps the share active without showing the bar.
 hl.window_rule({
     name = "browser-sharing-bar",
     match = {
@@ -63,7 +60,6 @@ hl.window_rule({
     no_shadow = true,
 })
 
--- Settings → Misc keeps "perworkspace=1" in desktop.conf; read on every open, so the switch needs no reload.
 local function one_each()
     local base = os.getenv("XDG_CONFIG_HOME") or ((os.getenv("HOME") or "") .. "/.config")
     local file = io.open(base .. "/ummitos/desktop.conf", "r")
@@ -75,7 +71,6 @@ local function one_each()
     return text:match("perworkspace=1") ~= nil
 end
 
--- Moves each tiled window past the limit to an empty workspace, naming it so a changed focus cannot redirect the move.
 local function relieve(workspace, newest)
     local limit = one_each() and 1 or 2
     local tiled = {}
@@ -93,7 +88,6 @@ local function relieve(workspace, newest)
     end
 end
 
--- A window may have no workspace yet when it opens, so look again a moment later as well.
 hl.on("window.open", function(w)
     local function check()
         local ws = w and w.workspace

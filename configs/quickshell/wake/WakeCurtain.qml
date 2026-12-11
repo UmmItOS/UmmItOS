@@ -4,18 +4,14 @@ import QtQuick
 import QtQuick.Effects
 import ".."
 
-// Circle and haze are one shader pass; the line is only scaled.
 Item {
     id: root
 
     property real dark: 0
-    // Empty on the lock, which leaves a plain veil.
     property string picture: ""
 
-    // Half the diagonal: a circle this wide reaches the corners.
     readonly property real reach: Math.hypot(width, height) / 2
 
-    // From fully closed to its soft edge past the corners.
     function radius(progress: real): real {
         return -Theme.wakeSoft + progress * (reach + Theme.wakeSoft);
     }
@@ -35,7 +31,6 @@ Item {
         }
     }
 
-    // The haze: the picture blurred, taken in by the shader, which dims it.
     Item {
         id: blurred
 
@@ -84,7 +79,6 @@ Item {
         fragmentShader: Qt.resolvedUrl("curtain.frag.qsb")
     }
 
-    // Blurred once at full width, then only scaled.
     Rectangle {
         id: pill
 
@@ -97,7 +91,6 @@ Item {
         layer.enabled: true
     }
 
-    // A wide soft halo…
     Glow {
         blurMax: Theme.wakeGlow
         blur: 1
@@ -105,7 +98,6 @@ Item {
         opacity: 1 - Wake.open * 2
     }
 
-    // …and a tighter core, so it reads as light, not haze.
     Glow {
         blurMax: Theme.spacing.large
         blur: Theme.wake.coreBlur

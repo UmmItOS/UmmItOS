@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// check-notice-links.mjs: for any notification body, Notifs.safeBody() leaves live only b, i, u, br and web links
-// that show their own address and have no user part as a browser (WHATWG) parses them.
-// Usage: node check-notice-links.mjs [revision]   (exit 0 = holds; a revision tests that commit's code)
 import { lift, source } from "./lift.mjs";
 
 const rev = process.argv[2];
@@ -15,13 +12,12 @@ function problem(body) {
             const url = new URL(href);
             return url.username || url.password ? all : "";
         } catch {
-            return ""; // No browser opens it.
+            return "";
         }
     }).replace(/<\/?[biu]>|<br\s*\/?>/gi, "");
     return rest.includes("<") ? rest.slice(rest.indexOf("<"), rest.indexOf("<") + 120) : "";
 }
 
-// Seeded, so a failure repeats.
 let seed = 1;
 const below = n => (seed = (seed * 48271) % 2147483647) % n;
 const pick = list => list[below(list.length)];
@@ -46,7 +42,6 @@ const failed = bodies.map(body => [body, problem(body)]).filter(([, why]) => why
 for (const [body, why] of failed.slice(0, 5))
     console.log(`FAIL ${JSON.stringify(body.slice(-160))}\n     left live: ${JSON.stringify(why)}`);
 
-// A safe link must stay live, or escaping everything would pass.
 const good = '<a href="https://bank.example/@user?x=1">https://bank.example/@user?x=1</a>';
 const kept = safeBody(good) === good;
 if (!kept) console.log("FAIL a plain web link did not stay live");

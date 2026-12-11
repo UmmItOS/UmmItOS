@@ -30,7 +30,6 @@ OverlayWindow {
         search.forceActiveFocus();
     }
 
-    // Deferred so a held key does not decode every entry.
     onFocusedEntryChanged: decodeDebounce.restart()
 
     shown: Launcher.open && Launcher.mode === "clipboard"
@@ -78,7 +77,6 @@ OverlayWindow {
             anchors.fill: parent
             spacing: 0
 
-            // Left: the index. Narrow on purpose — it is for scanning, not reading.
             Rectangle {
                 Layout.preferredWidth: Theme.clipboard.index
                 Layout.fillHeight: true
@@ -225,7 +223,6 @@ OverlayWindow {
                 }
             }
 
-            // Right: the entry itself, at the size it deserves.
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -242,7 +239,6 @@ OverlayWindow {
                     font.pixelSize: Theme.fontSize.larger
                 }
 
-                // Image entries: the thing you actually copied.
                 ClippingRectangle {
                     anchors {
                         fill: parent
@@ -264,7 +260,6 @@ OverlayWindow {
                     }
                 }
 
-                // Text entries: the whole thing, wrapped, scrollable.
                 Flickable {
                     anchors {
                         fill: parent
@@ -281,7 +276,6 @@ OverlayWindow {
                         id: fullText
 
                         width: parent.width
-                        // The list's preview is cut and collapsed; it stands in until the full text lands.
                         textFormat: Text.PlainText
                         text: Launcher.decodedTextId !== "" && Launcher.decodedTextId === win.focusedEntry?.id ? Launcher.decodedText : win.focusedEntry?.preview ?? ""
                         color: Theme.fg
@@ -292,11 +286,9 @@ OverlayWindow {
                     }
                 }
 
-                // Two steps, like the notification panel's.
                 ConfirmButton {
                     id: wipe
 
-                    // Closes too: the notice sits under this overlay.
                     onConfirmed: {
                         Settings.clearClipboard();
                         Launcher.open = false;
@@ -313,7 +305,6 @@ OverlayWindow {
                     hint: I18n.t("Clear all?")
                 }
 
-                // Enter is the action; say so once instead of drawing a button.
                 Text {
                     anchors {
                         right: parent.right

@@ -75,7 +75,6 @@ ColumnLayout {
             }
 
             Repeater {
-                // Static, so a new uptime updates one Text instead of rebuilding every row.
                 model: [
                     {
                         icon: "rocket_launch",
@@ -95,7 +94,6 @@ ColumnLayout {
                     id: fact
 
                     required property var modelData
-                    // Picked by key, never by the shown label, which changes with the language.
                     readonly property string value: modelData.key === "Distro" ? SysInfo.distro : modelData.key === "Uptime" ? SysInfo.uptimeText : "Hyprland"
 
                     spacing: Theme.spacing.medium
@@ -124,7 +122,6 @@ ColumnLayout {
                         }
 
                         Text {
-                            // A Layout never elides without a width cap.
                             Layout.maximumWidth: root.width / Theme.dashboard.factShare
                             textFormat: Text.PlainText
                             text: fact.value

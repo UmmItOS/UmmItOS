@@ -1,3 +1,0 @@
-# Counterexamples check.sh treats as known: "<scope> <property>: <actions>  # <id> <summary>".
-# A counterexample matches when it starts with <actions>.
-# Empty: every property holds in both scopes at the sync commit. Add a line for each new real bug, see SKILL.md, Reading a result.

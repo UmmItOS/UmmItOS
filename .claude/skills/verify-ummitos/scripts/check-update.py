@@ -56,7 +56,7 @@ class Tui:
         self.fd = master
         self.frame = ""
         self.settle()
-        self.press("j")  # pacman is the first row, AUR the second.
+        self.press("j")
 
     def put(self, name, text):
         (self.dir / name).write_text(text)
@@ -133,7 +133,7 @@ def check(name, want, got):
     print(f"{'ok  ' if ok else 'FAIL'} {name}" + ("" if ok else f"\n     expected {want}\n     got      {got}"))
 
 
-calls, frame = scenario("")  # also the screen the row text is read from
+calls, frame = scenario("")
 check("without p, Enter does not run the AUR step and says why", ([], True), (calls, "press p, choose and review first" in frame))
 check("auto-yes without p does not get round it", [], scenario("y")[0])
 
@@ -141,7 +141,7 @@ check("auto-yes without p does not get round it", [], scenario("y")[0])
 def only_pacman():
     t = Tui()
     try:
-        t.press(" \n")  # untick AUR, run what is left
+        t.press(" \n")
         return t.calls()
     finally:
         t.close()
@@ -206,7 +206,7 @@ def review(commits, mode="ok", keys="pjr"):
         place = read("review-dir").strip()
         text = re.sub(r"\x1b\[[0-9;]*m", "", read("pager"))
         frame = t.frame
-        t.press("\n")  # keep the choices, back to the main screen
+        t.press("\n")
         return text, read("pager-args"), frame, bool(place) and not Path(place).exists(), read("pager"), t.run()
     finally:
         t.close()

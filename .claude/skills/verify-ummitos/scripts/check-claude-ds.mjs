@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// check-claude-ds.mjs: ClaudeProfile.parse(), compose(), problem() and choices(), what Settings writes into claude-ds.conf.
-// Usage: node check-claude-ds.mjs [file]   (exit 0 = holds)
 import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lift } from "./lift.mjs";
@@ -40,7 +38,6 @@ const known = ["a", "b"];
 choices(known, "c");
 eq("the list is not changed", ["a", "b"], known);
 
-// Random: what compose writes, parse reads back.
 let seed = 5;
 const below = n => (seed = (seed * 48271) % 2147483647) % n;
 const word = () => Array.from({ length: 1 + below(6) }, () => "ab=[]$#.-"[below(9)]).join("");

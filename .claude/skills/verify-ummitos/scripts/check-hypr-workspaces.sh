@@ -1,11 +1,5 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2015 # ok and no never fail, so A && ok || no is safe.
-# check-hypr-workspaces.sh: the workspace rule in configs/hypr/hyprland/windowrules.lua, run in the verify stack.
-# Off: no workspace keeps more than two tiled windows. On (perworkspace=1 in desktop.conf): one each. Both while the
-# a quiet* window gives the focus back to the anchor the moment it opens, ahead of the rule under test, so the
-# focused window is never the one that just opened: a move that acts on "the active window" moves the wrong one.
-# Takes about 3 minutes.
-# Usage: check-hypr-workspaces.sh   (exit 0 = holds)
+# shellcheck disable=SC2015
 
 V=$(cd "$(dirname "$0")" && pwd)
 failed=0
@@ -20,13 +14,11 @@ conf=$(in_stack sh -c 'echo "$HOME"')/.config/ummitos/desktop.conf
 mkdir -p "${conf%/*}"
 sleep 15
 
-# <count> <seconds each lives> <quiet 0|1>: opens windows at once; quiet ones hand the focus back to the anchor.
 spawn() {
 	local class=tile
 	[[ $3 == 1 ]] && class=quiet
 	in_stack sh -c "for i in \$(seq $1); do setsid kitty --class $class\$i --title $class\$i sleep $2 > /dev/null 2>&1 & done"
 }
-# Tiled windows per workspace, as "ws=count ...", and the total.
 census() { in_stack hyprctl clients -j | jq -r '[.[] | select(.floating == false) | .workspace.name] | group_by(.) | map("\(.[0])=\(length)") | join(" ")'; }
 most() { in_stack hyprctl clients -j | jq '[.[] | select(.floating == false) | .workspace.name] | group_by(.) | map(length) | max // 0'; }
 total() { in_stack hyprctl clients -j | jq '[.[] | select(.floating == false)] | length'; }

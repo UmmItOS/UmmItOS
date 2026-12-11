@@ -1,32 +1,26 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2016,SC2015 # The commands are data in single quotes; ok and no never fail, so A && ok || no is safe.
-# check-hook-zsh.sh: the PreToolUse hook (.claude/hooks/lint.py --hook) refuses Bash commands that zsh reads differently
-# from bash. The login shell here is zsh, and "$c:script" there is a history modifier, not "the variable c, a colon, script".
-# The bad commands are ones an agent really ran in this repo and got "bad substitution" from.
-# It also refuses pkill and pgrep with -f, which matched the agent's own shell three times.
-# Usage: check-hook-zsh.sh   (exit 0 = holds)
+# shellcheck disable=SC2016,SC2015
 
 repo=$(cd "$(dirname "$0")/../../../.." && pwd)
 failed=0
 ok() { echo "ok   $1"; }
 no() { echo "FAIL $1; got: $2"; failed=1; }
 
-# <tool name> <command>: the hook's exit code, and its message on stderr in $msg.
 hook() {
 	msg=$(jq -n --arg t "$1" --arg c "$2" --arg d "$repo" '{tool_name: $t, tool_input: {command: $c}, cwd: $d}' | python3 "$repo/.claude/hooks/lint.py" --hook 2>&1 > /dev/null)
 	return $?
 }
-refused() { # <name> <command>
+refused() {
 	hook Bash "$2"
 	local rc=$?
 	if ((rc == 2)) && [[ $msg == *zsh* && $msg == *'${'* ]]; then ok "refused: $1"; else no "refused: $1" "exit $rc, message '$msg'"; fi
 }
-refused_kill() { # <name> <command>
+refused_kill() {
 	hook Bash "$2"
 	local rc=$?
 	if ((rc == 2)) && [[ $msg == *stop.sh* ]]; then ok "refused: $1"; else no "refused: $1" "exit $rc, message '$msg'"; fi
 }
-allowed() { # <name> <command> [tool]
+allowed() {
 	hook "${3:-Bash}" "$2"
 	local rc=$?
 	((rc == 0)) && ok "allowed: $1" || no "allowed: $1" "exit $rc, message '$msg'"
@@ -57,7 +51,6 @@ allowed 'a colon then a variable' 'echo "a:$b and $c:$d"'
 allowed 'a default value' 'echo "${x:-fallback}"'
 allowed 'another tool is not checked' 'git show "$c:script"' Read
 
-# What the hook did before still holds: no commit on master.
 branch=$(git -C "$repo" branch --show-current)
 if [[ $branch == master ]]; then
 	hook Bash 'git commit -m x'

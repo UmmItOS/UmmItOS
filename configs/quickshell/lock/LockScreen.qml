@@ -15,7 +15,6 @@ Scope {
 
             LockContent {
                 anchors.fill: parent
-                // The surface's screen is unset at build time.
                 screenName: surface.screen?.name || (Hyprland.focusedMonitor?.name ?? "")
                 live: screenName === Hyprland.focusedMonitor?.name
             }

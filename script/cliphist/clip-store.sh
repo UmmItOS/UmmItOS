@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
-# Run by `wl-paste --watch` on every copy: store it, and have the shell say
-# what was copied.
 
-# Check before cliphist reads stdin: password-manager entries must never reach disk.
 [ "${CLIPBOARD_STATE:-}" = data ] || exit 0
 
 history=1

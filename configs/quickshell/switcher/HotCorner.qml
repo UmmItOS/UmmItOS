@@ -3,7 +3,6 @@ import Quickshell.Wayland
 import QtQuick
 import ".."
 
-// Top layer, under fullscreen windows, so a game never trips it.
 PanelWindow {
     id: root
 

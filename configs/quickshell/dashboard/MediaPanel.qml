@@ -11,7 +11,6 @@ Item {
 
     readonly property var player: Players.active
 
-    // No real length (browser tabs): show elapsed time only.
     readonly property bool timed: (root.player?.lengthSupported ?? false) && (root.player?.length ?? 0) > 0
 
     component SkipButton: MaterialIcon {
@@ -75,7 +74,6 @@ Item {
                     id: bar
 
                     required property int index
-                    // Right half runs top to bottom, left half mirrors it back.
                     readonly property real level: Cava.levels[index < Cava.bars ? index : disc.count - 1 - index] ?? 0
 
                     x: disc.width / 2 - width / 2
@@ -108,7 +106,6 @@ Item {
                 color: Theme.bgAlt
 
                 Image {
-                    // Not `art`: an id shadows disc's `art` property.
                     id: cover
 
                     anchors.fill: parent
@@ -130,7 +127,6 @@ Item {
         }
 
         ColumnLayout {
-            // Never its natural width, or a long title pushes past the card.
             Layout.fillWidth: true
             Layout.preferredWidth: 0
             Layout.minimumWidth: 0
@@ -256,7 +252,6 @@ Item {
                 MouseArea {
                     id: seek
 
-                    // Measured against the bar, not the enlarged hit area.
                     onClicked: event => root.player.position = Math.max(0, Math.min(1, seek.mapToItem(seek.parent, event.x, 0).x / seek.parent.width)) * root.player.length
 
                     anchors.fill: parent

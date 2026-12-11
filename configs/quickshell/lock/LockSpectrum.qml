@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import ".."
 
-// The music behind the clock: Cava's bands mirrored out from the middle, lows at the centre.
 Item {
     id: spectrum
 
@@ -11,14 +10,12 @@ Item {
     readonly property real half: count / 2
     readonly property real slot: width / count
 
-    // Between two of Cava's bands, so the bars outnumber them without steps.
     function level(d: real): real {
         const at = d / Theme.lock.spectrumSpread, i = Math.floor(at), f = at - i;
         const a = Cava.levels[i] ?? 0, b = Cava.levels[i + 1] ?? a;
         return a + (b - a) * f;
     }
 
-    // Tall in the middle and low at the ends, a hill like a phone's lock screen.
     function taper(t: real): real {
         return 1 - Theme.lock.spectrumTaper * (1 - Math.cos(t * Math.PI / 2));
     }
@@ -49,7 +46,6 @@ Item {
             id: bar
 
             required property int index
-            // How far from the middle, 0 to 1.
             readonly property real out: Math.abs(index - (spectrum.count - 1) / 2) / spectrum.half
             readonly property real level: spectrum.level(bar.out * (Cava.bars - 1) * Theme.lock.spectrumSpread) * spectrum.taper(bar.out)
 
@@ -60,7 +56,6 @@ Item {
             radius: Math.max(1, width / 2)
             color: spectrum.tone(bar.out)
 
-            // Drawn once at full height and scaled, so a frame never re-lays it out.
             transform: Scale {
                 origin.y: bar.height
                 yScale: Math.max(Theme.lock.spectrumFloor, bar.level)

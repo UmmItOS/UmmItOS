@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2016,SC2015 # Stubs and filters expand later; ok and no never fail, so A && ok || no is safe.
-# check-claude.sh: what script/misc/claude-statusline.sh promises. Scratch state and config folders only;
-# curl and wget are stubs that leave a mark, so any request fails the run.
-# Usage: check-claude.sh   (exit 0 = holds)
+# shellcheck disable=SC2016,SC2015
 
 repo=$(cd "$(dirname "$0")/../../../.." && pwd)
 script=$repo/script/misc/claude-statusline.sh
@@ -14,19 +11,17 @@ for tool in curl wget nc; do
 	printf '#!/bin/sh\necho %s >> "%s/network"\n' "$tool" "$work" > "$work/bin/$tool"
 done
 chmod +x "$work/bin/"*
-# Only the tools the script needs, so a Claude Code installed on this machine is not seen.
 mkdir -p "$work/tools"
 for tool in env bash sh jq sqlite3 readlink cat cp mktemp chmod mv mkdir date rm sed seq stat awk grep ln find shred sync dirname basename sort wc tr cut sleep; do
 	ln -s "$(command -v "$tool")" "$work/tools/$tool"
 done
-# A stand-in for an installed Claude Code; "gone" takes it away.
 printf '#!/bin/sh\nexit 0\n' > "$work/claude-stub"
 chmod +x "$work/claude-stub"
 export PATH="$work/bin:$work/tools"
 
 ok() { echo "ok   $1"; }
 no() { echo "FAIL $1; got: ${2:-nothing}"; failed=1; }
-is() { # <name> <want> <got>
+is() {
 	if [[ $2 == "$3" ]]; then ok "$1"; else no "$1" "$3"; fi
 }
 
@@ -46,7 +41,6 @@ latest() { q "select cast(pct as integer) from reading where win='$1' order by a
 
 soon=$(($(date +%s) + 3600))
 later=$(($(date +%s) + 500000))
-# <session> <five pct or -> <week pct or ->
 payload() {
 	jq -cn --arg s "$1" --arg f "$2" --arg w "$3" --argjson fr "$soon" --argjson wr "$later" '
 		{session_id: $s, cwd: "/secret/project", transcript_path: "/secret/t.jsonl", model: {display_name: "M"}}
@@ -109,7 +103,6 @@ for i in $(seq 1 20); do payload "s$i" "$i" - | feed > /dev/null & done
 wait
 is '20 writers at once all land' 20 "$(rows)"
 
-# Install and uninstall touch only our own statusLine.
 cfg() { jq -c "$1" "$work/claude/settings.json" 2> /dev/null; }
 fresh
 echo '{"model":"m","hooks":{"x":1}}' > "$work/claude/settings.json"
@@ -132,7 +125,6 @@ is 'install over another statusLine: untouched' '"mine.sh"' "$(cfg .statusLine.c
 fresh
 "$script" --install; is 'no settings file yet: exit 0' 0 $?
 is 'no settings file yet: created with the line' '"command"' "$(cfg .statusLine.type)"
-# A new install has no folder yet; it is made now, so nothing has to try again later.
 fresh
 rm -rf "$work/claude"
 "$script" --install; is 'installed but never run: install exit 0' 0 $?
@@ -154,7 +146,6 @@ payload a 5 5 | feed > /dev/null
 got=$("$repo/script/misc/wipe-traces.sh" --list claude | awk -F'\t' '$1 == "file" { print $3 }')
 is 'the wipe page lists the database' "$db" "$got"
 
-# Without Claude Code.
 fresh; gone
 "$script" --check; is 'no Claude Code anywhere: --check says no' 1 $?
 "$script" --install; is 'no Claude Code: install exit 4' 4 $?
@@ -178,13 +169,11 @@ mkdir -p "$work/user/.local/bin"; cp "$work/claude-stub" "$work/user/.local/bin/
 fresh; gone
 echo '{}' > "$work/user/.claude.json"
 "$script" --check; is 'a leftover .claude.json is not an install' 1 $?
-# Running claude at all could go online, so detection only looks for the file.
 fresh
 printf '#!/bin/sh\necho ran >> "%s/ran"\n' "$work" > "$work/bin/claude"
 "$script" --check; "$script" --install; "$script" --uninstall
 [[ ! -e $work/ran ]] && ok 'claude is looked for, never run' || no 'claude is looked for, never run' ran
 
-# Taken away after the card was on: switching off still cleans up.
 fresh
 "$script" --install
 gone
@@ -209,14 +198,12 @@ fresh
 echo '{"statusLine":null}' > "$work/claude/settings.json"
 "$script" --install; is 'a null statusLine is free to take' '"command"' "$(cfg .statusLine.type)"
 
-# The installed command must run as Claude Code runs it, through a shell, from any folder.
 fresh
 mkdir -p "$work/with space"; cp "$script" "$work/with space/claude-statusline.sh"
 "$work/with space/claude-statusline.sh" --install
 out=$(payload a 7 8 | (cd / && sh -c "$(jq -r .statusLine.command "$work/claude/settings.json")"))
 is 'a path with a space still runs' '5h 7% · 7d 8%' "$out"
 
-# Other shapes of input.
 fresh
 out=$(echo '{"session_id":"a","model":{"display_name":"other"},"context_window":{"current_usage":{"input_tokens":9}}}' | feed)
 is 'another provider: no numbers stored' 0 "$(q "select count(*) from reading where win != 'none'" | grep . || echo 0)"
@@ -235,8 +222,6 @@ echo "{\"rate_limits\":{\"five_hour\":{\"used_percentage\":250,\"resets_at\":$so
 is 'over 100 is stored as 100' 100 "$(latest five)"
 is 'no session id: still stored' 1 "$(rows)"
 
-# A reply without limits is remembered once per reply, as "none": this login has no plan limits.
-# <session> <input tokens or null>
 reply() { echo "{\"session_id\":\"$1\",\"context_window\":{\"current_usage\":$([[ $2 == null ]] && echo null || echo "{\"input_tokens\":$2}")}}" | feed > /dev/null; }
 nones() { q "select count(*) from reading where win = 'none'" | grep . || echo 0; }
 fresh
@@ -258,11 +243,8 @@ is 'a session that had limits and lost them is not another login' 0 "$(nones)"
 reply b 50
 is 'another session without limits is' 1 "$(nones)"
 
-# A reply is told apart by its token counts, so unchanged numbers from a new reply still count.
-# <session> <five percent> <input tokens>
 turn() { payload "$1" "$2" - | jq -c --argjson t "$3" '.context_window.current_usage = {input_tokens: $t}' | feed > /dev/null; }
 fives() { q "select count(*) from reading where win = 'five'"; }
-# Whether the newest numbers are newer than the newest reply without limits.
 cleared() { q "select (select max(at) from reading where win = 'five') > (select max(at) from reading where win = 'none')"; }
 fresh
 turn a 20 100
@@ -286,7 +268,6 @@ reply other 15
 turn plan 20 160
 is 'and another login can take over again' 0 "$(cleared)"
 
-# The sign-in check is gone: no mode runs claude.
 fresh
 printf '#!/bin/sh\necho ran >> "%s/ran"\n' "$work" > "$work/bin/claude"
 rm -f "$work/ran"

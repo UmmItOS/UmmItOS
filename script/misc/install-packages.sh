@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
-# Opened in kitty by the settings panel's Packages page with the packages it found missing.
 
 # shellcheck source=script/misc/_ui.sh
 source "$(dirname "$0")/_ui.sh"
 
 log="$HOME/script/misc/install-packages.log"
 
-# Banner for installing packages
 echo -e "${COLOR_LIGHT_BLUE}"
 cat << "EOF"
 ╦┌┐┌┌─┐┌┬┐┌─┐┬  ┬    ╔═╗┌─┐┌─┐┬┌─┌─┐┌─┐┌─┐┌─┐

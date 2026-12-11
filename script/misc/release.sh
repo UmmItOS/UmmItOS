@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# The newest UmmItOS release (the stable vX.Y.Z tags) and moving a clone onto it.
-#   release.sh latest REPO [--fetch]   print the newest release tag (--fetch reads the remote's tags first)
-#   release.sh update REPO             fetch the tags, check out the newest release and its submodules
-# A clone on a release is detached; one on a branch is a developer's and is updated with git pull.
-# Style: https://style.ysap.sh/
 
 set -u
 

@@ -4,7 +4,6 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 
-// Read from the running Hyprland on open, so it never drifts.
 Singleton {
     id: root
 
@@ -13,7 +12,6 @@ Singleton {
 
     readonly property var order: ["Shell", "Apps", "Window", "Workspace", "Utilities", "Media"]
 
-    // Lua descriptions start with their group; hyprctl reports "__lua".
     function split(bind: var): var {
         const m = bind.description.match(/^(\w+):\s*(.*)$/);
         if (m && order.includes(m[1]))
@@ -59,19 +57,16 @@ Singleton {
             key = key.slice(4).replace(/([a-z])([A-Z])/g, "$1 $2");
         else if (key.length === 1)
             key = key.toUpperCase();
-        // A bind on a modifier's own release would read "Alt Alt".
         return mods.includes(key) ? mods : [...mods, key];
     }
 
     function build(binds: var): void {
         const byGroup = {};
-        // A release bind is not pressed by anyone: it would read "Alt" with no key.
         for (const b of binds.filter(b => b.has_description && !b.release)) {
             const parts = split(b);
             const g = parts.group;
             const description = parts.text;
             const keys = keysOf(b);
-            // "Switch to workspace 1" … "10" collapse into one row.
             const n = description.match(/^(.*?)\s*(\d+)$/);
             const rows = byGroup[g] ?? (byGroup[g] = []);
             if (n) {

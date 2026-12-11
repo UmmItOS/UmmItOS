@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// One choice of a list that drops down under the field. The row holding it needs `z` while it is open.
 Item {
     id: root
 
@@ -49,7 +48,6 @@ Item {
     Accessible.role: Accessible.ComboBox
     Accessible.name: root.label
 
-    // Under the field and list, reaching across the window: a press there closes the list and goes on to what is below.
     MouseArea {
         x: -Theme.fallbackScreen.width
         y: -Theme.fallbackScreen.height
@@ -156,7 +154,6 @@ Item {
             }
         }
 
-        // The list is see-through glass; this keeps the rows under it from showing.
         Rectangle {
             anchors.fill: parent
             radius: parent.radius
@@ -213,7 +210,6 @@ Item {
                         }
                     }
 
-                    // Takes the press, so nothing under the list gets it.
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor

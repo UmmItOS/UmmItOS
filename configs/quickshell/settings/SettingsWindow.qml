@@ -5,13 +5,10 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// UmmItOS Settings: a full-height sheet docked left, clear of the notifications and the weather card on the right; a click outside closes it.
 OverlayWindow {
     id: win
 
-    // Only a change of page while open animates; the page picked before opening just shows.
     property bool settled: false
-    // 1 when the new page is below the old one in the list, -1 when above.
     property int travel: 1
 
     onOpened: {
@@ -42,7 +39,6 @@ OverlayWindow {
         target: Settings
     }
 
-    // The old page leaves the way the pill goes, then the new one arrives from the other side.
     SequentialAnimation {
         id: swap
 
@@ -116,7 +112,6 @@ OverlayWindow {
         width: Math.min(Theme.settings.width, parent.width - Theme.spacing.extraLarge * 2)
         opacity: Math.min(1, win.reveal)
 
-        // Slides in from the edge it docks to; Translate, since the anchors own x.
         transform: Translate {
             x: -(1 - win.reveal) * panel.width
         }
@@ -128,7 +123,6 @@ OverlayWindow {
             lift: Theme.lift.sheet
         }
 
-        // Swallow clicks so they do not reach the dismiss handler.
         MouseArea {
             onClicked: panel.forceActiveFocus()
 
@@ -144,7 +138,6 @@ OverlayWindow {
             spacing: Theme.spacing.extraLarge
 
             ColumnLayout {
-                // Pinned: a page with long lines used to squeeze the sidebar until a tab's name spilled out of its pill.
                 Layout.preferredWidth: Theme.settings.sidebar
                 Layout.minimumWidth: Theme.settings.sidebar
                 Layout.maximumWidth: Theme.settings.sidebar
@@ -160,7 +153,6 @@ OverlayWindow {
                     font.weight: Theme.weight.bold
                 }
 
-                // One accent pill slides to the page in use, instead of each row filling on its own.
                 Item {
                     Layout.fillWidth: true
                     implicitHeight: entries.implicitHeight
@@ -172,7 +164,6 @@ OverlayWindow {
                         color: Theme.accent
 
                         transform: Translate {
-                            // Through count: itemAt() in a binding runs once otherwise.
                             y: tabs.count > 0 ? tabs.itemAt(Settings.order.indexOf(Settings.page))?.y ?? 0 : 0
 
                             Behavior on y {
@@ -201,13 +192,11 @@ OverlayWindow {
                             FlyoutRow {
                                 id: entry
 
-                                // The page's index in Settings.pages.
                                 required property int modelData
                                 readonly property var page: Settings.pages[entry.modelData]
 
                                 width: entries.width
                                 active: Settings.page === entry.modelData
-                                // The pill is the fill; a row only shows its hover.
                                 color: entry.hovered && !entry.active ? Theme.bgTray : "transparent"
                                 scale: press.pressed ? Theme.pressScale : 1
 
@@ -259,7 +248,6 @@ OverlayWindow {
             StackLayout {
                 id: stack
 
-                // The pages fill what the sidebar leaves; none sets the window's width.
                 Layout.fillWidth: true
                 Layout.preferredWidth: 0
                 Layout.minimumWidth: 0

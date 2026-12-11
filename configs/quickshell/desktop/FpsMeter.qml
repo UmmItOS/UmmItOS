@@ -6,7 +6,6 @@ import Quickshell.Wayland
 import QtQuick
 import ".."
 
-// A frame-rate counter in the corner, switched like cl_showfps: `ipc call fps set 1|0` or toggle.
 Scope {
     IpcHandler {
         function toggle(): void {
@@ -30,14 +29,12 @@ Scope {
 
             property real shown: Settings.fpsActive ? 1 : 0
             property int fps: 0
-            // Frames this window has swapped, and the count and wall-clock time at the last reading.
             property int swaps: 0
             property int mark: 0
             property real markTime: 0
 
             screen: modelData
             visible: shown > 0
-            // Bottom, with the weather card: windows and every shell surface cover it.
             WlrLayershell.namespace: "ummitos-fps"
             WlrLayershell.layer: WlrLayer.Bottom
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
@@ -56,7 +53,6 @@ Scope {
             implicitWidth: pill.width
             implicitHeight: pill.height
             color: "transparent"
-            // Clicks go to what is under it.
             mask: Region {}
 
             Behavior on shown {
@@ -65,7 +61,6 @@ Scope {
                 }
             }
 
-            // Counts frames really swapped: FrameAnimation's own ticks follow Qt's timer and ran past the refresh rate.
             Connections {
                 function onFrameSwapped(): void {
                     win.swaps++;
@@ -74,7 +69,6 @@ Scope {
                 target: Settings.fpsActive ? pill.Window.window : null
             }
 
-            // Redraws every tick so a frame is swapped each time the compositor allows one.
             FrameAnimation {
                 running: Settings.fpsActive
                 onTriggered: pill.Window.window?.update()
@@ -99,7 +93,6 @@ Scope {
                 }
             }
 
-            // A heavy scrim keeps the small label readable over bright wallpapers.
             Rectangle {
                 id: pill
 

@@ -15,18 +15,15 @@ OverlayWindow {
     property int size: 1
     property bool highlighter: false
 
-    // Finished strokes and the one being drawn, in screen coordinates: { color, width, alpha, points }.
     property var strokes: []
     property var current: null
     property bool panning: false
     property point panFrom
 
-    // view = screen * zoom + t.
     property real zoom: 1
     property real tx: 0
     property real ty: 0
 
-    // Screen pixels, whatever the zoom.
     readonly property real penWidth: Theme.draw.widths[size] * (highlighter ? Theme.draw.highlightWidth : 1)
 
     function zoomAt(px: real, py: real, steps: real): void {
@@ -42,7 +39,6 @@ OverlayWindow {
         ty = Math.max(height - height * zoom, Math.min(0, ty + dy));
     }
 
-    // About the pointer when it is on screen, else the middle.
     function zoomBy(steps: real): void {
         const inside = area.containsMouse;
         zoomAt(inside ? area.mouseX : width / 2, inside ? area.mouseY : height / 2, steps * Theme.draw.keySteps);
@@ -57,18 +53,15 @@ OverlayWindow {
         strokes = strokes.slice(0, -1);
     }
 
-    // The view as it is now, annotations included, onto the clipboard.
     function copy(): void {
         const file = Quickshell.env("XDG_RUNTIME_DIR") + "/ummitos-draw.png";
         view.grabToImage(result => {
             result.saveToFile(file);
-            // wl-copy alone: the clipboard watcher shows the copied pill.
             Quickshell.execDetached(["sh", "-c", 'wl-copy --type image/png < "$1"', "sh", file]);
         });
     }
 
     onOpened: {
-        // Only a closed overlay captures, or it photographs itself.
         if (!visible)
             frozen.captureFrame();
         strokes = [];
@@ -231,7 +224,6 @@ OverlayWindow {
                     return;
                 }
                 const p = stage.mapFromItem(area, mouse.x, mouse.y);
-                // Two points, so a click leaves a dot.
                 win.current = {
                     color: win.colors[win.ink],
                     width: win.penWidth / win.zoom,
@@ -251,7 +243,6 @@ OverlayWindow {
                 }
             }
 
-            // Closing mid-press never delivers the release; nothing may stay held.
             onCanceled: {
                 win.panning = false;
                 win.current = null;
@@ -267,7 +258,6 @@ OverlayWindow {
                 win.current = null;
             }
 
-            // A touchpad can send pixels with no wheel steps at all.
             onWheel: wheel => {
                 const steps = wheel.angleDelta.y !== 0 ? wheel.angleDelta.y / 120 : wheel.pixelDelta.y / Theme.draw.scrollPixels;
                 if (steps !== 0)
@@ -286,7 +276,6 @@ OverlayWindow {
             }
         }
 
-        // The pen itself, where the pointer is.
         Rectangle {
             x: area.mouseX - width / 2
             y: area.mouseY - height / 2
@@ -298,7 +287,6 @@ OverlayWindow {
             visible: area.containsMouse && !win.panning && !bar.hovered
         }
 
-        // Tools, bottom centre; it steps back while a stroke is being drawn.
         Surface {
             id: bar
 
@@ -324,7 +312,6 @@ OverlayWindow {
                 id: barHover
             }
 
-            // Swallows presses, so a click on the bar never starts a stroke.
             MouseArea {
                 anchors.fill: parent
             }

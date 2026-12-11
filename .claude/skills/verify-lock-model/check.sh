@@ -4,7 +4,7 @@ set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 spec=${1:-$here/LockModel.tla}
 version=v1.8.0
-sum=fdffef247f563ef6edbfd44958d2a82db79e7564e07cb673262d896353fa6713  # GitHub's own digest for the v1.8.0 asset on 2026-11-25; the tag is a rolling prerelease, so a new upload means a new hash: compare with `gh api repos/tlaplus/tlaplus/releases/tags/v1.8.0` before changing it
+sum=fdffef247f563ef6edbfd44958d2a82db79e7564e07cb673262d896353fa6713
 jar=${XDG_CACHE_HOME:-$HOME/.cache}/ummitos-tla/tla2tools-$version.jar
 properties=(NoUnauthenticatedUnlock NoUnlockWhileLockPending LockRequestHonoured)
 
@@ -30,7 +30,6 @@ for scope in regression full; do
 	[[ $scope == regression ]] && preview=FALSE || preview=TRUE
 	for prop in "${properties[@]}"; do
 		printf 'CONSTANT AllowPreview = %s\nSPECIFICATION Spec\nINVARIANT TypeOK\nPROPERTY %s\n' "$preview" "$prop" > "$work/LockModel.cfg"
-		# One worker: the counterexample is then the same on every run.
 		out=$(cd "$work" && java -XX:+UseParallelGC -cp "$jar" tlc2.TLC -workers 1 -deadlock -cleanup LockModel 2>&1)
 		rc=$?
 		if ((rc == 0)); then

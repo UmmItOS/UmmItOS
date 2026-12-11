@@ -1,6 +1,5 @@
 import QtQuick
 
-// A list whose rows slide in from the right, leave the same way, and the rest close up.
 ListView {
     boundsBehavior: Flickable.StopAtBounds
 
@@ -45,7 +44,6 @@ ListView {
             easing.bezierCurve: Theme.curve.standard
         }
 
-        // A displaced row keeps the cancelled add's opacity otherwise.
         NumberAnimation {
             property: "opacity"
             to: 1

@@ -15,7 +15,6 @@ OverlayWindow {
     scrim: 0
     focusMode: WlrKeyboardFocus.OnDemand
 
-    // Polling runs only while the tab showing it is on screen.
     Binding {
         target: SysInfo
         property: "onDashboard"
@@ -54,7 +53,6 @@ OverlayWindow {
             lift: Theme.lift.panel
         }
 
-        // Swallow clicks so they do not reach the dismiss handler.
         MouseArea {
             anchors.fill: parent
         }
@@ -94,7 +92,6 @@ OverlayWindow {
                             font.family: Theme.fontDisplay
                             font.pixelSize: Theme.fontSize.large
                             font.weight: Theme.weight.bold
-                            // Sinks under the finger, springs back on release.
                             scale: press.pressed ? Theme.pressScale : 1
 
                             Behavior on scale {
@@ -127,7 +124,6 @@ OverlayWindow {
                 Rectangle {
                     id: indicator
 
-                    // itemAt() is a call; read through count so it re-runs.
                     readonly property Item target: tabs.count > Dashboard.tab ? tabs.itemAt(Dashboard.tab) : null
 
                     anchors.bottom: parent.bottom
@@ -137,7 +133,6 @@ OverlayWindow {
                     radius: Theme.rounding.full
                     color: Theme.accentText
 
-                    // Only while open, so a tab opened from the bar does not slide in.
                     Behavior on x {
                         enabled: Dashboard.open
 

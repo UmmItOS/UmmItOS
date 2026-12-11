@@ -5,7 +5,6 @@ import QtQuick.Layouts
 import Quickshell.Bluetooth as Bluez
 import ".."
 
-// What the computer is connected through, quietly; the pointer reads out every interface.
 RowLayout {
     id: root
 
@@ -72,7 +71,6 @@ RowLayout {
         size: Theme.icon.small
     }
 
-    // The glyph alone did not say what it was.
     Text {
         Layout.alignment: Qt.AlignVCenter
         visible: NetIfaces.vpn

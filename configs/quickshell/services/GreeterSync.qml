@@ -2,7 +2,6 @@ import Quickshell
 import QtQuick
 import ".."
 
-// Keeps the login screen's copy of the wallpaper and accent current; the greeter cannot read this home.
 Scope {
     id: root
 

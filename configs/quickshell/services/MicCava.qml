@@ -7,22 +7,17 @@ import Quickshell.Services.Pipewire
 import QtQuick
 import ".."
 
-// The microphone's level, drawn beside the clock. With Settings > Bar > "Show the microphone level" off it listens only while another app is already recording; on, it keeps the mic open for the bars.
 Singleton {
     id: root
 
     readonly property int bars: 24
     property list<real> levels: []
-    // Discs showing the bars, one per screen.
     property int viewers: 0
 
-    // Names of input sources whose active port is really available (a jack with a mic in it, or a USB mic). Read from pactl, since Quickshell cannot see a port's availability.
     property var availNames: []
-    // The source to draw: the default if its jack is available, else the first available one.
     readonly property var source: (Pipewire.defaultAudioSource && availNames.includes(Pipewire.defaultAudioSource.name) ? Pipewire.defaultAudioSource : inputs[0]) ?? null
     readonly property bool present: inputs.length > 0
     readonly property bool muted: source?.audio?.muted ?? false
-    // Another app records from a microphone (our own cava stream does not count).
     readonly property bool inUse: Pipewire.nodes.values.some(n => n.isStream && !n.isSink && n.name !== "cava")
     readonly property bool running: viewers > 0 && (Settings.micListen || inUse) && !muted && present && !Theme.powerSaving
 
@@ -43,13 +38,10 @@ frame_delimiter = 10
 noise_reduction = 30
 `
 
-    // What was last said about the microphone, shown beside the disc for a while: a sensor's report.
     property string note: ""
     readonly property bool noting: noteTimer.running
-    // The first reading is the state at start, not news.
     property bool settled: false
 
-    // kind: "info" a device arrived, "muted" you muted it, "on" you unmuted it, "gone" it is not there. Red is off or missing, green is on.
     property string noteKind: "info"
 
     function say(text: string, kind: string): void {
@@ -58,7 +50,6 @@ noise_reduction = 30
         noteTimer.restart();
     }
 
-    // You muted or unmuted it (the disc, or a key): the device is still there.
     onMutedChanged: {
         if (settled && present)
             say(muted ? I18n.t("Microphone muted") : I18n.t("Microphone on"), muted ? "muted" : "on");
@@ -69,7 +60,6 @@ noise_reduction = 30
             source.audio.muted = !source.audio.muted;
     }
 
-    // The input nodes with a mic actually plugged in, not every input device a card exposes.
     readonly property var inputs: Pipewire.nodes.values.filter(n => root.availNames.includes(n.name))
     property var known: []
 
@@ -77,7 +67,6 @@ noise_reduction = 30
         return node.description || node.nickname || node.name;
     }
 
-    // Plugged in or pulled out: say which, and say so when none is left.
     onInputsChanged: {
         const now = inputs.map(n => n.name);
         if (settled) {
@@ -107,7 +96,6 @@ noise_reduction = 30
             levels = [];
     }
 
-    // A jack plug or unplug does not change the node set, so watch pactl's events too.
     Connections {
         function onValuesChanged(): void {
             availDebounce.restart();
@@ -123,7 +111,6 @@ noise_reduction = 30
         onTriggered: avail.running = true
     }
 
-    // Reads which input sources have an available active port.
     Process {
         id: avail
 
@@ -134,7 +121,6 @@ noise_reduction = 30
         }
     }
 
-    // pactl's own events: a mic plugged into or out of the jack fires a source change.
     Process {
         running: true
         command: ["pactl", "subscribe"]

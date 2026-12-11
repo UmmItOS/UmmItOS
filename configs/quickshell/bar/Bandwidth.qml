@@ -4,11 +4,9 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// Throughput, as sampled by the Net service. One bar per screen, one sampler.
 RowLayout {
     id: root
 
-    // A threshold rather than zero, so the arrows do not flicker on idle chatter.
     readonly property real busyAt: Theme.bar.busyAt
 
     spacing: 0
@@ -17,7 +15,6 @@ RowLayout {
         required property string glyph
         required property real value
 
-        // Nothing here may fill: it would eat the bar's centring.
         spacing: Theme.spacing.extraSmall
 
         MaterialIcon {

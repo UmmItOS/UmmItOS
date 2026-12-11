@@ -81,7 +81,6 @@ PanelWindow {
                 Layout.alignment: Qt.AlignVCenter
                 icon: "keyboard_double_arrow_right"
                 label: Toolbox.open ? "Hide tools" : "Show tools"
-                // First in the pill, so it stays under the pointer while the tools unfold beside it; turns to point back once open.
                 rotation: Toolbox.open ? 180 : 0
 
                 Behavior on rotation {
@@ -95,8 +94,6 @@ PanelWindow {
                 }
             }
 
-            // The tools fold away behind the toggle; the pill has to really shrink, so this one
-            // holder animates its width, while the tools themselves slide, fade and sharpen.
             Item {
                 id: fold
 
@@ -106,7 +103,6 @@ PanelWindow {
                 implicitWidth: tools.implicitWidth * progress
                 implicitHeight: tools.implicitHeight
                 clip: true
-                // Fully folded, the tools are gone, so nothing can be clicked through the fold.
                 visible: progress > 0
 
                 Behavior on progress {
@@ -132,7 +128,6 @@ PanelWindow {
                     }
 
                     transform: Translate {
-                        // Out from behind the toggle, to its right.
                         x: -(1 - fold.progress) * Theme.spacing.extraLarge
                     }
 
@@ -183,7 +178,6 @@ PanelWindow {
                     BarButton {
                         onClicked: Scan.start(bar.screen)
 
-                        // A second of grim and zbar: the spinner says it heard the click.
                         icon: Scan.scanning ? "" : "qr_code_scanner"
                         label: "Scan QR codes"
 
@@ -202,7 +196,6 @@ PanelWindow {
             }
         }
 
-        // Last in the row, so its coming and going moves nothing else.
         FileWatch {
             Layout.alignment: Qt.AlignVCenter
         }
@@ -254,14 +247,12 @@ PanelWindow {
         }
     }
 
-    // The same on the other side of the clock.
     MediaMini {
         anchors.right: clockColumn.left
         anchors.rightMargin: Theme.spacing.large
         anchors.verticalCenter: parent.verticalCenter
     }
 
-    // The microphone on the other side, so the clock has something on each.
     MicMini {
         id: mic
 
@@ -270,7 +261,6 @@ PanelWindow {
         anchors.verticalCenter: parent.verticalCenter
     }
 
-    // Beside the microphone, so none of it moves the centre or the clusters.
     Row {
         anchors.left: mic.right
         anchors.leftMargin: Theme.spacing.large
@@ -286,7 +276,6 @@ PanelWindow {
         }
     }
 
-    // On the screen's centre line, not between spacers, so it never drifts.
     ColumnLayout {
         id: clockColumn
 

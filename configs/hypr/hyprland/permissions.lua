@@ -1,4 +1,3 @@
--- Permission changes need a Hyprland restart; they are not applied on reload.
 hl.config({ ecosystem = { enforce_permissions = true } })
 
 local function allow(binary)

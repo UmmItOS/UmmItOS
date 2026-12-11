@@ -5,7 +5,6 @@ import Quickshell.Io
 import QtQuick
 import ".."
 
-// Runs only while shown and playing.
 Singleton {
     id: root
 
@@ -14,7 +13,6 @@ Singleton {
 
     readonly property bool running: (Players.watched || Players.barViewers > 0 || Players.cardViewers > 0) && (Players.active?.isPlaying ?? false) && !Theme.powerSaving
 
-    // Own config, not the user's; noise_reduction 20 follows the beat.
     readonly property string config: `[general]
 bars = ${bars}
 framerate = ${Theme.cava.framerate}

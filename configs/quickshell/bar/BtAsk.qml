@@ -6,15 +6,12 @@ import Quickshell.Bluetooth as Bluez
 import QtQuick
 import ".."
 
-// The Bluetooth pairing agent: bluetoothctl asks yes or no, the shell's dialog answers.
 Singleton {
     id: root
 
     property bool open: false
-    // "pair" with a passkey to compare, or "service" for a paired device asking to connect.
     property string kind: ""
     property string passkey: ""
-    // Kept after closing, so the dialog's exit still shows them.
     property string name: ""
 
     function answer(yes: bool): void {
@@ -24,9 +21,6 @@ Singleton {
         agent.write(yes ? "yes\n" : "no\n");
     }
 
-    // A device's name reaches the same output as it was sent, so only a last line that is the agent's own
-    // question, right after BlueZ's "Request ..." line, counts. The request carries no address, so the name is
-    // known only for the device this computer is pairing.
     function heard(chunk: string): void {
         const lines = chunk.replace(/\x1b\[[0-9;]*[A-Za-z]|[\x01\x02]/g, "").split(/[\r\n]+/).map(l => l.trim()).filter(l => l !== "");
         const asked = lines[lines.length - 2] ?? "";
@@ -50,15 +44,12 @@ Singleton {
         stdinEnabled: true
         command: ["bluetoothctl"]
 
-        // Questions end without a newline, so split on their ending; heard() checks the rest.
-        // ponytail: a pairing cancelled by the device leaves the dialog up; the late answer is ignored by bluetoothctl.
         stdout: SplitParser {
             splitMarker: "(yes/no): "
             onRead: data => root.heard(data)
         }
     }
 
-    // bluetoothd restarted, or was not up yet.
     Timer {
         id: retry
 

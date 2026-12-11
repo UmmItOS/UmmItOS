@@ -8,12 +8,10 @@ import ".."
 ColumnLayout {
     id: page
 
-    // The typed folder was not a full path; the hint says so until the next edit.
     property bool folderRejected: false
 
     spacing: Theme.spacing.large
 
-    // A title and a hint on the left, its control on the right.
     component Setting: RowLayout {
         id: setting
 
@@ -81,7 +79,6 @@ ColumnLayout {
             radius: width / 2
             color: Recorder.recording ? Theme.urgent : Theme.good
 
-            // A halo that breathes out from the dot; scaled, never resized.
             Rectangle {
                 id: halo
 
@@ -169,7 +166,6 @@ ColumnLayout {
                 Keys.onEnterPressed: page.folderRejected = !Settings.setFolder(text)
                 onTextEdited: page.folderRejected = false
 
-                // Leaving the field unsaved puts the saved folder back.
                 onActiveFocusChanged: if (!activeFocus) {
                     page.folderRejected = false;
                     text = Qt.binding(() => Settings.tilde(Settings.folder));
@@ -282,7 +278,6 @@ ColumnLayout {
             id: file
 
             required property var modelData
-            // The first click on the bin asks; the second moves it to the Trash.
             property bool confirming: false
 
             onHoveredChanged: if (!hovered)
@@ -359,7 +354,6 @@ ColumnLayout {
                 }
             }
 
-            // Both handlers see a tap on the bin; that one is the bin's alone.
             TapHandler {
                 onTapped: if (!binHover.hovered)
                     Settings.openFile(file.modelData.path)

@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# UmmItOS installer front door, run from the Arch ISO: asks how to encrypt the disk, then runs archinstall.
-# usage: bash <(curl -fsSL <raw url of this file>)
-# Tests skip the questions with UMMITOS_CHOICE=standard|full, UMMITOS_DISK, UMMITOS_YES=1 and add archinstall flags with UMMITOS_ARCHINSTALL_ARGS.
-# Style: https://style.ysap.sh/
 
 set -euo pipefail
 

@@ -11,31 +11,23 @@ Singleton {
 
     property bool open: false
     property int index: 0
-    // Pinned: the Alt release no longer closes it.
     property bool pinned: false
     property bool overviewing: false
 
-    // Entries go null while workspaces are created and destroyed.
     readonly property var workspaces: [...Hyprland.workspaces.values].filter(w => w && w.id > 0).sort((a, b) => a.id - b.id)
 
-    // The selection follows its workspace when others come and go.
     property int selectedId: -1
-    // Hyprland.focusedWorkspace lags a commit by a beat, so Alt+Tab starts from what we last knew.
     property int currentId: -1
 
     readonly property string shotPath: Quickshell.env("XDG_RUNTIME_DIR") + "/ummitos-overview/screen.ppm"
     property bool shotReady: false
     property int shotCount: 0
     readonly property string shotUrl: "file://" + shotPath + "?" + shotCount
-    // The workspace the overview opened on: the picture only matches it.
     property int startId: -1
     readonly property int startIndex: workspaces.findIndex(w => w.id === startId)
-    // Captures and decode happen here, off the zoom's first frames.
     property bool warming: false
-    // The hot corner fired; the window ripples the corner.
     signal cornerHit
 
-    // What a key does. The selection moves while Alt is held; once Alt is up, any other key lets go, so it never stays open.
     function act(key: int, modifiers: int, pinned: bool, columns: int): var {
         const op = (name, by) => ({
                 step: by,
@@ -71,7 +63,6 @@ Singleton {
 
         if (!open) {
             open = true;
-            // Alt+Tab stays open until Enter, a click or Escape, so a missed Alt release cannot strand it.
             pinned = true;
             const here = workspaces.findIndex(w => w.id === currentId);
             index = here < 0 ? 0 : here;
@@ -79,16 +70,13 @@ Singleton {
         index = (index + delta + count) % count;
     }
 
-    // The compositor's release bind would otherwise ignore the pin.
     function release(): void {
         if (pinned)
             return;
         commit();
     }
 
-    // The overview flag outlives its close by the exit.
     function cycle(delta: int): void {
-        // Alt+Tab right after the hot corner is Alt+Tab, not a pinned overview.
         warming = false;
         warmLimit.stop();
         if (!open)
@@ -121,7 +109,6 @@ Singleton {
         if (grab.running || warming)
             return;
         warming = true;
-        // Full-resolution picture for the zoom to start from (~25ms, PPM).
         shotReady = false;
         grab.command = ["sh", "-c", 'mkdir -p -m 700 "$(dirname "$1")" && grim -t ppm -o "$2" "$1"', "sh", shotPath, Hyprland.focusedMonitor?.name ?? ""];
         grab.running = true;
@@ -156,7 +143,6 @@ Singleton {
     }
 
     onOpenChanged: {
-        // Cleared after the exit has had time to play.
         if (!open)
             overviewDone.restart();
         else
@@ -186,7 +172,6 @@ Singleton {
     Timer {
         id: overviewDone
 
-        // The picture is let go too, not kept decoded until the next overview.
         onTriggered: {
             root.overviewing = false;
             root.shotReady = false;
@@ -203,9 +188,7 @@ Singleton {
         description: "Cycle workspaces forward"
     }
 
-    // Hyprland's bind layer eats the Alt release; its release bind wins.
     GlobalShortcut {
-        // A real release bind arrives as released; an IPC dispatch arrives as pressed.
         onPressed: root.release()
         onReleased: root.release()
 

@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// A settings page's status line: a spinner or icon, a title and a hint, then the page's actions.
 RowLayout {
     id: header
 
@@ -44,7 +43,6 @@ RowLayout {
             }
         }
 
-        // A new result lands with a small overshoot rather than swapping in place.
         NumberAnimation {
             id: pop
 

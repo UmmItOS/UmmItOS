@@ -4,7 +4,6 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// The desktop's right-click menu: a Flyout hung from the point that was clicked.
 Flyout {
     id: root
 
@@ -20,12 +19,10 @@ Flyout {
 
         property string icon
         property string label
-        // Set for a checkbox row: it shows the switch and stays open on a tap.
         property bool checkable: false
         property bool ticked: false
         signal triggered
 
-        // FlyoutRow's accessibility handlers call this override too.
         function activate(): void {
             if (!entry.enabled || !entry.visible)
                 return;
@@ -69,7 +66,6 @@ Flyout {
                 elide: Text.ElideRight
             }
 
-            // Not interactive: the row's tap flips it, so the click is not handled twice.
             Toggle {
                 visible: entry.checkable
                 enabled: false

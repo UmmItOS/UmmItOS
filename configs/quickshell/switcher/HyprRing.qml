@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Shapes
 import ".."
 
-// A rounded ring filled with a 45 degree gradient, like Hyprland draws a window border.
 Shape {
     id: root
 
