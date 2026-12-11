@@ -58,3 +58,12 @@ Add `--prerelease` for a release candidate only if you want it marked as one; th
 ## 6. Check it
 
 Run `gh release list -L 2`. Fix the wording later with `gh release edit vX.Y.Z --notes-file <note.md>`.
+
+## 7. Clean up the branches
+
+After every release, run `.claude/skills/release/cleanup.sh X.Y.Z` (use `--dry-run` first to see what it would do). It:
+- refuses unless `origin/master` already carries `NAME = UmmItOS vX.Y.Z`;
+- deletes `release/vX.Y.Z` on the remote and locally;
+- lists any local branch that holds commits origin lacks, and stops before the reflog and prune if there is one.
+
+When it stops, decide each listed branch (push it, open a pull request, or delete it), then run the script again. Only when no branch is listed does it expire the reflog (`git reflog expire --expire=now --all`) and prune unreachable objects (`git gc --prune=now`). Those commands remove what no branch or tag still reaches, so the guard is what keeps unpushed work safe.
