@@ -75,7 +75,7 @@ function nearChange() {
     return [pick([2026, 2025, 2027]), mo, d + below(2), range(0, 4), pick([0, 30, 59])];
 }
 const randomLocal = () => (below(4) === 0 ? nearChange() : validParts());
-const canon = list => list.map(e => `${e.at}\t${e.title}`).sort();
+const canon = list => list.map(e => `${e.at}\t${e.title}\t${e.venue ?? ""}`).sort();
 const clock = at => wall(at, undefined);
 
 function suite(zone) {
@@ -116,14 +116,19 @@ function suite(zone) {
         const text = "2026-06-01T09:00\tb\n2026-01-01T09:00\ta\n2026-03-01T09:00\tc\n";
         if (!same(parse(text).map(e => e.title), ["a", "c", "b"])) fail(`[${tag}] parse order`, parse(text));
         if (serialize([{ title: "Maths 數學", at: seconds(2026, 12, 12, 9, 5) }]) !== "2026-12-12T09:05\tMaths 數學\n") fail(`[${tag}] serialize format`, 0);
+        if (serialize([{ title: "Maths", venue: "Room 101", at: seconds(2026, 12, 12, 9, 5) }]) !== "2026-12-12T09:05\tMaths\tRoom 101\n") fail(`[${tag}] serialize venue format`, 0);
+        { const [v, plain] = parse("2026-12-12T09:05\tMaths\tRoom 101\n2026-12-12T10:00\tGym\n");
+          if (!v || v.venue !== "Room 101" || !plain || plain.venue !== "") fail(`[${tag}] parse venue`, parse("2026-12-12T09:05\tMaths\tRoom 101\n2026-12-12T10:00\tGym\n")); }
     }
 
     const valid = () => { const a = validParts(); const p = (n, w = 2) => String(n).padStart(w, "0"); return [`${p(a[0], 4)}-${p(a[1])}-${p(a[2])}T${p(a[3])}:${p(a[4])}\t${title()}`, a]; };
     const refLine = line => {
         const m = /^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2})\t([^]*)$/.exec(line);
-        if (!m || m[6].trim() === "" || /[\r\u2028\u2029]/.test(m[6])) return null;
+        if (!m) return null;
+        const parts = m[6].split("\t");
+        if (parts[0].trim() === "" || /[\r\u2028\u2029]/.test(m[6])) return null;
         const at = refSeconds(zone, ...m.slice(1, 6).map(Number));
-        return isNaN(at) ? null : `${at}\t${m[6].trim()}`;
+        return isNaN(at) ? null : `${at}\t${parts[0].trim()}\t${(parts[1] ?? "").trim()}`;
     };
     const junk = [..."0123456789-T:\t\n\r \u2028abé漢"];
     for (let i = 0; i < 4000; i++) {
@@ -163,9 +168,10 @@ function suite(zone) {
         if (add("  Final \t exam\n", "2099-12-12 09:00") !== "" || saved.length !== 1) fail(`[${tag}] add did not accept a valid one`, saved);
         else if (saved[0][0].title !== "Final   exam" || saved[0][0].at !== seconds(2099, 12, 12, 9, 0)) fail(`[${tag}] add saved the wrong entry`, saved);
         if (add("T", " 2099-1-2 3:04 ") !== "" || saved[1][0].at !== seconds(2099, 1, 2, 3, 4)) fail(`[${tag}] add did not accept a short form`, saved);
+        if (add("Exam", "2099-01-01 09:00", "Main \t Hall\n") !== "" || saved[2][0].venue !== "Main   Hall") fail(`[${tag}] add venue not sanitised or saved`, saved[2]);
     }
     {
-        const A = { title: "Maths", at: seconds(2099, 3, 1, 9, 0) }, B = { title: "Java", at: seconds(2099, 5, 1, 9, 0) };
+        const A = { title: "Maths", venue: "", at: seconds(2099, 3, 1, 9, 0) }, B = { title: "Java", venue: "", at: seconds(2099, 5, 1, 9, 0) };
         const rows = () => [A, B].map(e => ({ ...e }));
         let ctx = mkEdit(rows());
         for (const t of ["", " ", "\t\n"]) if (ctx.edit(A.at, A.title, t, "2099-01-01 09:00") !== NAME) fail(`[${tag}] edit empty title`, t);
@@ -175,7 +181,9 @@ function suite(zone) {
         if (ctx.edit(123, "nothing", "x", "2099-01-01 09:00") !== "That one is gone." || ctx.saved.length) fail(`[${tag}] edit of a missing item`, ctx.saved);
         ctx = mkEdit(rows());
         if (ctx.edit(A.at, A.title, " Algebra ", "2099-07-01 10:30") !== "") fail(`[${tag}] edit refused a valid change`, 0);
-        else if (!same(ctx.saved[0], [{ title: "Java", at: B.at }, { title: "Algebra", at: seconds(2099, 7, 1, 10, 30) }].sort((x, y) => x.at - y.at))) fail(`[${tag}] edit saved the wrong list`, ctx.saved[0]);
+        else if (!same(ctx.saved[0], [{ title: "Java", venue: "", at: B.at }, { title: "Algebra", venue: "", at: seconds(2099, 7, 1, 10, 30) }].sort((x, y) => x.at - y.at))) fail(`[${tag}] edit saved the wrong list`, ctx.saved[0]);
+        ctx = mkEdit(rows());
+        if (ctx.edit(A.at, A.title, "Maths", "2099-03-01 09:00", " Gym ") !== "" || ctx.saved[0].find(e => e.title === "Maths")?.venue !== "Gym") fail(`[${tag}] edit venue not saved`, ctx.saved[0]);
         ctx = mkEdit(rows());
         ctx.edit(A.at, A.title, "Maths", "2099-03-01 09:00");
         if (!same(ctx.saved[0], rows())) fail(`[${tag}] saving an item unchanged altered it`, ctx.saved[0]);

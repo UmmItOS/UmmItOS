@@ -28,9 +28,12 @@ Singleton {
             if (!m)
                 continue;
             const at = root.seconds(Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4]), Number(m[5]));
-            if (!isNaN(at) && m[6].trim() !== "")
+            const parts = m[6].split("\t");
+            const title = parts[0].trim();
+            if (!isNaN(at) && title !== "")
                 out.push({
-                    title: m[6].trim(),
+                    title: title,
+                    venue: (parts[1] ?? "").trim(),
                     at: at
                 });
         }
@@ -46,7 +49,7 @@ Singleton {
         const two = n => String(n).padStart(2, "0");
         return list.map(e => {
             const d = new Date(e.at * 1000);
-            return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()) + "T" + two(d.getHours()) + ":" + two(d.getMinutes()) + "\t" + e.title;
+            return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()) + "T" + two(d.getHours()) + ":" + two(d.getMinutes()) + "\t" + e.title + (e.venue ? "\t" + e.venue : "");
         }).join("\n") + "\n";
     }
 
@@ -79,8 +82,9 @@ Singleton {
         return out;
     }
 
-    function read(title: string, when: string): var {
-        const name = Array.from(title.replace(/[\t\r\n\u2028\u2029]+/g, " ").trim()).slice(0, Theme.countdown.titleMax).join("").trim();
+    function read(title: string, when: string, venue: string): var {
+        const clean = v => Array.from(String(v ?? "").replace(/[\t\r\n\u2028\u2029]+/g, " ").trim()).slice(0, Theme.countdown.titleMax).join("").trim();
+        const name = clean(title);
         if (name === "")
             return {
                 why: "Give it a name."
@@ -99,23 +103,24 @@ Singleton {
             why: "",
             item: {
                 title: name,
+                venue: clean(venue),
                 at: at
             }
         };
     }
 
-    function add(title: string, when: string): string {
-        const got = root.read(title, when);
+    function add(title: string, when: string, venue: string): string {
+        const got = root.read(title, when, venue);
         if (got.why === "")
             root.save(root.list.concat([got.item]).sort((a, b) => a.at - b.at));
         return got.why;
     }
 
-    function edit(at: real, title: string, newTitle: string, when: string): string {
+    function edit(at: real, title: string, newTitle: string, when: string, venue: string): string {
         const i = root.list.findIndex(e => e.at === at && e.title === title);
         if (i < 0)
             return "That one is gone.";
-        const got = root.read(newTitle, when);
+        const got = root.read(newTitle, when, venue);
         if (got.why !== "")
             return got.why;
         if (root.pin && root.pin.at === at && root.pin.title === title)
@@ -157,7 +162,7 @@ Singleton {
         const lead = hit.lead;
         const summary = lead >= 86400 ? I18n.t("In 1 day") : lead >= 3600 ? I18n.t("In 1 hour") : I18n.t("In 10 minutes");
         const when = new Date(hit.item.at * 1000).toLocaleString(I18n.locale, "HH:mm");
-        Notifs.say("Countdown", summary, hit.item.title + " · " + when, lead < 3600 ? "critical" : "normal");
+        Notifs.say("Countdown", summary, hit.item.title + " · " + when + (hit.item.venue ? " · " + hit.item.venue : ""), lead < 3600 ? "critical" : "normal");
     }
 
     Component.onCompleted: Quickshell.execDetached(["mkdir", "-p", root.file.replace(/\/[^/]*$/, "")])

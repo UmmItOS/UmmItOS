@@ -169,6 +169,28 @@ Rectangle {
                 font.family: Theme.font
                 font.pixelSize: Theme.fontSize.smaller
             }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Theme.spacing.small
+                visible: (card.held?.venue ?? "") !== ""
+
+                MaterialIcon {
+                    text: "place"
+                    color: Theme.dim
+                    size: Theme.icon.small
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    textFormat: Text.PlainText
+                    text: card.held?.venue ?? ""
+                    elide: Text.ElideRight
+                    color: Theme.dim
+                    font.family: Theme.font
+                    font.pixelSize: Theme.fontSize.smaller
+                }
+            }
         }
 
         Rectangle {

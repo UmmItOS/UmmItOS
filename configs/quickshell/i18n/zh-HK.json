@@ -681,6 +681,8 @@
     "Name": "名稱",
     "What you are counting down to, such as an exam or a deadline.": "倒數緊乜，例如考試或者限期。",
     "Date and time": "日期同時間",
+    "Venue": "場地",
+    "Where it is, such as a hall or a room. Optional.": "地點，例如禮堂或者房間。選填。",
     "Add": "加入",
     "Nothing coming up yet.": "暫時未有。",
     "ddd d MMM yyyy, HH:mm": "yyyy年M月d日 ddd HH:mm",
