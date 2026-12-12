@@ -23,7 +23,7 @@ Preconditions:
 
 Steps (proven 2026-11-01):
 
-- **On.** Run `.claude/skills/verify-ummitos/scripts/ipc.sh fps set 1`, wait 1.5 s, then `.claude/skills/verify-ummitos/scripts/shot.sh fps-on`. The card reads 60. `grep fps "$FAKE_HOME/.config/ummitos/desktop.conf"` prints `fps=1`.
+- **On.** Power saving must be off: the card is gated on `!Theme.powerSaving` (`Settings.qml`), so `fps=1` saves but shows nothing while power saving is on. Run `.claude/skills/verify-ummitos/scripts/ipc.sh fps set 1`, wait 1.5 s, then `.claude/skills/verify-ummitos/scripts/shot.sh fps-on`. The card reads 60. `grep fps "$FAKE_HOME/.config/ummitos/desktop.conf"` prints `fps=1`.
 - **Off.** Run `.claude/skills/verify-ummitos/scripts/ipc.sh fps toggle`. After about 1.2 s, `run.sh hyprctl -j layers` has no `ummitos-fps`.
 
 ## Gotchas

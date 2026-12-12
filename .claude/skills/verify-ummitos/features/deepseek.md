@@ -8,7 +8,7 @@ A card in the desktop widget column (top right, below the weather and Now playin
 
 - `ds-switch`: the "DeepSeek balance" row of the right-click menu, or the same row on Settings → Misc, flips `deepseek=` in `desktop.conf` between `0` (the default) and `1`.
 - `ds-nokey`: with the switch on and no key file, the card shows "DeepSeek" and "Add your DeepSeek API key in Settings, Misc."
-- `ds-bad-key`: a pasted key with anything but letters, digits, `.`, `_` or `-` (or under 8 characters) is refused: the hint turns red, "That does not look like a key.", and no file is written.
+- `ds-bad-key`: a pasted key with anything but letters, digits, `.`, `_` or `-`, under 8 characters or over 200 is refused: the hint turns red, "That does not look like a key.", and no file is written.
 - `ds-key-save`: a good key plus Enter writes `deepseek.key` with mode `600`, clears the field (it never shows a saved key), changes the hint to "A key is saved…" and shows "Remove the key".
 - `ds-ok`: with a key and a good answer, the card shows the total ("¥110.00") and "Granted 10.00 · Topped up 100.00".
 - `ds-interval`: the "Read the balance every" row (15 s, 30 s, 1 min, 5 min, 10 min; saved as `deepseeksec=`, 60 s by default) sets how often the card reads the balance while it shows.

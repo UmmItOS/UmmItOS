@@ -27,5 +27,5 @@ Steps (proven 2026-11-27). Read each card's top and bottom by pixels down the co
 
 ## Gotchas
 
-- The start-up health-check toast sits at the top right, and the column steps below it; dismiss it with `ipc.sh notifications clear` after it arrives, or count it as the first span.
+- The start-up health-check toast sits at the top right, and the column steps below it; click it closed, or count it as the first span (`notifications clear` empties history only; it does not dismiss live critical toasts).
 - wttr.in can be slow or refuse; the card stays hidden until an answer arrives.
