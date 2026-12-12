@@ -1,0 +1,29 @@
+name: review-bot
+
+# When a comment says LGTM or OK on a pull request, shows the latest review-pr verdict as a check on that commit.
+# It uses the workflow's own token: no personal token or secret is stored in the repository.
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  pull-requests: read
+  checks: write
+
+jobs:
+  review-pr:
+    if: github.event.issue.pull_request != null
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - name: Show the review-pr verdict
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.issue.number }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          COMMENT_ASSOC: ${{ github.event.comment.author_association }}
+        run: bash .github/scripts/review-bot.sh
