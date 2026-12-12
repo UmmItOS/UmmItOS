@@ -193,6 +193,20 @@ ColumnLayout {
         }
 
         Action {
+            onClicked: Countdown.exportIcs()
+
+            icon: "download"
+            label: I18n.t("Export")
+        }
+
+        Action {
+            onClicked: page.problem = Countdown.importIcs()
+
+            icon: "upload"
+            label: I18n.t("Import")
+        }
+
+        Action {
             onClicked: page.clear()
 
             visible: page.editing !== null
