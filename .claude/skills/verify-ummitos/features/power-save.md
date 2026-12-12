@@ -7,7 +7,7 @@ Below a battery level (Settings → Misc, 40% by default) and not charging, or a
 ## Sub-features
 
 - `ps-force`: `ipc.sh powersave force on|off|auto` and `ipc.sh powersave state`, which prints the times in use (`slide=0 fade=0 blur=0` when calm).
-- `ps-system`: `run.sh gsettings set org.gnome.desktop.interface enable-animations false` does the same, and `reset` undoes it.
+- `ps-system`: `run.sh gsettings set org.gnome.desktop.interface enable-animations false` only sets reduced-motion/calm (animations off); it does not do everything power-saving does — the FPS card and Cava/MicCava stop on `powerSaving` specifically, and Hyprland blur follows `PowerSave.active`, not reduced motion. `reset` undoes it. The automatic paths also need their preconditions: a present battery on UPower for the battery path, and a `k10temp|coretemp|amdgpu` temperature sensor for the heat path.
 - `ps-setting`: the "Power saving" and "Power saving when hot" rows on the Misc page (page 10).
 - `ps-blur`: `force on` turns Hyprland's blur off (`hyprctl getoption decoration:blur:enabled`), `auto` turns it back; killing qs with blur off is undone by the watchdog within about 4 s; a blur you had off stays off.
 

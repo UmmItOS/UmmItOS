@@ -27,7 +27,7 @@ Preconditions:
 
 Steps (proven 2026-11-01):
 
-- **Show a code.** Run `. .claude/skills/verify-ummitos/scripts/env.sh; qrencode -s 12 -o "$FAKE_HOME/qr.png" 'https://evil.example\@bank.example/login'`, then start mpv in the background: `( in_stack setsid mpv --no-config --image-display-duration=inf --force-window=yes --title=qr "$FAKE_HOME/qr.png" >/dev/null 2>&1 & )`. Wait 2.5 s.
+- **Show a code.** Run `. .claude/skills/verify-ummitos/scripts/env.sh; qrencode -s 24 -m 10 -o "$FAKE_HOME/qr.png" 'https://evil.example\@bank.example/login' (a `-s 12` code scaled full-screen by mpv no longer decodes from the screenshot — zbarimg scanned 0 symbols on 2026-12-12; the larger code with a quiet zone does)`, then start mpv in the background: `( in_stack setsid mpv --no-config --image-display-duration=inf --force-window=yes --title=qr "$FAKE_HOME/qr.png" >/dev/null 2>&1 & )`. Wait 2.5 s.
 - **Scan.** Run `.claude/skills/verify-ummitos/scripts/ipc.sh scan toggle`, wait 3 s, then `.claude/skills/verify-ummitos/scripts/shot.sh scan-result`. Expect the chip `evil.example` and the panel "Web link" with Host `evil.example`, Path `/@bank.example/login` (a browser reads the `\` as `/`) and the raw content `https://evil.example\@bank.example/login`. The layer is `ummitos-scan`.
 - **Close.** Run `.claude/skills/verify-ummitos/scripts/run.sh wtype -k Escape`, or `.claude/skills/verify-ummitos/scripts/ipc.sh scan close`. Stop mpv with `.claude/skills/verify-ummitos/scripts/stop.sh mpv`. `down.sh` also catches it.
 

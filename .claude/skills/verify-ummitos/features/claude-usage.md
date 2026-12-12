@@ -22,8 +22,8 @@ Steps (proven 2026-12-02, at 1920×1080):
 - **Setup.** Write `claude=1` to the fake HOME's `.config/ummitos/desktop.conf` and restart the stack's qs. `.claude/settings.json` gains the `statusLine`.
 - **Data.** Pipe `{"session_id":"a","rate_limits":{"five_hour":{"used_percentage":42,"resets_at":<now+8000>}}}` to the script through `run.sh bash -c`; the card changes within 3 s.
 - **No limits.** Pipe `{"session_id":"b","context_window":{"current_usage":{"input_tokens":9}}}`.
-- **Reset.** Feed a `resets_at` 20 s ahead and wait 60 s: that bar reads 0% and says it is an estimate.
-- **Absent.** Restart the stack's qs as `bwrap --dev-bind / / --ro-bind /dev/null /usr/bin/claude qs -c "$CONFIG_ID"`.
+- **Reset.** Feed a `resets_at` 20 s ahead and wait 60 s: that bar reads 0% and says it is an estimate. Live re-check 2026-12-12 did not reproduce this in either order: on a clean DB the expired row shows the no-limits text, and with the +8000 s Data row present the +20 s row is shadowed (the card keeps the greatest-`resets` row per window) and the bar stays at 42%. Treat Reset as not proven until the product behaviour is re-checked.
+- **Absent.** Restart the stack's qs as `bwrap --dev-bind / / --ro-bind /dev/null /usr/bin/claude qs -c "$CONFIG_ID"` (sufficient only if `/usr/bin/claude` is the sole `claude`; the script also treats any `claude` on PATH or `$HOME/.local/bin/claude` as installed).
 - **Switch.** On the Misc page the toggle is at (893, 627) (re-measured 2026-12-10; the page has grown, so measure again after a new row).
 
 ## Gotchas
