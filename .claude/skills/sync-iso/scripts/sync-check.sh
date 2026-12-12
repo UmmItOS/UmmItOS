@@ -13,7 +13,7 @@ fi
 [[ -n $iso && -f $iso ]] || { echo "sync-check: no ISO; build one with iso/build.sh" >&2; exit 2; }
 
 work=$(mktemp -d "$repo/iso/work/sync-check.XXXX")
-trap 'rm -rf "$work"' EXIT
+trap 'chmod -R u+w "$work" 2>/dev/null; rm -rf "$work"' EXIT
 echo "sync-check: $iso"
 
 # Only the folders the overlay touches, and the package database, come out of the squashfs.
@@ -41,7 +41,7 @@ check_file() { # repo file, image file, label
 # What build.sh does to .zshrc before it ships: the oh-my-zsh guard, then the ls colour alias.
 zshrc_expected() {
     # shellcheck disable=SC2016
-    sed 's|^source \$ZSH/oh-my-zsh.sh|[[ -r $ZSH/oh-my-zsh.sh ]] \&\& \&|' "$1"
+    sed 's|^source \$ZSH/oh-my-zsh.sh|[[ -r $ZSH/oh-my-zsh.sh ]] \&\& &|' "$1"
     printf '%s\n' "alias ls='ls --color=auto'"
 }
 
@@ -55,7 +55,7 @@ while IFS='|' read -r src dest; do
         while IFS= read -r -d '' f; do
             rel=${f#"$repo/$src"/}
             check_file "$f" "$home/$dest/$rel" "$src/$rel"
-        done < <(find "$repo/$src" -type f -not -path '*/.git/*' -print0)
+        done < <(find "$repo/$src" -type f -not -name .git -not -path '*/.git/*' -print0)
     elif [[ $src == configs/.zshrc ]]; then
         if cmp -s <(zshrc_expected "$repo/$src") "$home/$dest" 2>/dev/null; then
             pass
@@ -67,10 +67,22 @@ while IFS='|' read -r src dest; do
     fi
 done < "$repo/iso/copy-list"
 
-# 2. Overlay: every file in iso/airootfs is copied into the image root as it is.
+# 2. Overlay: every file in iso/airootfs is copied into the image root as it is. The account files are the
+# exception: installing the packages adds the system accounts to them, so each overlay line must only be present.
+account_files=' etc/passwd etc/shadow etc/group etc/gshadow '
 while IFS= read -r -d '' f; do
     rel=${f#"$repo/iso/airootfs"/}
-    check_file "$f" "$root/$rel" "airootfs/$rel"
+    if [[ $account_files == *" $rel "* ]]; then
+        if [[ ! -f $root/$rel ]]; then
+            fail "airootfs/$rel" "missing from the image"
+        elif [[ -z $(grep -vxFf "$root/$rel" "$f" || true) ]]; then
+            pass
+        else
+            fail "airootfs/$rel" "lines missing from the image"
+        fi
+    else
+        check_file "$f" "$root/$rel" "airootfs/$rel"
+    fi
 done < <(find "$repo/iso/airootfs" -type f -print0)
 
 # 3. Packages: every name build.sh lists, official and AUR, is in the image's pacman database.
