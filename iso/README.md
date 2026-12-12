@@ -8,7 +8,7 @@ A bootable Arch ISO that starts straight into the UmmItOS desktop (Hyprland and 
 iso/build.sh
 ```
 
-Needs Docker, the submodules (`git submodule update --init`) and about 15 GB of free disk. It runs `mkarchiso` in a privileged `archlinux` container, builds the `aur/` packages of `install/packages_main` into a local repo, and takes 20 to 40 minutes. Work files go to `iso/work/` (log in `iso/work/build.log`), the result to `iso/out/ummitos-live-<date>-x86_64.iso`. Both folders are gitignored.
+Needs Docker, the submodules (`git submodule update --init`) and about 15 GB of free disk. It runs `mkarchiso` in a privileged `archlinux` container, builds the `aur/` packages of `install/packages_main` into a local repo, and takes 20 to 40 minutes. Work files go to `iso/work/`, the result to `iso/out/ummitos-live-<date>-x86_64.iso`. Both folders are gitignored.
 
 The package list is generated: `iso/packages.base` (releng without its installers) plus the official packages of `install/packages_main`. The files copied into the live home are `iso/copy-list`, kept equal to `install/copy-config.sh` by `.claude/skills/verify-ummitos/scripts/check-iso.sh` (static, no Docker).
 
