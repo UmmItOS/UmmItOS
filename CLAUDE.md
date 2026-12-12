@@ -74,9 +74,10 @@ Each part of the repo has its own rule file in `.claude/rules/`. Claude Code loa
 | [shell.md](.claude/rules/shell.md) | Development loop, structure, input, design system, debugging state | `configs/quickshell/`, `configs/greeter/`, `script/` |
 | [shell-features.md](.claude/rules/shell-features.md) | Screenshots, gallery, health check, security notices, wipe, switcher, lock screen, converter | same as shell.md |
 | [qml-traps.md](.claude/rules/qml-traps.md) | Traps found the hard way | `configs/quickshell/`, `configs/greeter/` |
+| [iso.md](.claude/rules/iso.md) | Keeping the live ISO in step with the repo: its inputs, the rebuild, the `sync-iso` skill | `iso/`, `configs/`, `script/`, `.wallpaper/`, `install/packages_main`, `install/copy-config.sh` |
 | [versions.md](.claude/rules/versions.md) | When to cut a patch, minor or major | always |
 
-The checklist stays in [DOCS/CHECKLIST.md](DOCS/CHECKLIST.md) (imported above). The procedures are project skills: `/release` ([.claude/skills/release/](.claude/skills/release/SKILL.md)) cuts a version, `/full-review` ([.claude/skills/full-review/](.claude/skills/full-review/SKILL.md)) runs the five-lens review, and `verify-ummitos` checks a change on screen. The live ISO (`iso/`, built with `iso/build.sh` in Docker; see [iso/README.md](iso/README.md)) lets people try the desktop and carries no installer. Past issues with a write-up: [DOCS/RECORDING-FREEZE.md](DOCS/RECORDING-FREEZE.md) (a long wl-screenrec recording froze Hyprland when it stopped; fixed by moving to gpu-screen-recorder).
+The checklist stays in [DOCS/CHECKLIST.md](DOCS/CHECKLIST.md) (imported above). The procedures are project skills: `/release` ([.claude/skills/release/](.claude/skills/release/SKILL.md)) cuts a version, `/full-review` ([.claude/skills/full-review/](.claude/skills/full-review/SKILL.md)) runs the five-lens review, and `verify-ummitos` checks a change on screen. The live ISO (`iso/`, built with `iso/build.sh` in Docker; see [iso/README.md](iso/README.md)) lets people try the desktop and carries no installer. After a change to anything it ships, `/sync-iso` ([.claude/skills/sync-iso/](.claude/skills/sync-iso/SKILL.md)) rebuilds it and checks the image against the repo. Past issues with a write-up: [DOCS/RECORDING-FREEZE.md](DOCS/RECORDING-FREEZE.md) (a long wl-screenrec recording froze Hyprland when it stopped; fixed by moving to gpu-screen-recorder).
 
 ## Rules and what enforces them
 
@@ -94,6 +95,7 @@ Each rule here was broken at least twice. `.claude/hooks/lint.py` runs as a PreT
 | Never start a second `qs -c ummitos` | the verify stack runs `qs -c ummitos-test`; otherwise this rule |
 | Hyprland's look (animations, borders, the cursor trail) is the owner's choice | judgment; five reverts so far |
 | A new feature starts with `/poteto-mode`; every change is checked on screen | judgment; `verify-ummitos` |
+| A change to something the live ISO ships is synced into the ISO before release | judgment; `/sync-iso` rebuilds the ISO and `sync-check.sh` checks the image against the repo; `check-iso.sh` keeps the copy list equal to `copy-config.sh` |
 
 ## Hard rules
 
