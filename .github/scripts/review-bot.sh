@@ -1,14 +1,19 @@
 #!/usr/bin/env bash
 # Posts a "review-pr" check on a pull request when someone comments LGTM or OK, if the latest review-pr verdict
 # is for the head commit. Without a verdict, or for an older commit, it posts nothing.
-# Needs GH_TOKEN (the workflow's own token), REPO (owner/name), PR (number) and COMMENT_BODY (the new comment).
+# Needs GH_TOKEN (the workflow's own token), REPO (owner/name), PR (number), COMMENT_BODY (the new comment) and
+# COMMENT_ASSOC (its author_association). Only a member's LGTM or OK counts.
 set -uo pipefail
-: "${REPO:?REPO is not set}" "${PR:?PR is not set}" "${COMMENT_BODY:?COMMENT_BODY is not set}"
+: "${REPO:?REPO is not set}" "${PR:?PR is not set}" "${COMMENT_BODY:?COMMENT_BODY is not set}" "${COMMENT_ASSOC:?COMMENT_ASSOC is not set}"
 
 if ! grep -qiwE 'LGTM|OK' <<< "$COMMENT_BODY"; then
     echo "the comment has no LGTM or OK: nothing to show"
     exit 0
 fi
+case $COMMENT_ASSOC in
+    OWNER | MEMBER | COLLABORATOR) ;;
+    *) echo "the comment is from a $COMMENT_ASSOC, not a member: nothing to show"; exit 0 ;;
+esac
 
 head=$(gh pr view "$PR" --repo "$REPO" --json headRefOid -q .headRefOid) || { echo "cannot read the head commit"; exit 1; }
 

@@ -38,12 +38,12 @@ fixture() { # writes the comment list from the arguments, one JSON object each
     FAKE_COMMENTS=$f
 }
 
-# run <name> <expected: check conclusion or none> <new comment body>
+# run <name> <expected: check conclusion or none> <new comment body> [author_association of the new comment]
 run() {
-    local name=$1 expect=$2 body=$3 got
+    local name=$1 expect=$2 body=$3 assoc=${4:-MEMBER} got
     rm -f "$work/check.log"
     PATH="$work/bin:$PATH" FAKE_HEAD=$head FAKE_COMMENTS=$FAKE_COMMENTS FAKE_LOG="$work/check.log" \
-        REPO=UmmItOS/UmmItOS PR=1 COMMENT_BODY="$body" bash "$bot" > "$work/out.txt" 2>&1
+        REPO=UmmItOS/UmmItOS PR=1 COMMENT_BODY="$body" COMMENT_ASSOC="$assoc" bash "$bot" > "$work/out.txt" 2>&1
     if [[ -f $work/check.log ]]; then
         got=$(sed -n 's/^conclusion=//p' "$work/check.log")
         [[ -n $got ]] || got=none
@@ -88,6 +88,12 @@ run "a caution verdict shows neutral" neutral "OK"
 
 fixture "$(comment "$good" MEMBER)" "$(comment "$blocked" MEMBER)"
 run "the newest verdict wins" failure "LGTM"
+
+fixture "$(comment "$good" MEMBER)"
+run "a LGTM from a non-member shows nothing" none "LGTM" CONTRIBUTOR
+
+fixture "$(comment "$good" MEMBER)"
+run "a LGTM from a collaborator shows success" success "LGTM" COLLABORATOR
 
 if ((fails == 0)); then echo "review-bot: all checks passed"; exit 0; fi
 echo "review-bot: $fails failed"
