@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Checks a built live ISO against this checkout: the files iso/copy-list and the airootfs overlay put in the
-# image, the wallpaper, and every package iso/build.sh asks for. It cannot see the boot files (grub, syslinux,
-# efiboot) or a package removed from the list; a rebuild is what brings those in line.
+# Checks a built live ISO against this checkout: the files and links iso/copy-list and the airootfs overlay put in
+# the image, the wallpaper, that the image holds no extra file in those folders, that no git-ignored file is shipped,
+# and that every package iso/build.sh asks for is installed. It cannot see the boot files (grub, syslinux, efiboot)
+# or a package removed from the list; a rebuild is what brings those in line.
 # Usage: sync-check.sh [ISO]   (default: the newest iso/out/*.iso)
 set -euo pipefail
 
@@ -12,6 +13,7 @@ if [[ -z $iso ]]; then
 fi
 [[ -n $iso && -f $iso ]] || { echo "sync-check: no ISO; build one with iso/build.sh" >&2; exit 2; }
 
+mkdir -p "$repo/iso/work"
 work=$(mktemp -d "$repo/iso/work/sync-check.XXXX")
 trap 'chmod -R u+w "$work" 2>/dev/null; rm -rf "$work"' EXIT
 echo "sync-check: $iso"
@@ -28,8 +30,10 @@ bad=0
 pass() { ok=$((ok + 1)); }
 fail() { echo "  $1: $2"; bad=$((bad + 1)); }
 
-check_file() { # repo file, image file, label
-    if [[ ! -f $2 ]]; then
+check_file() { # repo path, image path, label; a link is compared by its target, a file by its bytes
+    if [[ -L $1 ]]; then
+        if [[ -L $2 && $(readlink "$1") == "$(readlink "$2")" ]]; then pass; else fail "$3" "link differs from the repo or is missing"; fi
+    elif [[ -L $2 || ! -f $2 ]]; then
         fail "$3" "missing from the image"
     elif cmp -s "$1" "$2"; then
         pass
@@ -52,10 +56,24 @@ while IFS='|' read -r src dest; do
         # build.sh replaces the wallpaper folder with the one drawn picture
         check_file "$repo/iso/wallpaper/UmmItOS.jpg" "$home/.wallpaper/UmmItOS.jpg" "copy-list $src"
     elif [[ -d $repo/$src ]]; then
-        while IFS= read -r -d '' f; do
-            rel=${f#"$repo/$src"/}
-            check_file "$f" "$home/$dest/$rel" "$src/$rel"
-        done < <(find "$repo/$src" -type f -not -name .git -not -path '*/.git/*' -print0)
+        # files and links that build.sh would copy: everything except git's own folder and files
+        repo_list="$work/repo-list"
+        find "$repo/$src" \( -type f -o -type l \) -not -name .git -not -path '*/.git/*' -printf '%P\n' | sort > "$repo_list"
+        while IFS= read -r rel; do
+            check_file "$repo/$src/$rel" "$home/$dest/$rel" "$src/$rel"
+        done < "$repo_list"
+        # the image must not hold anything this folder does not have
+        if [[ -d $home/$dest ]]; then
+            find "$home/$dest" \( -type f -o -type l \) -printf '%P\n' | sort > "$work/image-list"
+        else
+            : > "$work/image-list"
+        fi
+        while IFS= read -r extra; do
+            fail "$dest/$extra" "in the image but not in $src"
+        done < <(comm -13 "$repo_list" "$work/image-list")
+        # build.sh copies git-ignored files too (tar excludes only .git), so one of them would ship
+        ignored=$(git -C "$repo" ls-files --others --ignored --exclude-standard -- "$src" | head -3 | tr '\n' ' ')
+        if [[ -n $ignored ]]; then fail "$src" "git-ignored files would be shipped: $ignored"; else pass; fi
     elif [[ $src == configs/.zshrc ]]; then
         if cmp -s <(zshrc_expected "$repo/$src") "$home/$dest" 2>/dev/null; then
             pass
@@ -67,7 +85,7 @@ while IFS='|' read -r src dest; do
     fi
 done < "$repo/iso/copy-list"
 
-# 2. Overlay: every file in iso/airootfs is copied into the image root as it is. The account files are the
+# 2. Overlay: every file or link in iso/airootfs is copied into the image root as it is. The account files are the
 # exception: installing the packages adds the system accounts to them, so each overlay line must only be present.
 account_files=' etc/passwd etc/shadow etc/group etc/gshadow '
 while IFS= read -r -d '' f; do
@@ -83,19 +101,24 @@ while IFS= read -r -d '' f; do
     else
         check_file "$f" "$root/$rel" "airootfs/$rel"
     fi
-done < <(find "$repo/iso/airootfs" -type f -print0)
+done < <(find "$repo/iso/airootfs" \( -type f -o -type l \) -print0)
 
-# 3. Packages: every name build.sh lists, official and AUR, is in the image's pacman database.
+# 3. Packages: every name build.sh lists, official and AUR, is in the image's pacman database. An empty or failed
+# list would pass every name, so it is a failure of its own.
 installed="$work/installed"
 awk '/^%NAME%$/{getline; print}' "$root"/var/lib/pacman/local/*/desc | sort -u > "$installed"
-while read -r pkg; do
-    [[ -z $pkg ]] && continue
-    if grep -qx -- "$pkg" "$installed"; then
-        pass
-    else
-        fail "package $pkg" "not installed in the image"
-    fi
-done < <("$repo/iso/build.sh" --print-packages)
+if ! packages=$("$repo/iso/build.sh" --print-packages) || [[ -z $packages ]]; then
+    fail "package list" "build.sh --print-packages failed or printed nothing"
+else
+    while read -r pkg; do
+        [[ -z $pkg ]] && continue
+        if grep -qx -- "$pkg" "$installed"; then
+            pass
+        else
+            fail "package $pkg" "not installed in the image"
+        fi
+    done <<< "$packages"
+fi
 
 echo "sync-check: $ok matched, $bad problem(s)"
 ((bad == 0))

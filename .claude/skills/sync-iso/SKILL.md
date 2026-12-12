@@ -31,6 +31,8 @@ The ISO is a built file. This skill rebuilds it from the current checkout and pr
 
 5. **Report.** Give the inputs that changed, the ISO path and size, the build exit code and the check result. Name the boot files (grub, syslinux, efiboot) as not checked by the script, because only the build itself puts them in place.
 
+6. **Test it.** The boot files and the live session are not covered here. Run `/iso-test` (`.claude/skills/iso-test/`) on the ISO before it is published.
+
 ## Limits
 
 - `sync-check.sh` does not see boot files or a package removed from the list. Those show only after a rebuild.
