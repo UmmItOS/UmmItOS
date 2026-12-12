@@ -91,6 +91,27 @@ fi
 size=$(du -sm "$home/.wallpaper" 2>/dev/null | cut -f1)
 if [[ -n $size ]] && ((size < 5)); then ok "wallpaper folder under 5 MB (${size} MB)"; else bad "wallpaper folder under 5 MB" "${size:-?} MB"; fi
 
+# 4b. File modes and owners as profiledef.sh sets them (the squashfs keeps them): the shadow file is readable
+# by root only, /root is closed to others, and the live home belongs to ummitos.
+unsquashfs -lln "$work/airootfs.sfs" > "$work/modes" 2>/dev/null
+mode_of() { awk -v p="squashfs-root/$1" '$NF == p { print $1, $2 }' "$work/modes" | head -1; }
+check_mode() { # path, expected "mode owner"
+    local got
+    got=$(mode_of "$1")
+    if [[ $got == "$2" ]]; then ok "mode of /$1 is $2"; else bad "mode of /$1 is $2" "it is '${got:-missing}'"; fi
+}
+check_mode etc/shadow "-r-------- 0/0"
+check_mode root "drwxr-x--- 0/0"
+check_mode home/ummitos "drwxr-x--- 1000/1000"
+
+# The quickshell resources (brand images) are copied into the live home and none of them is empty.
+res="$home/.config/quickshell/ummitos/resources"
+if [[ -d $res ]] && (($(find "$res" -type f | wc -l) > 0)) && (($(find "$res" -type f -empty | wc -l) == 0)); then
+    ok "quickshell resources are in the live home and not empty"
+else
+    bad "quickshell resources are in the live home and not empty" "missing, empty, or no files"
+fi
+
 # 5. Personal data: only what the repo copies into the live home, and the overlay, is checked.
 # Package defaults in /etc (makepkg.conf, lynx.cfg) hold example paths, so /etc is not scanned for them.
 email=$(git -C "$repo" config user.email || true)

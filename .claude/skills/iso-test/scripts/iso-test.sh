@@ -48,13 +48,20 @@ stop_vms() {
 trap stop_vms EXIT
 
 # 0. The build reads the working tree, so the ISO inputs must match HEAD before the result can be called HEAD's.
-dirty=$(git -C "$repo" status --porcelain -- iso configs script install/packages_main install/copy-config.sh .wallpaper | head -5)
+dirty=$(git -C "$repo" status --porcelain -- iso ':!iso/README.md' configs script install/packages_main install/copy-config.sh .wallpaper | head -5)
 if [[ -z $dirty ]]; then
     record "PASS working tree matches HEAD for every ISO input"
 else
     record "FAIL working tree has changes in ISO inputs, so the ISO would not be HEAD's: $(echo "$dirty" | tr '\n' ' ')"
     record "iso-test: stopped before the build; commit or stash the ISO inputs first"
     exit 1
+fi
+
+# 0b. The build folders are git-ignored, so a build never leaves them in a commit.
+if git -C "$repo" check-ignore -q iso/work && git -C "$repo" check-ignore -q iso/out; then
+    record "PASS iso/work and iso/out are git-ignored"
+else
+    record "FAIL iso/work and iso/out are not both git-ignored"
 fi
 
 # 1. Build, reuse the newest ISO when it was built from this HEAD, or test the ISO given with --iso.

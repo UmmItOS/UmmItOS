@@ -166,10 +166,17 @@ def main():
     check("every package in the list is installed",
           f"for p in {' '.join(packages)}; do pacman -Q \"$p\" >/dev/null 2>&1 || echo \"$p\"; done; true",
           want=lambda rc, out: out.strip() == "", seconds=180)
-    tools = "Hyprland hyprctl qs kitty zsh starship fastfetch mpv yazi grim zbarimg nmcli bluetoothctl wpctl fcitx5"
+    # the programs the desktop and CLAUDE.md name, with the package that provides each one in packages_main
+    tools = ("Hyprland hyprctl qs kitty zsh starship fastfetch mpv yazi grim zbarimg nmcli bluetoothctl wpctl fcitx5 "
+             "wl-copy cliphist hypridle hyprpicker playerctl gpu-screen-recorder tesseract upower notify-send magick wlrctl")
     check("the desktop programs are on the PATH",
           f"for c in {tools}; do command -v \"$c\" >/dev/null 2>&1 || echo \"$c\"; done; true",
           want=lambda rc, out: out.strip() == "")
+    check("the live user is in audio, video, input and render",
+          "id -nG", want=lambda rc, out: {"audio", "video", "input", "render"} <= set(out.split()))
+    check("oh-my-zsh is not in the image", "test ! -e ~/.oh-my-zsh")
+    check("bluetooth.service is enabled", "systemctl is-enabled bluetooth.service",
+          want=lambda rc, out: out.strip() == "enabled")
     check("the shell's entry file is in place", "test -f ~/.config/quickshell/ummitos/shell.qml")
     check("the wallpaper is the one picture",
           "test -f ~/.wallpaper/UmmItOS.jpg && test \"$(ls ~/.wallpaper | wc -l)\" -eq 1")
@@ -180,6 +187,7 @@ def main():
 
     # The desktop starts on tty1 by itself after the autologin; poll, since it can start after the checks above.
     check("Hyprland is running on tty1", "pgrep -x Hyprland", poll=90)
+    check("exactly one Hyprland runs", "pgrep -x Hyprland | wc -l", want=lambda rc, out: out.strip() == "1")
     check("the shell (qs) is running", "pgrep -x qs", poll=90)
     return finish(results)
 
