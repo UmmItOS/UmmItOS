@@ -37,15 +37,19 @@ The run stops before the build if an ISO input has uncommitted changes: the buil
 | Personal data | no other user's home path in the live home; the git author address is not in the image | `image-checks.sh` |
 | Leftovers | no `.git` folders, `*.orig`, `*.rej`, `*.log`, `__pycache__`, key or `.env` files, private key text | `image-checks.sh` |
 | Boot media | BIOS and UEFI El Torito entries; volume label `UMMITOS_LIVE` | `image-checks.sh` |
+| Modes | `/etc/shadow` is `-r--------` (root only); `/root` is `drwxr-x---`; the live home belongs to uid 1000 | `image-checks.sh` |
+| Resources | the quickshell brand images are in the live home and none is empty | `image-checks.sh` |
+| Repo | `iso/work` and `iso/out` are git-ignored | `iso-test.sh` |
 | Static profile | the copy list equals `copy-config.sh`; the profile checks pass | `verify-ummitos/scripts/check-iso.sh` |
 | Boot, BIOS | the machine boots and the screen is not blank after 150 s | `iso-test.sh` (QEMU screendump) |
 | Boot, UEFI | the same under OVMF | `iso-test.sh` |
 | Live | `sudo`, `archinstall` and `greetd` are not on the PATH; the installer scripts are not in the home | `live-checks.py` |
 | Live | every listed package is installed (`pacman -Q`) | `live-checks.py` |
-| Live | the desktop programs are on the PATH (Hyprland, qs, kitty, zsh, starship, fastfetch, mpv, yazi, grim, zbarimg, nmcli, bluetoothctl, wpctl, fcitx5) | `live-checks.py` |
+| Live | the desktop programs are on the PATH (Hyprland, qs, kitty, zsh, starship, fastfetch, mpv, yazi, grim, zbarimg, nmcli, bluetoothctl, wpctl, fcitx5, wl-copy, cliphist, hypridle, hyprpicker, playerctl, gpu-screen-recorder, tesseract, upower, notify-send, magick, wlrctl) | `live-checks.py` |
 | Live | the shell's entry file is in place; `~/.zshrc` parses; every shipped `script/**/*.sh` parses | `live-checks.py` |
 | Live | a default route exists (the VM's user network) | `live-checks.py` |
-| Live | Hyprland and the shell (`qs`) are running on tty1 after the autologin | `live-checks.py` |
+| Live | the live user is in audio, video, input and render; oh-my-zsh is not in the image; bluetooth.service is enabled | `live-checks.py` |
+| Live | Hyprland and the shell (`qs`) are running on tty1 after the autologin, and exactly one Hyprland runs | `live-checks.py` |
 | Live | the desktop screen is not blank | `iso-test.sh` (QEMU screendump) |
 
 ## How the live session is reached
