@@ -12,7 +12,7 @@ ColumnLayout {
     property var editing: null
 
     function add(): void {
-        page.problem = page.editing ? Countdown.edit(page.editing.at, page.editing.title, nameField.text, whenField.text) : Countdown.add(nameField.text, whenField.text);
+        page.problem = page.editing ? Countdown.edit(page.editing.at, page.editing.title, nameField.text, whenField.text, venueField.text) : Countdown.add(nameField.text, whenField.text, venueField.text);
         if (page.problem === "")
             page.clear();
     }
@@ -21,6 +21,7 @@ ColumnLayout {
         page.editing = null;
         nameField.text = "";
         whenField.text = "";
+        venueField.text = "";
         page.problem = "";
     }
 
@@ -28,6 +29,7 @@ ColumnLayout {
         page.editing = item;
         nameField.text = item.title;
         whenField.text = Countdown.input(item.at);
+        venueField.text = item.venue ?? "";
         page.problem = "";
         nameField.forceActiveFocus();
     }
@@ -143,6 +145,39 @@ ColumnLayout {
         }
     }
 
+    SettingRow {
+        title: I18n.t("Venue")
+        hint: I18n.t("Where it is, such as a hall or a room. Optional.")
+
+        Rectangle {
+            anchors.fill: parent
+            radius: Theme.rounding.full
+            color: Theme.bgTray
+
+            TextInput {
+                id: venueField
+
+                Keys.onReturnPressed: page.add()
+                Keys.onEnterPressed: page.add()
+                onTextEdited: page.problem = ""
+
+                anchors {
+                    fill: parent
+                    leftMargin: Theme.spacing.large
+                    rightMargin: Theme.spacing.large
+                }
+
+                verticalAlignment: TextInput.AlignVCenter
+                color: Theme.fg
+                selectByMouse: true
+                clip: true
+                maximumLength: Theme.countdown.titleMax
+                font.family: Theme.font
+                font.pixelSize: Theme.fontSize.smaller
+            }
+        }
+    }
+
     RowLayout {
         Layout.fillWidth: true
         spacing: Theme.spacing.large
@@ -155,6 +190,20 @@ ColumnLayout {
             color: Theme.warn
             font.family: Theme.font
             font.pixelSize: Theme.fontSize.small
+        }
+
+        Action {
+            onClicked: page.problem = Countdown.exportIcs()
+
+            icon: "download"
+            label: I18n.t("Export")
+        }
+
+        Action {
+            onClicked: page.problem = Countdown.importIcs()
+
+            icon: "upload"
+            label: I18n.t("Import")
         }
 
         Action {
@@ -233,7 +282,7 @@ ColumnLayout {
                     Text {
                         Layout.fillWidth: true
                         textFormat: Text.PlainText
-                        text: Countdown.stamp(card.modelData?.at ?? 0)
+                        text: Countdown.stamp(card.modelData?.at ?? 0) + ((card.modelData?.venue ?? "") !== "" ? " · " + card.modelData.venue : "")
                         elide: Text.ElideRight
                         color: Theme.dim
                         font.family: Theme.font

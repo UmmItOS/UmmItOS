@@ -25,6 +25,26 @@ function mkEdit(list, pin = null) {
     return { edit, saved, root };
 }
 const input = lift(file, ["input"]);
+const buildIcs = lift(file, ["buildIcs"]);
+const parseIcs = lift(file, ["parseIcs"], { state: { root: { seconds } } });
+function qtText(s) {
+    const argable = str => ({ arg: v => { const next = str.replace(/%\d+/, v); return /%\d+/.test(next) ? argable(next) : next; } });
+    return /%\d+/.test(s) ? argable(s) : s;
+}
+function mkImport(list, text, loaded = true) {
+    const saved = [];
+    const root = { list, parseIcs, save: l => saved.push(l) };
+    const ics = { loaded, reload: () => {}, waitForJob: () => {}, text: () => text };
+    const importIcs = lift(file, ["importIcs"], { state: { root, ics }, stubs: { I18n: { t: qtText } } });
+    return { importIcs, saved };
+}
+function mkExport(list) {
+    const captured = [];
+    const root = { list, buildIcs };
+    const ics = { setText: t => captured.push(t) };
+    const exportIcs = lift(file, ["exportIcs"], { state: { root, ics }, stubs: { I18n: { t: qtText } } });
+    return { exportIcs, captured };
+}
 
 let seed = 11;
 const below = n => (seed = (seed * 48271) % 2147483647) % n;
@@ -75,7 +95,7 @@ function nearChange() {
     return [pick([2026, 2025, 2027]), mo, d + below(2), range(0, 4), pick([0, 30, 59])];
 }
 const randomLocal = () => (below(4) === 0 ? nearChange() : validParts());
-const canon = list => list.map(e => `${e.at}\t${e.title}`).sort();
+const canon = list => list.map(e => `${e.at}\t${e.title}\t${e.venue ?? ""}`).sort();
 const clock = at => wall(at, undefined);
 
 function suite(zone) {
@@ -116,14 +136,19 @@ function suite(zone) {
         const text = "2026-06-01T09:00\tb\n2026-01-01T09:00\ta\n2026-03-01T09:00\tc\n";
         if (!same(parse(text).map(e => e.title), ["a", "c", "b"])) fail(`[${tag}] parse order`, parse(text));
         if (serialize([{ title: "Maths 數學", at: seconds(2026, 12, 12, 9, 5) }]) !== "2026-12-12T09:05\tMaths 數學\n") fail(`[${tag}] serialize format`, 0);
+        if (serialize([{ title: "Maths", venue: "Room 101", at: seconds(2026, 12, 12, 9, 5) }]) !== "2026-12-12T09:05\tMaths\tRoom 101\n") fail(`[${tag}] serialize venue format`, 0);
+        { const [v, plain] = parse("2026-12-12T09:05\tMaths\tRoom 101\n2026-12-12T10:00\tGym\n");
+          if (!v || v.venue !== "Room 101" || !plain || plain.venue !== "") fail(`[${tag}] parse venue`, parse("2026-12-12T09:05\tMaths\tRoom 101\n2026-12-12T10:00\tGym\n")); }
     }
 
     const valid = () => { const a = validParts(); const p = (n, w = 2) => String(n).padStart(w, "0"); return [`${p(a[0], 4)}-${p(a[1])}-${p(a[2])}T${p(a[3])}:${p(a[4])}\t${title()}`, a]; };
     const refLine = line => {
         const m = /^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2})\t([^]*)$/.exec(line);
-        if (!m || m[6].trim() === "" || /[\r\u2028\u2029]/.test(m[6])) return null;
+        if (!m) return null;
+        const parts = m[6].split("\t");
+        if (parts[0].trim() === "" || /[\r\u2028\u2029]/.test(m[6])) return null;
         const at = refSeconds(zone, ...m.slice(1, 6).map(Number));
-        return isNaN(at) ? null : `${at}\t${m[6].trim()}`;
+        return isNaN(at) ? null : `${at}\t${parts[0].trim()}\t${(parts[1] ?? "").trim()}`;
     };
     const junk = [..."0123456789-T:\t\n\r \u2028abé漢"];
     for (let i = 0; i < 4000; i++) {
@@ -163,9 +188,10 @@ function suite(zone) {
         if (add("  Final \t exam\n", "2099-12-12 09:00") !== "" || saved.length !== 1) fail(`[${tag}] add did not accept a valid one`, saved);
         else if (saved[0][0].title !== "Final   exam" || saved[0][0].at !== seconds(2099, 12, 12, 9, 0)) fail(`[${tag}] add saved the wrong entry`, saved);
         if (add("T", " 2099-1-2 3:04 ") !== "" || saved[1][0].at !== seconds(2099, 1, 2, 3, 4)) fail(`[${tag}] add did not accept a short form`, saved);
+        if (add("Exam", "2099-01-01 09:00", "Main \t Hall\n") !== "" || saved[2][0].venue !== "Main   Hall") fail(`[${tag}] add venue not sanitised or saved`, saved[2]);
     }
     {
-        const A = { title: "Maths", at: seconds(2099, 3, 1, 9, 0) }, B = { title: "Java", at: seconds(2099, 5, 1, 9, 0) };
+        const A = { title: "Maths", venue: "", at: seconds(2099, 3, 1, 9, 0) }, B = { title: "Java", venue: "", at: seconds(2099, 5, 1, 9, 0) };
         const rows = () => [A, B].map(e => ({ ...e }));
         let ctx = mkEdit(rows());
         for (const t of ["", " ", "\t\n"]) if (ctx.edit(A.at, A.title, t, "2099-01-01 09:00") !== NAME) fail(`[${tag}] edit empty title`, t);
@@ -175,7 +201,9 @@ function suite(zone) {
         if (ctx.edit(123, "nothing", "x", "2099-01-01 09:00") !== "That one is gone." || ctx.saved.length) fail(`[${tag}] edit of a missing item`, ctx.saved);
         ctx = mkEdit(rows());
         if (ctx.edit(A.at, A.title, " Algebra ", "2099-07-01 10:30") !== "") fail(`[${tag}] edit refused a valid change`, 0);
-        else if (!same(ctx.saved[0], [{ title: "Java", at: B.at }, { title: "Algebra", at: seconds(2099, 7, 1, 10, 30) }].sort((x, y) => x.at - y.at))) fail(`[${tag}] edit saved the wrong list`, ctx.saved[0]);
+        else if (!same(ctx.saved[0], [{ title: "Java", venue: "", at: B.at }, { title: "Algebra", venue: "", at: seconds(2099, 7, 1, 10, 30) }].sort((x, y) => x.at - y.at))) fail(`[${tag}] edit saved the wrong list`, ctx.saved[0]);
+        ctx = mkEdit(rows());
+        if (ctx.edit(A.at, A.title, "Maths", "2099-03-01 09:00", " Gym ") !== "" || ctx.saved[0].find(e => e.title === "Maths")?.venue !== "Gym") fail(`[${tag}] edit venue not saved`, ctx.saved[0]);
         ctx = mkEdit(rows());
         ctx.edit(A.at, A.title, "Maths", "2099-03-01 09:00");
         if (!same(ctx.saved[0], rows())) fail(`[${tag}] saving an item unchanged altered it`, ctx.saved[0]);
@@ -316,6 +344,113 @@ const refCrossed = (items, before, after, leads) => {
     }
 }
 
+{
+    const at = seconds(2026, 12, 12, 9, 5);
+    if (seconds(2026, 12, 12, 9, 5, 30) !== at + 30) fail("seconds with seconds differs", seconds(2026, 12, 12, 9, 5, 30));
+    const one = buildIcs([{ title: "Maths, part; 1 \\ final", venue: "Hall A, Room 1; east", at }]);
+    if (!one.startsWith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:") || !one.endsWith("END:VCALENDAR\r\n")) fail("buildIcs header or footer", one.slice(0, 80));
+    if (!one.includes("UID:ummitos-countdown-" + at + "-Maths-part-1-final@ummitos\r\n")) fail("buildIcs UID", one);
+    if (!/^DTSTAMP:\d{8}T\d{6}Z$/m.test(one.replace(/\r\n/g, "\n"))) fail("buildIcs DTSTAMP is not UTC", one);
+    if (!one.includes("DTSTART:20261212T090500\r\n")) fail("buildIcs DTSTART is not local floating", one);
+    if (!one.includes("SUMMARY:Maths\\, part\\; 1 \\\\ final\r\n")) fail("buildIcs SUMMARY escaping", one);
+    if (!one.includes("LOCATION:Hall A\\, Room 1\\; east\r\n")) fail("buildIcs LOCATION escaping", one);
+    if (buildIcs([{ title: "Gym", at }]).includes("LOCATION:")) fail("buildIcs writes an empty LOCATION", 0);
+    if (one.includes("\t") || one.split("\r\n").some(l => l.endsWith("\t"))) fail("buildIcs contains a tab", one);
+    const nl = buildIcs([{ title: "Line one\nLine two", at }]);
+    if (!nl.includes("SUMMARY:Line one\\nLine two")) fail("buildIcs newline escaping", nl);
+    if (parseIcs(nl)[0]?.title !== "Line one Line two") fail("parseIcs newline becomes a space for storage", parseIcs(nl));
+
+    const longTitle = "漢字你好😀".repeat(20) + " exam, final; oral";
+    const list = [
+        { title: "Gym", venue: "", at: seconds(2026, 12, 13, 18, 0) },
+        { title: longTitle, venue: "禮堂 Room 101 with a very long name for folding", at },
+        { title: "Maths 數學", venue: "Room 101", at: seconds(2026, 12, 11, 9, 5) },
+    ];
+    const text = buildIcs(list);
+    const lines = text.split("\r\n");
+    if (lines.some(l => Buffer.byteLength(l, "utf8") > 75)) fail("buildIcs folds over 75 octets", lines.map(l => Buffer.byteLength(l, "utf8")));
+    if (!lines.some(l => l.startsWith(" "))) fail("buildIcs did not fold a long line", lines);
+    const back = parseIcs(text);
+    if (!same(canon(back), canon(list))) fail("parseIcs(buildIcs(list)) differs", { back, list });
+    if (back.some((e, j) => j && back[j - 1].at > e.at)) fail("parseIcs is not sorted by at", back);
+    if (!same(canon(parseIcs(text.replace(/\r\n/g, "\n"))), canon(list))) fail("parseIcs does not read LF lines", 0);
+
+    const foreign = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Example//Calendar//EN",
+        "BEGIN:VEVENT",
+        "UID:one@example",
+        "DTSTART:20261212T010500Z",
+        "SUMMARY:Long title that",
+        "  continues here\\, with comma",
+        "LOCATION:Hall A",
+        "END:VEVENT",
+        "BEGIN:VEVENT",
+        "UID:two@example",
+        "DTSTART;VALUE=DATE:20261213",
+        "SUMMARY:All day\\; exam",
+        "END:VEVENT",
+        "BEGIN:VEVENT",
+        "UID:three@example",
+        "DTSTART;TZID=Asia/Hong_Kong:20261214T090000",
+        "SUMMARY:Chem\\nlab",
+        "END:VEVENT",
+        "BEGIN:VEVENT",
+        "UID:four@example",
+        "DTSTART:20261215T090000",
+        "SUMMARY:Tab folded ",
+        "\tsecond part",
+        "END:VEVENT",
+        "BEGIN:VEVENT",
+        "UID:five@example",
+        "SUMMARY:No start",
+        "END:VEVENT",
+        "BEGIN:VEVENT",
+        "UID:six@example",
+        "DTSTART:20260231T090000",
+        "SUMMARY:Bad date",
+        "END:VEVENT",
+        "BEGIN:VEVENT",
+        "UID:seven@example",
+        "DTSTART:20261216T090000",
+        "SUMMARY:",
+        "END:VEVENT",
+        "END:VCALENDAR",
+        "",
+    ].join("\r\n");
+    const wantForeign = [
+        { title: "Long title that continues here, with comma", venue: "Hall A", at: seconds(2026, 12, 12, 1, 5) },
+        { title: "All day; exam", venue: "", at: seconds(2026, 12, 13, 0, 0) },
+        { title: "Chem lab", venue: "", at: seconds(2026, 12, 14, 9, 0) },
+        { title: "Tab folded second part", venue: "", at: seconds(2026, 12, 15, 9, 0) },
+    ];
+    if (!same(canon(parseIcs(foreign)), canon(wantForeign))) fail("parseIcs foreign sample", { got: parseIcs(foreign), want: wantForeign });
+
+    const keepAt = seconds(2099, 3, 1, 9, 0), addAt = seconds(2099, 5, 1, 9, 0);
+    const sample = buildIcs([
+        { title: "Java", venue: "Lab", at: addAt },
+        { title: "Maths", venue: "New hall", at: keepAt },
+        { title: "Java", venue: "Lab", at: addAt },
+        { title: "Old", venue: "", at: seconds(2000, 1, 1, 9, 0) },
+    ]);
+    const existing = [{ title: "Maths", venue: "Old hall", at: keepAt }];
+    const mergedCase = mkImport(existing, sample);
+    const got = mergedCase.importIcs();
+    if (got !== "Imported 1, skipped 2 duplicate(s).") fail("importIcs counts", got);
+    if (mergedCase.saved.length !== 1 || !same(canon(mergedCase.saved[0]), canon([{ title: "Maths", venue: "Old hall", at: keepAt }, { title: "Java", venue: "Lab", at: addAt }]))) fail("importIcs merge keeps the existing entry and drops the past", mergedCase.saved);
+    const missing = mkImport(existing, "", false);
+    if (missing.importIcs() !== "No ummitos-countdown.ics in Downloads." || missing.saved.length) fail("importIcs missing file", missing.saved);
+
+    const exportList = [
+        { title: "Maths", venue: "Hall A", at },
+        { title: "Gym", venue: "", at: seconds(2026, 12, 13, 18, 0) },
+    ];
+    const exported = mkExport(exportList);
+    if (exported.exportIcs() !== "Exported 2 item(s) to Downloads/ummitos-countdown.ics.") fail("exportIcs counts", exported.captured);
+    if (exported.captured.length !== 1 || exported.captured[0] !== buildIcs(exportList)) fail("exportIcs writes buildIcs of the list", exported.captured);
+}
+
 for (const zone of zones) suite(zone);
-console.log(failures ? `${failures} failures` : `ok: seconds, parse, serialize, add, format (${formatted} s) and crossed hold in ${zones.length} time zones`);
+console.log(failures ? `${failures} failures` : `ok: seconds, parse, serialize, add, format (${formatted} s), crossed and ICS hold in ${zones.length} time zones`);
 process.exit(failures ? 1 : 0);
