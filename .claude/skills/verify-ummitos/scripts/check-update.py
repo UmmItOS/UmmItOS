@@ -44,7 +44,8 @@ class Tui:
         self.stub("paru", PARU)
         self.stub("less", LESS)
         self.stub("pacman", '#!/bin/bash\n[[ $2 == -- ]] && echo "$3 1-1"\nexit 0\n')
-        for name in ("checkupdates", "flatpak", "notify-send", "qs", "curl", "sudo", "systemctl", "pw-play"):
+        self.stub("sudo", '#!/bin/bash\necho "$*" >> "$T/sudo"\nexit 0\n')
+        for name in ("checkupdates", "flatpak", "notify-send", "qs", "curl", "systemctl", "pw-play"):
             self.stub(name, "#!/bin/bash\nexit 0\n")
         env = dict(os.environ, T=str(self.dir), HOME=str(self.dir / "user"), PATH=f"{self.dir}/bin:{os.environ['PATH']}",
                    XDG_STATE_HOME=str(self.dir / "user"), XDG_CACHE_HOME=str(self.dir / "user"), TERM="xterm-256color", LANG="C.UTF-8")
@@ -142,12 +143,15 @@ def only_pacman():
     t = Tui()
     try:
         t.press(" \n")
-        return t.calls()
+        sudo = (t.dir / "sudo").read_text().splitlines() if (t.dir / "sudo").exists() else []
+        return t.calls(), sudo
     finally:
         t.close()
 
 
-check("with the AUR row unticked, Enter runs the rest", ["-Syu --repo"], only_pacman())
+paru_calls, sudo_calls = only_pacman()
+check("with the AUR row unticked, Enter runs no paru upgrade", [], paru_calls)
+check("with the AUR row unticked, the repo step is sudo pacman -Syu", ["pacman -Syu"], sudo_calls)
 check("the AUR row says p comes first", True, all(w in frame for w in ("p first", "supply-chain")))
 check("unticked packages are ignored", ["-Sua --batchinstall --ignore bbb,ddd"], scenario("pj jj \n")[0])
 check("all ticked needs no ignore list", ["-Sua --batchinstall"], scenario("p\n")[0])
