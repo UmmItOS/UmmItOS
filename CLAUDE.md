@@ -96,6 +96,7 @@ Each rule here was broken at least twice. `.claude/hooks/lint.py` runs as a PreT
 | Hyprland's look (animations, borders, the cursor trail) is the owner's choice | judgment; five reverts so far |
 | A new feature starts with `/poteto-mode`; every change is checked on screen | judgment; `verify-ummitos` |
 | A change to something the live ISO ships is synced into the ISO before release | judgment; `/sync-iso` rebuilds the ISO and `sync-check.sh` checks the image against the repo; `check-iso.sh` keeps the copy list equal to `copy-config.sh` |
+| The live ISO from HEAD is tested as a whole before it is published or a release is cut | `/iso-test` (`.claude/skills/iso-test/`): the build, the image, what `iso/README.md` promises, BIOS and UEFI boot, and a live session over serial; any FAIL line blocks the release |
 
 ## Hard rules
 
