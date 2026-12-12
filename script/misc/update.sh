@@ -91,7 +91,7 @@ aur_pass() {
 update_repos() {
 	local opts=()
 	((assume)) && opts+=(--noconfirm)
-	paru -Syu --repo "${opts[@]}"
+	sudo pacman -Syu "${opts[@]}"
 }
 
 update_aur() {
