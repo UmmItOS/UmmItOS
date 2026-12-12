@@ -142,8 +142,9 @@ Singleton {
         return out.sort((a, b) => a.at - b.at);
     }
 
-    function exportIcs(): void {
+    function exportIcs(): string {
         ics.setText(root.buildIcs(root.list));
+        return I18n.t("Exported %1 item(s) to Downloads/ummitos-countdown.ics.").arg(root.list.length);
     }
 
     function importIcs(): string {

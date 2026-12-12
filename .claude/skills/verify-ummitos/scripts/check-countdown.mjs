@@ -38,6 +38,13 @@ function mkImport(list, text, loaded = true) {
     const importIcs = lift(file, ["importIcs"], { state: { root, ics }, stubs: { I18n: { t: qtText } } });
     return { importIcs, saved };
 }
+function mkExport(list) {
+    const captured = [];
+    const root = { list, buildIcs };
+    const ics = { setText: t => captured.push(t) };
+    const exportIcs = lift(file, ["exportIcs"], { state: { root, ics }, stubs: { I18n: { t: qtText } } });
+    return { exportIcs, captured };
+}
 
 let seed = 11;
 const below = n => (seed = (seed * 48271) % 2147483647) % n;
@@ -434,6 +441,14 @@ const refCrossed = (items, before, after, leads) => {
     if (mergedCase.saved.length !== 1 || !same(canon(mergedCase.saved[0]), canon([{ title: "Maths", venue: "Old hall", at: keepAt }, { title: "Java", venue: "Lab", at: addAt }]))) fail("importIcs merge keeps the existing entry and drops the past", mergedCase.saved);
     const missing = mkImport(existing, "", false);
     if (missing.importIcs() !== "No ummitos-countdown.ics in Downloads." || missing.saved.length) fail("importIcs missing file", missing.saved);
+
+    const exportList = [
+        { title: "Maths", venue: "Hall A", at },
+        { title: "Gym", venue: "", at: seconds(2026, 12, 13, 18, 0) },
+    ];
+    const exported = mkExport(exportList);
+    if (exported.exportIcs() !== "Exported 2 item(s) to Downloads/ummitos-countdown.ics.") fail("exportIcs counts", exported.captured);
+    if (exported.captured.length !== 1 || exported.captured[0] !== buildIcs(exportList)) fail("exportIcs writes buildIcs of the list", exported.captured);
 }
 
 for (const zone of zones) suite(zone);

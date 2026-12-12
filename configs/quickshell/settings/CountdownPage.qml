@@ -193,7 +193,7 @@ ColumnLayout {
         }
 
         Action {
-            onClicked: Countdown.exportIcs()
+            onClicked: page.problem = Countdown.exportIcs()
 
             icon: "download"
             label: I18n.t("Export")

@@ -696,6 +696,7 @@
     "Import": "匯入",
     "Imported %1, skipped %2 duplicate(s).": "匯入咗 %1 項，跳過 %2 項重複。",
     "No ummitos-countdown.ics in Downloads.": "下載資料夾入面冇 ummitos-countdown.ics。",
+    "Exported %1 item(s) to Downloads/ummitos-countdown.ics.": "已匯出 %1 項去 Downloads/ummitos-countdown.ics。",
     "Claude Code usage": "Claude Code 用量",
     "5 hours": "5 小時",
     "This week": "本週",
