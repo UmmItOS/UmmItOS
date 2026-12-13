@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 077
 
 UMMITOS_REPO=https://github.com/UmmItOS/UmmItOS
 UMMITOS_REF=latest
@@ -29,10 +30,6 @@ main() {
 		sleep 5
 	done
 
-	printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$user" > "$rule" || return 1
-	chmod 440 "$rule" || return 1
-	visudo -cf "$rule" > /dev/null || return 1
-
 	if [[ ! -d $dir/.git ]]; then
 		((UMMITOS_DEPTH > 0)) && depth=(--depth "$UMMITOS_DEPTH" --shallow-submodules)
 		ref=$UMMITOS_REF
@@ -42,6 +39,10 @@ main() {
 		fi
 		runuser -u "$user" -- git clone --branch "$ref" --recurse-submodules "${depth[@]}" "$UMMITOS_REPO" "$dir" || return 1
 	fi
+
+	printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$user" > "$rule" || return 1
+	chmod 440 "$rule" || return 1
+	visudo -cf "$rule" > /dev/null || return 1
 
 	runuser -u "$user" -- env HOME="$home" USER="$user" LOGNAME="$user" TERM=dumb UMMITOS_UNATTENDED=1 \
 		${UMMITOS_DRY_RUN:+UMMITOS_DRY_RUN=1} bash -c 'cd "$1" && exec ./install-menu.sh' _ "$dir" || return 1

@@ -2,11 +2,16 @@ import { existsSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { dirname, join } from "node:path"
 import assert from "node:assert/strict"
+import { createHash } from "node:crypto"
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../../..")
 const path = process.argv[2] ?? join(root, "install/archinstall/config.json")
 const cfg = JSON.parse(readFileSync(path, "utf8"))
 const luksCfg = JSON.parse(readFileSync(join(root, "install/archinstall/config-luks.json"), "utf8"))
+
+function sha256(rel) {
+    return createHash("sha256").update(readFileSync(join(root, rel))).digest("hex")
+}
 
 const read = new Set(["version", "script", "archinstall-language", "locale_config", "disk_config", "disk_encryption", "encryption_password",
     "profile_config", "mirror_config", "additional-repositories", "network_config", "bootloader_config", "bootloader", "uki", "audio_config",
@@ -27,8 +32,12 @@ assert(Array.isArray(cfg.packages) && cfg.packages.every((p) => /^[a-z0-9][a-z0-
 const rawBase = "https://raw.githubusercontent.com/UmmItOS/UmmItOS/master/"
 for (const c of cfg.custom_commands ?? []) {
     assert(!/http:\/\//.test(c), "a downloaded command must use https")
-    for (const [, rel] of c.matchAll(new RegExp(rawBase.replace(/[.]/g, "\\.") + "(\\S+)", "g"))) {
+    const rels = [...c.matchAll(new RegExp(rawBase.replace(/[.]/g, "\\.") + "(\\S+)", "g"))].map(([, rel]) => rel)
+    for (const rel of rels) {
         assert(existsSync(join(root, rel)), `${rel} is downloaded by custom_commands but is not in the repo`)
+        for (const hash of c.match(/[0-9a-f]{64}/g) ?? []) {
+            assert.equal(hash, sha256(rel), `${rel} downloaded by custom_commands must match the sha256 embedded in the command`)
+        }
     }
 }
 }
@@ -47,4 +56,15 @@ assert(/^TimeoutStartSec=infinity$/m.test(unit), "AUR builds take long, so no st
 const script = readFileSync(join(root, "install/archinstall/first-boot.sh"), "utf8")
 assert(script.includes("UMMITOS_UNATTENDED=1"), "the installer runs unattended")
 assert(!/NOPASSWD/.test(cmds), "the sudo rule is made by first-boot.sh, which also removes it")
+const installSh = readFileSync(join(root, "install/archinstall/install.sh"), "utf8")
+const knownHashes = new Set(["first-boot.sh", "ummitos-first-boot.service", "luks-grub.sh", "luks-disk.sh"].map((f) => sha256(`install/archinstall/${f}`)))
+const noPipe = (text, name) => assert(!/\|\s*(?:sudo\s+)?(?:bash|sh)\b/.test(text) && !/<\(curl/.test(text), `${name} must not pipe curl into a shell`)
+for (const c of [...(cfg.custom_commands ?? []), ...(luksCfg.custom_commands ?? [])]) {
+    noPipe(c, "custom_commands")
+}
+noPipe(installSh, "install.sh")
+for (const hash of [...(cfg.custom_commands ?? []), ...(luksCfg.custom_commands ?? []), installSh].join("\n").match(/[0-9a-f]{64}/g) ?? []) {
+    assert(knownHashes.has(hash), "every embedded sha256 must match a file in install/archinstall")
+}
+assert(installSh.includes(sha256("install/archinstall/luks-disk.sh")), "install.sh verifies luks-disk.sh against its sha256 before running it")
 console.log("archinstall config: ok")

@@ -35,5 +35,8 @@ if [[ -z ${UMMITOS_YES:-} ]]; then
 	[[ $again == "$disk" ]] || { echo 'Names differ, nothing was changed.' >&2; exit 1; }
 fi
 
-bash <(curl -fsSL "$base/luks-disk.sh") "$disk"
+luks_disk=$(mktemp)
+curl -fsSL "$base/luks-disk.sh" -o "$luks_disk"
+printf '%s  %s\n' '295df0df20872152f12769ee8b9de374716abd0973beab8e5e498b7b3bd8ca73' "$luks_disk" | sha256sum -c -
+bash "$luks_disk" "$disk"
 archinstall --skip-boot --config-url "$base/config-luks.json" "${extra[@]}"
