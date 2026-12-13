@@ -5,7 +5,7 @@ configs/mpv|.config/mpv
 configs/yazi|.config/yazi
 configs/quickshell|.config/quickshell/ummitos
 script|script
-.wallpaper|.wallpaper
+iso/wallpaper|.wallpaper
 configs/.zshrc|.zshrc
 configs/starship.toml|.config/starship.toml
 configs/brave-flags.conf|.config/brave-flags.conf

@@ -41,10 +41,6 @@ main() {
 		runuser -u "$user" -- git -C "$dir" submodule update --init configs/quickshell/resources || return 1
 	fi
 
-	if [[ -z $(find "$dir/.wallpaper" -type f \( -iname '*.jpg' -o -iname '*.png' -o -iname '*.jpeg' \) -print -quit 2>/dev/null) ]]; then
-		runuser -u "$user" -- cp "$dir/iso/wallpaper/UmmItOS.jpg" "$dir/.wallpaper/UmmItOS.jpg" || return 1
-	fi
-
 	printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$user" > "$rule" || return 1
 	chmod 440 "$rule" || return 1
 	visudo -cf "$rule" > /dev/null || return 1
