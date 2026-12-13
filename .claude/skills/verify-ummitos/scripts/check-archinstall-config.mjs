@@ -69,4 +69,5 @@ for (const hash of [...(cfg.custom_commands ?? []), ...(luksCfg.custom_commands 
 assert(installSh.includes(sha256("install/archinstall/luks-disk.sh")), "install.sh verifies luks-disk.sh against its sha256 before running it")
 assert(installSh.includes(sha256("install/archinstall/gen-standard-config.py")), "install.sh verifies gen-standard-config.py against its sha256 before running it")
 assert(installSh.includes("exec archinstall --silent --config"), "the standard branch runs archinstall silently with the generated config")
+assert(installSh.includes('sed -i "s|https://raw.githubusercontent.com/UmmItOS/UmmItOS/master/install/archinstall/|$base/|g" "$tmpl"') && installSh.includes('archinstall --skip-boot --config "$tmpl"'), "the LUKS branch rewrites the config download prefix to $base before running archinstall")
 console.log("archinstall config: ok")

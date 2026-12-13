@@ -49,4 +49,7 @@ luks_disk=$(mktemp)
 curl -fsSL "$base/luks-disk.sh" -o "$luks_disk"
 printf '%s  %s\n' '295df0df20872152f12769ee8b9de374716abd0973beab8e5e498b7b3bd8ca73' "$luks_disk" | sha256sum -c -
 bash "$luks_disk" "$disk"
-archinstall --skip-boot --config-url "$base/config-luks.json" "${extra[@]}"
+tmpl=$(mktemp)
+curl -fsSL "$base/config-luks.json" -o "$tmpl"
+sed -i "s|https://raw.githubusercontent.com/UmmItOS/UmmItOS/master/install/archinstall/|$base/|g" "$tmpl"
+archinstall --skip-boot --config "$tmpl" "${extra[@]}"
