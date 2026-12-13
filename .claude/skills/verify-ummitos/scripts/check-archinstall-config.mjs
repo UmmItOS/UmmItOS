@@ -57,7 +57,7 @@ const script = readFileSync(join(root, "install/archinstall/first-boot.sh"), "ut
 assert(script.includes("UMMITOS_UNATTENDED=1"), "the installer runs unattended")
 assert(!/NOPASSWD/.test(cmds), "the sudo rule is made by first-boot.sh, which also removes it")
 const installSh = readFileSync(join(root, "install/archinstall/install.sh"), "utf8")
-const knownHashes = new Set(["first-boot.sh", "ummitos-first-boot.service", "luks-grub.sh", "luks-disk.sh"].map((f) => sha256(`install/archinstall/${f}`)))
+const knownHashes = new Set(["first-boot.sh", "ummitos-first-boot.service", "luks-grub.sh", "luks-disk.sh", "gen-standard-config.py"].map((f) => sha256(`install/archinstall/${f}`)))
 const noPipe = (text, name) => assert(!/\|\s*(?:sudo\s+)?(?:bash|sh)\b/.test(text) && !/<\(curl/.test(text), `${name} must not pipe curl into a shell`)
 for (const c of [...(cfg.custom_commands ?? []), ...(luksCfg.custom_commands ?? [])]) {
     noPipe(c, "custom_commands")
@@ -67,4 +67,6 @@ for (const hash of [...(cfg.custom_commands ?? []), ...(luksCfg.custom_commands 
     assert(knownHashes.has(hash), "every embedded sha256 must match a file in install/archinstall")
 }
 assert(installSh.includes(sha256("install/archinstall/luks-disk.sh")), "install.sh verifies luks-disk.sh against its sha256 before running it")
+assert(installSh.includes(sha256("install/archinstall/gen-standard-config.py")), "install.sh verifies gen-standard-config.py against its sha256 before running it")
+assert(installSh.includes("exec archinstall --silent --config"), "the standard branch runs archinstall silently with the generated config")
 console.log("archinstall config: ok")
