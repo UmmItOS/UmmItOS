@@ -27,9 +27,7 @@ install_greeter() {
 
     sudo install -d -o greeter -g greeter -m 700 "$greeter_cache" || return 1
 
-    sudo mkdir -p "$shared_dir" &&
-        sudo chown "$USER:" "$shared_dir" &&
-        chmod 755 "$shared_dir" || return 1
+    sudo install -d -o "$USER" -g greeter -m 2750 "$shared_dir" || return 1
     printf "%s" "$USER" > "$shared_dir/user"
     if [[ ! -f "$shared_dir/wallpaper" ]]; then
         local first
