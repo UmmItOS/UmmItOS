@@ -25,6 +25,7 @@
   "custom_commands": [
     "curl -fsSL https://raw.githubusercontent.com/UmmItOS/UmmItOS/master/install/archinstall/first-boot.sh -o /usr/local/bin/ummitos-first-boot && echo '56f8d70d2f94f09fe5ad920305fcaa3bb5ff27b0c420b338b63106118b1584da  /usr/local/bin/ummitos-first-boot' | sha256sum -c - && chmod 755 /usr/local/bin/ummitos-first-boot",
     "curl -fsSL https://raw.githubusercontent.com/UmmItOS/UmmItOS/master/install/archinstall/ummitos-first-boot.service -o /etc/systemd/system/ummitos-first-boot.service && echo '869e0b9cc8c246c86e436de31c17544e46c9f30e7fc8a719590ed5ec7e805c7a  /etc/systemd/system/ummitos-first-boot.service' | sha256sum -c -",
+    "mkdir -p /etc/systemd/system/greetd.service.d /etc/systemd/system/getty@tty1.service.d && printf '[Unit]\\nConditionPathExists=/var/lib/ummitos/first-boot.done\\n' > /etc/systemd/system/greetd.service.d/ummitos-first-boot.conf && printf '[Unit]\\nConditionPathExists=/var/lib/ummitos/first-boot.done\\n' > /etc/systemd/system/getty@tty1.service.d/ummitos-first-boot.conf",
     "systemctl enable ummitos-first-boot.service"
   ]
 }
