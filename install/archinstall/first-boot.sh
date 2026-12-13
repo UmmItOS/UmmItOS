@@ -31,13 +31,18 @@ main() {
 	done
 
 	if [[ ! -d $dir/.git ]]; then
-		((UMMITOS_DEPTH > 0)) && depth=(--depth "$UMMITOS_DEPTH" --shallow-submodules)
+		((UMMITOS_DEPTH > 0)) && depth=(--depth "$UMMITOS_DEPTH")
 		ref=$UMMITOS_REF
 		if [[ $ref == latest ]]; then
 			ref=$(git ls-remote --tags --refs "$UMMITOS_REPO" | sed 's|.*refs/tags/||' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n1)
 			[[ -n $ref ]] || { echo "no release tag in $UMMITOS_REPO"; return 1; }
 		fi
-		runuser -u "$user" -- git clone --branch "$ref" --recurse-submodules "${depth[@]}" "$UMMITOS_REPO" "$dir" || return 1
+		runuser -u "$user" -- git clone --branch "$ref" "${depth[@]}" "$UMMITOS_REPO" "$dir" || return 1
+		runuser -u "$user" -- git -C "$dir" submodule update --init configs/quickshell/resources || return 1
+	fi
+
+	if [[ -z $(find "$dir/.wallpaper" -type f \( -iname '*.jpg' -o -iname '*.png' -o -iname '*.jpeg' \) -print -quit 2>/dev/null) ]]; then
+		runuser -u "$user" -- cp "$dir/iso/wallpaper/UmmItOS.jpg" "$dir/.wallpaper/UmmItOS.jpg" || return 1
 	fi
 
 	printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$user" > "$rule" || return 1
