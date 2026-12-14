@@ -56,7 +56,7 @@ install() {
     curl -fsS --max-time 5 -o /dev/null "http://127.0.0.1:$PORT/$config" || { echo "port $PORT does not serve the config (another program holds it?)" >&2; return 1; }
     local rc=0
     local run='archinstall --config-url http://10.0.2.2:8000/config.json --creds-url http://10.0.2.2:8000/creds.json --silent'
-    [[ ${1:-} == luks ]] && run='UMMITOS_BASE=http://10.0.2.2:8000 UMMITOS_CHOICE=full UMMITOS_DISK=/dev/vda UMMITOS_YES=1 UMMITOS_LUKS_PASS=ummitos UMMITOS_ARCHINSTALL_ARGS="--creds-url http://10.0.2.2:8000/creds.json --silent" bash <(curl -fsSL http://10.0.2.2:8000/install.sh) </dev/null'
+    [[ ${1:-} == luks ]] && run='UMMITOS_BASE=http://10.0.2.2:8000 UMMITOS_CHOICE=full UMMITOS_DISK=/dev/vda UMMITOS_YES=1 UMMITOS_LUKS_PASS=ummitos UMMITOS_USER=ummitos UMMITOS_PASS=ummitos-test bash <(curl -fsSL http://10.0.2.2:8000/install.sh) </dev/null'
     # shellcheck disable=SC2016
     "$VM" exec "umount -R /mnt 2>/dev/null; $run 2>&1 | tee /root/ai.log; rc=\${PIPESTATUS[0]}; (exit \$rc)" 1800 || rc=$?
     stop_serve
