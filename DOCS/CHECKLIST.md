@@ -4,8 +4,8 @@ Go through this before a feature, fix or change to the shell is committed. The r
 
 ## 1. Programming
 
-- [ ] **Review the code with `/qt-development-skills:qt-qml`** while writing it, and **`/qt-development-skills:qt-qml-review`** before committing: bindings, layouts, loaders, delegates, states, performance.
-- [ ] **Keep it simple (`/ponytail:ponytail`).** Reuse a shared component or helper before writing a new one (the list is "Shared components" in [.claude/rules/shell.md](../.claude/rules/shell.md)). No options nobody asked for; delete what nothing uses.
+- [ ] **Review the code with `/qt-qml`** while writing it, and **`/qt-qml-review`** before committing: bindings, layouts, loaders, delegates, states, performance.
+- [ ] **Keep it simple (`/ponytail`).** Reuse a shared component or helper before writing a new one (the list is "Shared components" in [.claude/rules/shell.md](../.claude/rules/shell.md)). No options nobody asked for; delete what nothing uses.
 - [ ] **Hunt the bugs.** Trace every path the change touches:
   - empty and null states, and races between processes and timers
   - reloads (lost IPC, reset singletons), sleep and wake, more than one monitor
@@ -18,7 +18,7 @@ Go through this before a feature, fix or change to the shell is committed. The r
 
 ## 2. UI and UX
 
-- [ ] **Review the look with `/hallmark`** (the `audit` verb). The house design system wins over generic advice:
+- [ ] **Review the UI and UX.** The house design system wins over generic advice:
   - every value is a `Theme` token: no magic numbers, no borders
   - text is readable: `accentOn` on accent fills, nothing that hides meaning is cut off
   - every state is designed: empty, loading, error, disabled
