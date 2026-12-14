@@ -3,13 +3,14 @@
 set -euo pipefail
 
 base=${UMMITOS_BASE:-https://raw.githubusercontent.com/UmmItOS/UmmItOS/master/install/archinstall}
+pkgbase=${base%/archinstall}
 choice=${UMMITOS_CHOICE:-}
 read -ra extra <<< "${UMMITOS_ARCHINSTALL_ARGS:-}"
 
 if [[ -z $choice ]]; then
 	printf '%s\n' 'How should the disk be set up?' \
 		'  1) Standard: asks the disk, username and password once, then installs unattended (no encryption; pick 2 for full encryption)' \
-		'  2) Full encryption: everything including /boot, unlocked at the GRUB prompt (UEFI only, wipes the disk you pick)'
+		'  2) Full encryption: asks the disk, username and password once, then installs without further questions (LUKS passphrase still asked by cryptsetup; UEFI only, wipes the disk you pick)'
 	read -rp 'Choose 1 or 2: ' answer < /dev/tty
 	case $answer in
 		1) choice=standard ;;
@@ -23,11 +24,17 @@ case $choice in
 		command -v python3 >/dev/null || { echo 'install: python3 is required but not found' >&2; exit 1; }
 		gen=$(mktemp)
 		curl -fsSL "$base/gen-standard-config.py" -o "$gen"
-		printf '%s  %s\n' '588e066c44b913fe97bf18a0c2c9525230cc1a833c0f61ed735f36632ddef9d5' "$gen" | sha256sum -c -
+		printf '%s  %s\n' 'e70a14d15b17ac45f707b2fae2407db90a141b5905fde864cb0dd2f94cabd577' "$gen" | sha256sum -c -
 		tmpl=$(mktemp)
 		curl -fsSL "$base/config.json" -o "$tmpl"
+		main=$(mktemp)
+		curl -fsSL "$pkgbase/packages_main" -o "$main"
+		gpu=$(mktemp)
+		curl -fsSL "$pkgbase/packages_gpu" -o "$gpu"
+		laptop=$(mktemp)
+		curl -fsSL "$pkgbase/packages_laptop" -o "$laptop"
 		out=$(mktemp -d)
-		python3 "$gen" "$tmpl" "$out"
+		python3 "$gen" "$tmpl" "$out" "$main" "$gpu" "$laptop"
 		exec archinstall --silent --config "$out/config.json" --creds "$out/creds.json" "${extra[@]}"
 		;;
 	full) ;;
@@ -49,7 +56,19 @@ luks_disk=$(mktemp)
 curl -fsSL "$base/luks-disk.sh" -o "$luks_disk"
 printf '%s  %s\n' '295df0df20872152f12769ee8b9de374716abd0973beab8e5e498b7b3bd8ca73' "$luks_disk" | sha256sum -c -
 bash "$luks_disk" "$disk"
+command -v python3 >/dev/null || { echo 'install: python3 is required but not found' >&2; exit 1; }
+gen=$(mktemp)
+curl -fsSL "$base/gen-standard-config.py" -o "$gen"
+printf '%s  %s\n' 'e70a14d15b17ac45f707b2fae2407db90a141b5905fde864cb0dd2f94cabd577' "$gen" | sha256sum -c -
 tmpl=$(mktemp)
 curl -fsSL "$base/config-luks.json" -o "$tmpl"
 sed -i "s|https://raw.githubusercontent.com/UmmItOS/UmmItOS/master/install/archinstall/|$base/|g" "$tmpl"
-archinstall --skip-boot --config "$tmpl" "${extra[@]}"
+main=$(mktemp)
+curl -fsSL "$pkgbase/packages_main" -o "$main"
+gpu=$(mktemp)
+curl -fsSL "$pkgbase/packages_gpu" -o "$gpu"
+laptop=$(mktemp)
+curl -fsSL "$pkgbase/packages_laptop" -o "$laptop"
+out=$(mktemp -d)
+UMMITOS_DISK=$disk python3 "$gen" "$tmpl" "$out" "$main" "$gpu" "$laptop"
+exec archinstall --silent --skip-boot --config "$out/config.json" --creds "$out/creds.json" "${extra[@]}"
