@@ -7,6 +7,16 @@ pkgbase=${base%/archinstall}
 choice=${UMMITOS_CHOICE:-}
 read -ra extra <<< "${UMMITOS_ARCHINSTALL_ARGS:-}"
 
+run_archinstall() {
+	while ! archinstall "$@"; do
+		read -rp 'Install failed (often a mirror download). Run reflector and retry? [y/N] ' answer < /dev/tty || exit 1
+		case $answer in
+			y|Y) reflector --protocol https --sort rate --latest 20 --save /etc/pacman.d/mirrorlist || true ;;
+			*) exit 1 ;;
+		esac
+	done
+}
+
 if [[ -z $choice ]]; then
 	printf '%s\n' 'How should the disk be set up?' \
 		'  1) Standard: asks the disk, username and password once, then installs unattended (no encryption; pick 2 for full encryption)' \
@@ -35,7 +45,8 @@ case $choice in
 		curl -fsSL "$pkgbase/packages_laptop" -o "$laptop"
 		out=$(mktemp -d)
 		python3 "$gen" "$tmpl" "$out" "$main" "$gpu" "$laptop"
-		exec archinstall --silent --config "$out/config.json" --creds "$out/creds.json" "${extra[@]}"
+		run_archinstall --silent --config "$out/config.json" --creds "$out/creds.json" "${extra[@]}"
+		exit 0
 		;;
 	full) ;;
 	*) echo "install: unknown choice $choice" >&2; exit 1 ;;
@@ -71,4 +82,4 @@ laptop=$(mktemp)
 curl -fsSL "$pkgbase/packages_laptop" -o "$laptop"
 out=$(mktemp -d)
 UMMITOS_DISK=$disk python3 "$gen" "$tmpl" "$out" "$main" "$gpu" "$laptop"
-exec archinstall --silent --skip-boot --config "$out/config.json" --creds "$out/creds.json" "${extra[@]}"
+run_archinstall --silent --skip-boot --config "$out/config.json" --creds "$out/creds.json" "${extra[@]}"
