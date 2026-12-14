@@ -44,7 +44,7 @@ id builder &>/dev/null || useradd -m builder
 echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
 
 mkdir -p /work/local-repo /work/aur
-chown builder: /work/aur
+chown builder: /work/aur /work/local-repo
 mapfile -t aur < <(print_aur)
 
 all_aur=("${aur[@]}")

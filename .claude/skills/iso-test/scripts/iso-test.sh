@@ -58,7 +58,7 @@ else
 fi
 
 # 0b. The build folders are git-ignored, so a build never leaves them in a commit.
-if git -C "$repo" check-ignore -q iso/work && git -C "$repo" check-ignore -q iso/out; then
+if git -C "$repo" check-ignore -q iso/work/ && git -C "$repo" check-ignore -q iso/out/; then
     record "PASS iso/work and iso/out are git-ignored"
 else
     record "FAIL iso/work and iso/out are not both git-ignored"
