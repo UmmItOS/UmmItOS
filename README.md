@@ -23,4 +23,4 @@ If you like these dotfiles, please leave a star — it keeps me motivated to mai
 
 ## License
 
-GPLv3. See [LICENSE](./LICENSE).
+AGPLv3. See [LICENSE](./LICENSE).
