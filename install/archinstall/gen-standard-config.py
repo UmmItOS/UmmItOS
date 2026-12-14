@@ -88,10 +88,12 @@ def merge_packages(cfg, lists):
                 packages.append(name)
     cfg["packages"] = packages
     if multilib:
-        repos = list(cfg.get("additional-repositories") or [])
+        mirror_cfg = dict(cfg.get("mirror_config") or {})
+        repos = list(mirror_cfg.get("optional_repositories") or [])
         if "multilib" not in repos:
             repos.append("multilib")
-        cfg["additional-repositories"] = repos
+        mirror_cfg["optional_repositories"] = repos
+        cfg["mirror_config"] = mirror_cfg
 
 
 def pin_first_boot_ref(cfg):

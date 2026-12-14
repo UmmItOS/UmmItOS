@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url"
 import { dirname, join } from "node:path"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
+import { execFileSync } from "node:child_process"
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../../..")
 const path = process.argv[2] ?? join(root, "install/archinstall/config.json")
@@ -78,5 +79,33 @@ assert.equal(installSh.split('python3 "$gen" "$tmpl" "$out" "$main" "$gpu" "$lap
 const gen = readFileSync(join(root, "install/archinstall/gen-standard-config.py"), "utf8")
 assert(gen.includes("def merge_packages"), "the generator merges the official package lists into the config")
 assert(gen.includes("def pin_first_boot_ref"), "the generator pins the first-boot clone to the repository HEAD commit")
-assert(gen.includes("additional-repositories"), "the generator enables multilib in the generated config when a merged package needs it")
+assert(gen.includes("mirror_config") && gen.includes("optional_repositories") && !gen.includes("additional-repositories"), "the generator configures mirror_config.optional_repositories for multilib instead of top-level additional-repositories")
+const mergedJson = execFileSync("python3", ["-c", `
+import ast, copy, json, pathlib, sys
+src = pathlib.Path(sys.argv[1]).read_text()
+tree = ast.parse(src)
+mod = ast.Module(body=[n for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom, ast.FunctionDef))], type_ignores=[])
+ns = {}
+exec(compile(mod, sys.argv[1], "exec"), ns)
+merge_packages = ns["merge_packages"]
+base = json.loads(pathlib.Path(sys.argv[2]).read_text())
+
+c1 = copy.deepcopy(base)
+merge_packages(c1, [(sys.argv[3], True), (sys.argv[4], True)])
+
+c2 = {"mirror_config": {"mirror_regions": {"World": ["https://example.com"]}, "optional_repositories": ["testing"]}}
+merge_packages(c2, [(sys.argv[4], True)])
+merge_packages(c2, [(sys.argv[4], True)])
+
+c3 = copy.deepcopy(base)
+merge_packages(c3, [(sys.argv[3], True), (sys.argv[4], False)])
+
+print(json.dumps({"gpu": c1, "preserved": c2, "no_gpu": c3}))
+`, join(root, "install/archinstall/gen-standard-config.py"), path, join(root, "install/packages_main"), join(root, "install/packages_gpu")], { encoding: "utf8" })
+const merged = JSON.parse(mergedJson)
+assert(Object.keys(merged.gpu).every((k) => read.has(k)), "every key produced by merge_packages is read by archinstall 4.5")
+assert.deepEqual(merged.gpu.mirror_config, { optional_repositories: ["multilib"] }, "merging packages_gpu sets mirror_config.optional_repositories to include multilib")
+assert(merged.gpu.packages.includes("lib32-mesa"), "merging packages_gpu includes multilib packages")
+assert.deepEqual(merged.preserved.mirror_config, { mirror_regions: { World: ["https://example.com"] }, optional_repositories: ["testing", "multilib"] }, "merge_packages preserves existing mirror_config keys and avoids duplicate multilib")
+assert.equal(merged.no_gpu.mirror_config, undefined, "mirror_config is not added when packages_gpu is disabled")
 console.log("archinstall config: ok")
