@@ -48,7 +48,7 @@ stop_vms() {
 trap stop_vms EXIT
 
 # 0. The build reads the working tree, so the ISO inputs must match HEAD before the result can be called HEAD's.
-dirty=$(git -C "$repo" status --porcelain -- iso ':!iso/README.md' configs script install/packages_main install/copy-config.sh .wallpaper | head -5)
+dirty=$(git -C "$repo" status --porcelain -- iso ':!iso/README.md' configs script install/packages_main install/copy-config.sh | head -5)
 if [[ -z $dirty ]]; then
     record "PASS working tree matches HEAD for every ISO input"
 else

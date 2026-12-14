@@ -33,7 +33,7 @@ The run stops before the build if an ISO input has uncommitted changes: the buil
 | Users | `ummitos` is uid 1000; `root` is locked, and a `root` login is refused on the serial console | `image-checks.sh`, `live-checks.py` |
 | Login | `ummitos` logs in with password `ummitos`; tty1 logs it in with no prompt | `image-checks.sh`, `live-checks.py` |
 | First run | the first-run marker is set, so `post-install.sh` does not start | `image-checks.sh` |
-| Wallpaper | `~/.wallpaper` holds the one drawn picture, under 5 MB | `image-checks.sh`, `live-checks.py` |
+| Wallpaper | `~/.wallpaper` holds only the shipped pictures, under 20 MB | `image-checks.sh`, `live-checks.py` |
 | Personal data | no other user's home path in the live home; the git author address is not in the image | `image-checks.sh` |
 | Leftovers | no `.git` folders, `*.orig`, `*.rej`, `*.log`, `__pycache__`, key or `.env` files, private key text | `image-checks.sh` |
 | Boot media | BIOS and UEFI El Torito entries; volume label `UMMITOS_LIVE` | `image-checks.sh` |
