@@ -124,6 +124,16 @@ tune_shots() {
 	return 1
 }
 
+tune_pentest() {
+	local script=$repo/install/blackarch.sh
+	print_header 'BlackArch pentest tools'
+	if [[ ! -f $script ]]; then
+		echo "${COLOR_DARK_RED}$script not found.${COLOR_RESET}"
+		return 1
+	fi
+	bash "$script"
+}
+
 show_current_settings() {
 	local value
 	print_header 'Current settings'
@@ -165,11 +175,11 @@ start_tuning() {
 		'║ ║║║║║║║║ ║ ║ ║╚═╗'
 		'╚═╝╩ ╩╩ ╩╩ ╩ ╚═╝╚═╝'
 	)
-	labels=('Monitor mode' 'Screenshot folder')
-	descs=('Match hyprland.lua to this screen' 'Where screenshots are saved')
-	steps=(tune_monitor tune_shots)
-	picked=(1 1)
-	tags=('' '')
+	labels=('Monitor mode' 'Screenshot folder' 'Pentest tools')
+	descs=('Match hyprland.lua to this screen' 'Where screenshots are saved' 'BlackArch repository and its 190 tools')
+	steps=(tune_monitor tune_shots tune_pentest)
+	picked=(1 1 0)
+	tags=('' '' 'off')
 	sel_title='What should be tuned?'
 	sel_box=Tuning
 	sel_hint='↑/↓ move · space tick · a all/none · enter go · q quit'
