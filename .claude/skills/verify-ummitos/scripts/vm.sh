@@ -33,7 +33,8 @@ start() {
     "$VM" login
     "$VM" mirrors
     serve
-    echo "ready: vm.sh exec '<cmd>'  or  vm.sh install"
+    "$VM" exec "printf '#!/usr/bin/env bash\nexport UMMITOS_BASE=http://10.0.2.2:%s\nexec bash <(curl -fsSL http://10.0.2.2:%s/install.sh)\n' '$PORT' '$PORT' > /usr/local/bin/run_ummitos && chmod +x /usr/local/bin/run_ummitos"
+    echo "ready: vm.sh exec '<cmd>', vm.sh install, or run_ummitos in VM"
 }
 
 serve() {
