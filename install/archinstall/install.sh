@@ -53,11 +53,13 @@ case $choice in
 esac
 
 disk=${UMMITOS_DISK:-}
+echo "==> [1/5] Select target disk to wipe and encrypt (GPT + EFI + LUKS2)"
 if [[ -z $disk ]]; then
 	lsblk -dpno NAME,SIZE,MODEL | grep -v -E '^/dev/(loop|sr|zram)'
 	read -rp 'Disk to wipe and encrypt (for example /dev/sda): ' disk < /dev/tty
 fi
 [[ -b $disk ]] || { echo "install: $disk is not a disk" >&2; exit 1; }
+echo "==> [2/5] Confirm wiping $disk (all existing data will be erased)"
 if [[ -z ${UMMITOS_YES:-} ]]; then
 	read -rp "Everything on $disk will be erased. Type the disk name again to go on: " again < /dev/tty
 	[[ $again == "$disk" ]] || { echo 'Names differ, nothing was changed.' >&2; exit 1; }
@@ -65,7 +67,7 @@ fi
 
 luks_disk=$(mktemp)
 curl -fsSL "$base/luks-disk.sh" -o "$luks_disk"
-printf '%s  %s\n' '295df0df20872152f12769ee8b9de374716abd0973beab8e5e498b7b3bd8ca73' "$luks_disk" | sha256sum -c -
+printf '%s  %s\n' '4a4d725f1dcec21730794f0d2f8e138b26991a99b8f685a6b2abf837e7eed4d1' "$luks_disk" | sha256sum -c -
 bash "$luks_disk" "$disk"
 command -v python3 >/dev/null || { echo 'install: python3 is required but not found' >&2; exit 1; }
 gen=$(mktemp)
@@ -81,5 +83,7 @@ curl -fsSL "$pkgbase/packages_gpu" -o "$gpu"
 laptop=$(mktemp)
 curl -fsSL "$pkgbase/packages_laptop" -o "$laptop"
 out=$(mktemp -d)
+echo "==> [5/5] Set system username and password (used for login and root)"
 UMMITOS_DISK=$disk python3 "$gen" "$tmpl" "$out" "$main" "$gpu" "$laptop"
+echo "==> Running archinstall unattended (base system, packages, and LUKS GRUB setup)..."
 run_archinstall --silent --skip-boot --config "$out/config.json" --creds "$out/creds.json" "${extra[@]}"
