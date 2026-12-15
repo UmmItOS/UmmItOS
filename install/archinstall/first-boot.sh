@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 077
 
 UMMITOS_REPO=https://github.com/UmmItOS/UmmItOS
 UMMITOS_REF=latest
@@ -29,19 +30,31 @@ main() {
 		sleep 5
 	done
 
-	printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$user" > "$rule" || return 1
-	chmod 440 "$rule" || return 1
-	visudo -cf "$rule" > /dev/null || return 1
-
 	if [[ ! -d $dir/.git ]]; then
-		((UMMITOS_DEPTH > 0)) && depth=(--depth "$UMMITOS_DEPTH" --shallow-submodules)
+		((UMMITOS_DEPTH > 0)) && depth=(--depth "$UMMITOS_DEPTH")
 		ref=$UMMITOS_REF
 		if [[ $ref == latest ]]; then
 			ref=$(git ls-remote --tags --refs "$UMMITOS_REPO" | sed 's|.*refs/tags/||' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n1)
 			[[ -n $ref ]] || { echo "no release tag in $UMMITOS_REPO"; return 1; }
 		fi
-		runuser -u "$user" -- git clone --branch "$ref" --recurse-submodules "${depth[@]}" "$UMMITOS_REPO" "$dir" || return 1
+		if [[ $ref =~ ^[0-9a-f]{40}$ ]]; then
+			runuser -u "$user" -- git clone "${depth[@]}" "$UMMITOS_REPO" "$dir" || return 1
+			runuser -u "$user" -- git -C "$dir" fetch --depth 1 origin "$ref" || runuser -u "$user" -- git -C "$dir" fetch origin "$ref" || return 1
+			runuser -u "$user" -- git -C "$dir" checkout FETCH_HEAD || return 1
+		else
+			runuser -u "$user" -- git clone --branch "$ref" "${depth[@]}" "$UMMITOS_REPO" "$dir" || return 1
+		fi
+		runuser -u "$user" -- git -C "$dir" submodule update --init configs/quickshell/resources || return 1
 	fi
+
+	if [[ $UMMITOS_REF =~ ^[0-9a-f]{40}$ && $(runuser -u "$user" -- git -C "$dir" rev-parse HEAD 2>/dev/null) != "$UMMITOS_REF" ]]; then
+		echo "cloned commit is not the pinned $UMMITOS_REF"
+		return 1
+	fi
+
+	printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$user" > "$rule" || return 1
+	chmod 440 "$rule" || return 1
+	visudo -cf "$rule" > /dev/null || return 1
 
 	runuser -u "$user" -- env HOME="$home" USER="$user" LOGNAME="$user" TERM=dumb UMMITOS_UNATTENDED=1 \
 		${UMMITOS_DRY_RUN:+UMMITOS_DRY_RUN=1} bash -c 'cd "$1" && exec ./install-menu.sh' _ "$dir" || return 1

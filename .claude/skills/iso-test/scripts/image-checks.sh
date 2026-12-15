@@ -82,14 +82,15 @@ fi
 if [[ -f $home/.local/state/ummitos/first-run-done ]]; then ok "first-run marker is set"; else bad "first-run marker is set" "marker missing; the first run would start"; fi
 
 # 4. What the live home holds
-mapfile -t wall < <(find "$home/.wallpaper" -mindepth 1 -maxdepth 1 2>/dev/null)
-if ((${#wall[@]} == 1)) && [[ ${wall[0]} == */UmmItOS.jpg ]]; then
-    ok "wallpaper is the one drawn picture"
+mapfile -t wall < <(find "$home/.wallpaper" -mindepth 1 -maxdepth 1 -type f -printf '%f\n' 2>/dev/null | sort)
+mapfile -t want < <(find "$repo/iso/wallpaper" -mindepth 1 -maxdepth 1 -type f -printf '%f\n' 2>/dev/null | sort)
+if ((${#want[@]} > 0)) && [[ ${wall[*]} == "${want[*]}" ]]; then
+    ok "wallpaper holds the ${#want[@]} shipped pictures"
 else
-    bad "wallpaper is the one drawn picture" "${#wall[@]} entries in ~/.wallpaper"
+    bad "wallpaper holds the shipped pictures" "${#wall[@]} in ~/.wallpaper, ${#want[@]} in iso/wallpaper"
 fi
 size=$(du -sm "$home/.wallpaper" 2>/dev/null | cut -f1)
-if [[ -n $size ]] && ((size < 5)); then ok "wallpaper folder under 5 MB (${size} MB)"; else bad "wallpaper folder under 5 MB" "${size:-?} MB"; fi
+if [[ -n $size ]] && ((size < 20)); then ok "wallpaper folder under 20 MB (${size} MB)"; else bad "wallpaper folder under 20 MB" "${size:-?} MB"; fi
 
 # 4b. File modes and owners as profiledef.sh sets them (the squashfs keeps them): the shadow file is readable
 # by root only, /root is closed to others, and the live home belongs to ummitos.

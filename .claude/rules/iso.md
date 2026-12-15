@@ -3,7 +3,7 @@ paths:
   - "iso/**"
   - "configs/**"
   - "script/**"
-  - ".wallpaper/**"
+  - "iso/wallpaper/**"
   - "install/packages_main"
   - "install/copy-config.sh"
 ---
@@ -14,7 +14,7 @@ The live ISO (`iso/`, built by `iso/build.sh` in Docker) carries copies of parts
 
 The inputs are the ones `iso/build.sh` reads:
 
-- every source in `iso/copy-list` (`configs/`, `script/`, `.wallpaper`, `configs/.zshrc`, ...), copied into the live home
+- every source in `iso/copy-list` (`configs/`, `script/`, `iso/wallpaper`, `configs/.zshrc`, ...), copied into the live home
 - `iso/airootfs/`, copied into the image root (`/etc`, the live user's state)
 - the package lists: `iso/packages.base` and `install/packages_main` (its `aur/` lines too)
 - the profile and boot files: `iso/profiledef.sh`, `iso/pacman.conf`, `iso/efiboot/`, `iso/grub/`, `iso/syslinux/`

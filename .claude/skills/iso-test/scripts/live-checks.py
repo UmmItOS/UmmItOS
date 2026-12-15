@@ -178,8 +178,8 @@ def main():
     check("bluetooth.service is enabled", "systemctl is-enabled bluetooth.service",
           want=lambda rc, out: out.strip() == "enabled")
     check("the shell's entry file is in place", "test -f ~/.config/quickshell/ummitos/shell.qml")
-    check("the wallpaper is the one picture",
-          "test -f ~/.wallpaper/UmmItOS.jpg && test \"$(ls ~/.wallpaper | wc -l)\" -eq 1")
+    check("the wallpaper folder holds only the shipped pictures",
+          "test -n \"$(ls -A ~/.wallpaper)\" && ! ls -A ~/.wallpaper | grep -qvE '\\.(png|jpe?g)$'")
     check("zsh config parses", "zsh -n ~/.zshrc")
     check("every shipped shell script parses", "find ~/script -name '*.sh' -exec bash -n {} + ", seconds=120)
     check("the network has a default route", "ip -4 route show default | grep -q default", poll=90)
