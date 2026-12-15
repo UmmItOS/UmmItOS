@@ -108,4 +108,32 @@ assert.deepEqual(merged.gpu.mirror_config, { optional_repositories: ["multilib"]
 assert(merged.gpu.packages.includes("lib32-mesa"), "merging packages_gpu includes multilib packages")
 assert.deepEqual(merged.preserved.mirror_config, { mirror_regions: { World: ["https://example.com"] }, optional_repositories: ["testing", "multilib"] }, "merge_packages preserves existing mirror_config keys and avoids duplicate multilib")
 assert.equal(merged.no_gpu.mirror_config, undefined, "mirror_config is not added when packages_gpu is disabled")
+assert(installSh.includes('python3 "$gen" --copy-wifi'), "install.sh copies live ISO Wi-Fi profiles into NetworkManager after archinstall succeeds")
+const wifiCheck = execFileSync("python3", ["-c", `
+import os, pathlib, stat, subprocess, sys, tempfile
+gen = sys.argv[1]
+with tempfile.TemporaryDirectory() as d:
+    src = pathlib.Path(d, "iwd")
+    nm = pathlib.Path(d, "NetworkManager", "system-connections")
+    src.mkdir()
+    nm.parent.mkdir()
+    (src / "HomeNet.psk").write_text("[Security]\\nPreSharedKey=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\\n")
+    hex_ssid = "My WiFi\\\\".encode().hex()
+    (src / f"={hex_ssid}.psk").write_text("[Security]\\nPassphrase=pa\\\\ss\\n[Settings]\\nAutoConnect=false\\n")
+    (src / "Cafe.open").write_text("[Settings]\\n")
+    subprocess.check_call(["python3", gen, "--copy-wifi", str(src), str(nm)])
+    files = sorted(p.name for p in nm.iterdir())
+    assert files == ["Cafe.nmconnection", "HomeNet.nmconnection", "My_WiFi.nmconnection"], files
+    for p in nm.iterdir():
+        assert stat.S_IMODE(p.stat().st_mode) == 0o600, p
+    home = (nm / "HomeNet.nmconnection").read_text()
+    assert "ssid=HomeNet\\n" in home and "psk=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\\n" in home and "autoconnect=true\\n" in home
+    wifi = (nm / "My_WiFi.nmconnection").read_text()
+    assert "ssid=My WiFi\\\\\\\\\\n" in wifi and "psk=pa\\\\\\\\ss\\n" in wifi and "autoconnect=false\\n" in wifi
+    cafe = (nm / "Cafe.nmconnection").read_text()
+    assert "[wifi-security]" not in cafe and "ssid=Cafe\\n" in cafe
+    assert subprocess.run(["python3", gen, "--copy-wifi", str(src), str(pathlib.Path(d, "missing", "system-connections"))]).returncode == 0
+print("ok")
+`, join(root, "install/archinstall/gen-standard-config.py")], { encoding: "utf8" })
+assert(wifiCheck.includes("Copied 3 Wi-Fi network(s)") && wifiCheck.trim().endsWith("ok"), "copy_wifi converts iwd .psk/.open profiles to 0600 NetworkManager connections")
 console.log("archinstall config: ok")
