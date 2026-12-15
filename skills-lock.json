@@ -42,6 +42,13 @@
       "source": "backnotprop/pstack",
       "sourceType": "github"
     },
+    "check-commit-info": {
+      "commit": "36ad9eab143bea7847315ab97e6110960e3f86fe",
+      "computedHash": "5a36eba4f754cf5d4716a43693e2638f5bcfd29d91151e5efa8f0202581bcf24",
+      "skillPath": "skills/check-commit-info/SKILL.md",
+      "source": "UmmItKin/ummitstack",
+      "sourceType": "github"
+    },
     "correct": {
       "commit": "dc4938dcef15a2b1417cc5457a2e3a5b1bdade37",
       "computedHash": "0b186b59c59cee41abc67839a426d5b2ca2504746c9ec704d2ce1dd2414818e1",

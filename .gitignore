@@ -9,6 +9,7 @@ iso/out/
 /.agents/skills/benchmark-checklist
 /.agents/skills/blast-radius
 /.agents/skills/bro
+/.agents/skills/check-commit-info
 /.agents/skills/correct
 /.agents/skills/create-formal-verification-skill
 /.agents/skills/create-verification-skill
@@ -78,6 +79,7 @@ iso/out/
 /.claude/skills/benchmark-checklist
 /.claude/skills/blast-radius
 /.claude/skills/bro
+/.claude/skills/check-commit-info
 /.claude/skills/correct
 /.claude/skills/create-formal-verification-skill
 /.claude/skills/create-verification-skill
