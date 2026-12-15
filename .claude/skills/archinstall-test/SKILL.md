@@ -1,6 +1,6 @@
 ---
 name: archinstall-test
-description: Test the archinstall install path of UmmItOS end to end: the static checks, the shipped config (standard) and full encryption (luks) in the VM, each installed disk booted to a login prompt. Use when the user types /archinstall-test, asks to test the install, or before a release.
+description: "Test the archinstall install path of UmmItOS end to end: the static checks, the shipped config (standard) and full encryption (luks) in the VM, each installed disk booted to a login prompt. Use when the user types /archinstall-test, asks to test the install, or before a release."
 ---
 
 # Test the archinstall install
