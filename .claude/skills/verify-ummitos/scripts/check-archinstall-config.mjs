@@ -2,11 +2,17 @@ import { existsSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { dirname, join } from "node:path"
 import assert from "node:assert/strict"
+import { createHash } from "node:crypto"
+import { execFileSync } from "node:child_process"
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../../..")
 const path = process.argv[2] ?? join(root, "install/archinstall/config.json")
 const cfg = JSON.parse(readFileSync(path, "utf8"))
 const luksCfg = JSON.parse(readFileSync(join(root, "install/archinstall/config-luks.json"), "utf8"))
+
+function sha256(rel) {
+    return createHash("sha256").update(readFileSync(join(root, rel))).digest("hex")
+}
 
 const read = new Set(["version", "script", "archinstall-language", "locale_config", "disk_config", "disk_encryption", "encryption_password",
     "profile_config", "mirror_config", "additional-repositories", "network_config", "bootloader_config", "bootloader", "uki", "audio_config",
@@ -27,8 +33,12 @@ assert(Array.isArray(cfg.packages) && cfg.packages.every((p) => /^[a-z0-9][a-z0-
 const rawBase = "https://raw.githubusercontent.com/UmmItOS/UmmItOS/master/"
 for (const c of cfg.custom_commands ?? []) {
     assert(!/http:\/\//.test(c), "a downloaded command must use https")
-    for (const [, rel] of c.matchAll(new RegExp(rawBase.replace(/[.]/g, "\\.") + "(\\S+)", "g"))) {
+    const rels = [...c.matchAll(new RegExp(rawBase.replace(/[.]/g, "\\.") + "(\\S+)", "g"))].map(([, rel]) => rel)
+    for (const rel of rels) {
         assert(existsSync(join(root, rel)), `${rel} is downloaded by custom_commands but is not in the repo`)
+        for (const hash of c.match(/[0-9a-f]{64}/g) ?? []) {
+            assert.equal(hash, sha256(rel), `${rel} downloaded by custom_commands must match the sha256 embedded in the command`)
+        }
     }
 }
 }
@@ -47,4 +57,55 @@ assert(/^TimeoutStartSec=infinity$/m.test(unit), "AUR builds take long, so no st
 const script = readFileSync(join(root, "install/archinstall/first-boot.sh"), "utf8")
 assert(script.includes("UMMITOS_UNATTENDED=1"), "the installer runs unattended")
 assert(!/NOPASSWD/.test(cmds), "the sudo rule is made by first-boot.sh, which also removes it")
+const installSh = readFileSync(join(root, "install/archinstall/install.sh"), "utf8")
+const knownHashes = new Set(["first-boot.sh", "ummitos-first-boot.service", "luks-grub.sh", "luks-disk.sh", "gen-standard-config.py"].map((f) => sha256(`install/archinstall/${f}`)))
+const noPipe = (text, name) => assert(!/\|\s*(?:sudo\s+)?(?:bash|sh)\b/.test(text) && !/<\(curl/.test(text), `${name} must not pipe curl into a shell`)
+for (const c of [...(cfg.custom_commands ?? []), ...(luksCfg.custom_commands ?? [])]) {
+    noPipe(c, "custom_commands")
+}
+noPipe(installSh, "install.sh")
+for (const hash of [...(cfg.custom_commands ?? []), ...(luksCfg.custom_commands ?? []), installSh].join("\n").match(/[0-9a-f]{64}/g) ?? []) {
+    assert(knownHashes.has(hash), "every embedded sha256 must match a file in install/archinstall")
+}
+assert(installSh.includes(sha256("install/archinstall/luks-disk.sh")), "install.sh verifies luks-disk.sh against its sha256 before running it")
+assert(installSh.includes(sha256("install/archinstall/gen-standard-config.py")), "install.sh verifies gen-standard-config.py against its sha256 before running it")
+assert(installSh.includes("run_archinstall() {"), "install.sh defines a shared archinstall retry helper")
+assert(installSh.includes('while ! archinstall "$@"'), "the retry helper forwards its arguments to archinstall and loops on failure")
+assert(installSh.includes("reflector --protocol https --sort rate --latest 20 --save /etc/pacman.d/mirrorlist"), "a retry refreshes the mirrorlist with reflector first")
+assert(!installSh.includes("exec archinstall"), "neither branch runs archinstall with exec directly, so a failure can offer a retry")
+assert(installSh.includes("run_archinstall --silent --config"), "the standard branch runs archinstall silently with the generated config")
+assert(installSh.includes('sed -i "s|https://raw.githubusercontent.com/UmmItOS/UmmItOS/master/install/archinstall/|$base/|g" "$tmpl"') && installSh.includes('run_archinstall --silent --skip-boot --config "$out/config.json" --creds "$out/creds.json"'), "the LUKS branch rewrites the config download prefix to $base and runs archinstall silently with the generated config and creds")
+assert.equal(installSh.split('python3 "$gen" "$tmpl" "$out" "$main" "$gpu" "$laptop"').length - 1, 2, "both branches pass the three package lists to the generator")
+const gen = readFileSync(join(root, "install/archinstall/gen-standard-config.py"), "utf8")
+assert(gen.includes("def merge_packages"), "the generator merges the official package lists into the config")
+assert(gen.includes("def pin_first_boot_ref"), "the generator pins the first-boot clone to the repository HEAD commit")
+assert(gen.includes("mirror_config") && gen.includes("optional_repositories") && !gen.includes("additional-repositories"), "the generator configures mirror_config.optional_repositories for multilib instead of top-level additional-repositories")
+const mergedJson = execFileSync("python3", ["-c", `
+import ast, copy, json, pathlib, sys
+src = pathlib.Path(sys.argv[1]).read_text()
+tree = ast.parse(src)
+mod = ast.Module(body=[n for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom, ast.FunctionDef))], type_ignores=[])
+ns = {}
+exec(compile(mod, sys.argv[1], "exec"), ns)
+merge_packages = ns["merge_packages"]
+base = json.loads(pathlib.Path(sys.argv[2]).read_text())
+
+c1 = copy.deepcopy(base)
+merge_packages(c1, [(sys.argv[3], True), (sys.argv[4], True)])
+
+c2 = {"mirror_config": {"mirror_regions": {"World": ["https://example.com"]}, "optional_repositories": ["testing"]}}
+merge_packages(c2, [(sys.argv[4], True)])
+merge_packages(c2, [(sys.argv[4], True)])
+
+c3 = copy.deepcopy(base)
+merge_packages(c3, [(sys.argv[3], True), (sys.argv[4], False)])
+
+print(json.dumps({"gpu": c1, "preserved": c2, "no_gpu": c3}))
+`, join(root, "install/archinstall/gen-standard-config.py"), path, join(root, "install/packages_main"), join(root, "install/packages_gpu")], { encoding: "utf8" })
+const merged = JSON.parse(mergedJson)
+assert(Object.keys(merged.gpu).every((k) => read.has(k)), "every key produced by merge_packages is read by archinstall 4.5")
+assert.deepEqual(merged.gpu.mirror_config, { optional_repositories: ["multilib"] }, "merging packages_gpu sets mirror_config.optional_repositories to include multilib")
+assert(merged.gpu.packages.includes("lib32-mesa"), "merging packages_gpu includes multilib packages")
+assert.deepEqual(merged.preserved.mirror_config, { mirror_regions: { World: ["https://example.com"] }, optional_repositories: ["testing", "multilib"] }, "merge_packages preserves existing mirror_config keys and avoids duplicate multilib")
+assert.equal(merged.no_gpu.mirror_config, undefined, "mirror_config is not added when packages_gpu is disabled")
 console.log("archinstall config: ok")

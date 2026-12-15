@@ -106,6 +106,7 @@ run_static() {
     check "static: shellcheck passes on install/archinstall/*.sh" shellcheck "$repo"/install/archinstall/*.sh
     check "static: bash -n passes on install/archinstall/*.sh" bash -c 'for f; do bash -n "$f" || exit 1; done' _ "$repo"/install/archinstall/*.sh
     check "static: install-e2e-config.py compiles" python3 -I -c 'import sys; compile(open(sys.argv[1]).read(), sys.argv[1], "exec")' "$verify/install-e2e-config.py"
+    check "static: gen-standard-config.py compiles" python3 -I -c 'import sys; compile(open(sys.argv[1]).read(), sys.argv[1], "exec")' "$repo/install/archinstall/gen-standard-config.py"
 }
 
 install_flow() { # standard or luks: install, read the disk from a second ISO boot, then boot the disk twice

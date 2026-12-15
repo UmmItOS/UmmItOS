@@ -52,10 +52,7 @@ zshrc_expected() {
 # 1. Copy list: folders and files land under the live home, as build.sh copies them.
 while IFS='|' read -r src dest; do
     [[ -z $src ]] && continue
-    if [[ $src == .wallpaper ]]; then
-        # build.sh replaces the wallpaper folder with the one drawn picture
-        check_file "$repo/iso/wallpaper/UmmItOS.jpg" "$home/.wallpaper/UmmItOS.jpg" "copy-list $src"
-    elif [[ -d $repo/$src ]]; then
+    if [[ -d $repo/$src ]]; then
         # files and links that build.sh would copy: everything except git's own folder and files
         repo_list="$work/repo-list"
         find "$repo/$src" \( -type f -o -type l \) -not -name .git -not -path '*/.git/*' -printf '%P\n' | sort > "$repo_list"

@@ -44,7 +44,7 @@ id builder &>/dev/null || useradd -m builder
 echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
 
 mkdir -p /work/local-repo /work/aur
-chown builder: /work/aur
+chown builder: /work/aur /work/local-repo
 mapfile -t aur < <(print_aur)
 
 all_aur=("${aur[@]}")
@@ -117,9 +117,6 @@ while IFS='|' read -r src dest; do
         cp "/repo/$src" "$home/$dest"
     fi
 done < "$iso/copy-list"
-rm -rf "$home/.wallpaper"
-mkdir -p "$home/.wallpaper"
-cp "$iso/wallpaper/UmmItOS.jpg" "$home/.wallpaper/"
 # shellcheck disable=SC2016
 sed -i 's|^source \$ZSH/oh-my-zsh.sh|[[ -r $ZSH/oh-my-zsh.sh ]] \&\& &|' "$home/.zshrc"
 # shellcheck disable=SC2016

@@ -88,7 +88,7 @@ copy_all_configs() {
             "$PARENT_DIR/configs/yazi|$config_dir/yazi|Yazi"
             "$PARENT_DIR/configs/quickshell|$config_dir/quickshell/ummitos|Quickshell"
             "$PARENT_DIR/script|$HOME/script|Scripts"
-            "$PARENT_DIR/.wallpaper|$HOME/.wallpaper|Wallpapers"
+            "$PARENT_DIR/iso/wallpaper|$HOME/.wallpaper|Wallpapers"
             "$PARENT_DIR/configs/.zshrc|$HOME/.zshrc|zsh"
             "$PARENT_DIR/configs/starship.toml|$config_dir/starship.toml|Starship"
             "$PARENT_DIR/configs/brave-flags.conf|$config_dir/brave-flags.conf|Brave flags"

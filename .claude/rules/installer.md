@@ -20,7 +20,7 @@ paths:
 | `lib/` | Shared bash library (`common.sh`, `display-utils.sh`) |
 | `configs/` | Dotfiles copied to `~/.config/` (and `configs/.zshrc` to `~/.zshrc`) |
 | `script/` | Helpers for cliphist, the idle lock, hyprpicker, updates and screen recording; copied to `~/script` |
-| `.wallpaper/` | Git submodule (`UmmItOS/wallpaper`), copied to `~/.wallpaper` |
+| `iso/wallpaper/` | The shipped default picture, copied to `~/.wallpaper` |
 
 The order matters: `setup.sh` → `install-menu.sh` → `install/install-packages.sh` → `install/oh-my-zsh.sh` → `install/copy-config.sh` → `install/setup-dm.sh` → reboot → `post-install.sh --start-config`.
 

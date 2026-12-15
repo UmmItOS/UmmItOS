@@ -1,6 +1,6 @@
 ---
 name: archinstall-test
-description: Test the archinstall install path of UmmItOS end to end: the static checks, the shipped config (standard) and full encryption (luks) in the VM, each installed disk booted to a login prompt. Use when the user types /archinstall-test, asks to test the install, or before a release.
+description: "Test the archinstall install path of UmmItOS end to end: the static checks, the shipped config (standard) and full encryption (luks) in the VM, each installed disk booted to a login prompt. Use when the user types /archinstall-test, asks to test the install, or before a release."
 ---
 
 # Test the archinstall install
@@ -28,7 +28,7 @@ Everything goes to `iso/out/archinstall-test-<time>/` (git-ignored): `report.txt
 
 ## What is tested
 
-The status column says what `features/install-e2e.md` states. **measured** means it records the result (2026-12-10, on the 2026.12.01 ISO); **partly** means it records some of the expectation; **not yet checked** means the notes do not record it, so the check is written but nothing has yet shown it passes.
+The status column says what `features/install-e2e.md` states. **measured** means a full passing run recorded there (most recently 2026-12-15 on HEAD `9d067e8`, `27 passed, 0 failed` twice on the 2026.12.01 ISO).
 
 | Mode | Expectation | Checked by | Status |
 |---|---|---|---|
@@ -37,26 +37,26 @@ The status column says what `features/install-e2e.md` states. **measured** means
 | static | shellcheck passes on `install/archinstall/*.sh` | shellcheck | static |
 | static | `bash -n` passes on `install/archinstall/*.sh` | `bash -n` | static |
 | static | `install-e2e-config.py` compiles | `compile()` | static |
-| standard | The install exits 0 (`archinstall --silent`) | `vm.sh install` | measured (rc 0) |
-| standard | The disk mounts from a second ISO boot: `/dev/vda2` at `/`, `/dev/vda1` at `/boot` | `install-vm.sh exec` | partly (`/dev/vda2` is how the first-boot log is read) |
-| standard | Hostname is `arch` | `/etc/hostname` | measured |
-| standard | User `ummitos` is uid 1000 and in `wheel` | `arch-chroot id` | partly (user and `wheel` measured; uid 1000 not yet checked) |
-| standard | `git`, `base-devel` and `curl` are installed. `base-devel` and `curl` are also in `packages_main` | `pacman -Q` | partly ("the packages present"; names not recorded) |
-| standard | GRUB is installed and its config is on `/boot` | `pacman -Q grub`, `grub.cfg` | not yet checked. Conflicts with a systemd-boot entry recorded 2026-12-10 |
-| standard | `fstab` lists `/` and `/boot`. There is no separate `/home` in this layout | `grep /etc/fstab` | not yet checked |
-| standard | First-boot script installed, unit enabled | `test -L` in `multi-user.target.wants` | measured (the unit ran at first boot) |
-| standard | First boot finishes: its done line is on the serial console, then it reboots | `serial.log` | partly (dry run measured: done mark, rule removed, reboot; the serial line not yet seen) |
-| standard | The installed disk boots to a login prompt after that reboot | `serial.log` | not yet checked |
-| luks | `install.sh` (`luks-disk.sh`, `archinstall --skip-boot`, `luks-grub.sh`) exits 0 | `vm.sh install luks` | measured |
-| luks | The disk mounts from a second ISO boot: LUKS on `/dev/vda2` opens with the passphrase, `vol/root` at `/`, `vol/home` at `/home`, the ESP at `/boot/efi` | `cryptsetup`, `vgchange`, `mount` | not yet checked (layout measured, this method not) |
-| luks | Hostname is `arch`; user `ummitos` is uid 1000 and in `wheel` | as standard | partly (the first boot cloned into `/home/ummitos`) |
-| luks | `git`, `base-devel` and `curl` are installed | `pacman -Q` | not yet checked |
-| luks | GRUB is installed, `GRUB_ENABLE_CRYPTODISK=y`, `grub.cfg` exists | `pacman -Q grub`, `grep`, `test` | measured (GRUB opens the encrypted `/boot`) |
-| luks | The initramfs has `cryptsetup` | `lsinitcpio` | measured (the initramfs opens `/boot` again) |
-| luks | `fstab` lists `/` and `/home` | `grep /etc/fstab` | partly (`/home` is the `vol-home` volume; the fstab lines not yet checked) |
-| luks | First-boot script installed, unit enabled | as standard | measured (the first boot cloned) |
-| luks | First boot finishes: done line, then a reboot | `serial.log` | partly (the clone measured; the done line not yet checked) |
-| luks | Typing the passphrase at GRUB and at the initramfs, after each start, reaches the login prompt | `install-vm.sh key`, `serial.log` | partly (both prompts measured; keystroke timing not yet checked) |
+| standard | The install exits 0 (`archinstall --silent </dev/null`) | `vm.sh install` | measured (2026-12-15, rc 0) |
+| standard | The disk mounts from a second ISO boot: `/dev/vda2` at `/`, `/dev/vda1` at `/boot` | `install-vm.sh exec` | measured (2026-12-15) |
+| standard | Hostname is `arch` | `/etc/hostname` | measured (2026-12-15) |
+| standard | User `ummitos` is uid 1000 and in `wheel` | `arch-chroot id` | measured (2026-12-15) |
+| standard | `git`, `base-devel` and `curl` are installed. `base-devel` and `curl` are also in `packages_main` | `pacman -Q` | measured (2026-12-15) |
+| standard | GRUB is installed and its config is on `/boot` | `pacman -Q grub`, `grub.cfg` | measured (2026-12-15) |
+| standard | `fstab` lists `/` and `/boot`. There is no separate `/home` in this layout | `grep /etc/fstab` | measured (2026-12-15) |
+| standard | First-boot script installed, unit enabled | `test -L` in `multi-user.target.wants` | measured (2026-12-15) |
+| standard | First boot finishes: its done line is on the serial console, then it reboots | `serial.log` | measured (2026-12-15) |
+| standard | The installed disk boots to a login prompt after that reboot | `serial.log` | measured (2026-12-15) |
+| luks | `install.sh` (`luks-disk.sh`, `archinstall --skip-boot`, `luks-grub.sh`) exits 0 | `vm.sh install luks` | measured (2026-12-15) |
+| luks | The disk mounts from a second ISO boot: LUKS on `/dev/vda2` opens with the passphrase, `vol/root` at `/`, `vol/home` at `/home`, the ESP at `/boot/efi` | `cryptsetup`, `vgchange`, `mount` | measured (2026-12-15) |
+| luks | Hostname is `arch`; user `ummitos` is uid 1000 and in `wheel` | as standard | measured (2026-12-15) |
+| luks | `git`, `base-devel` and `curl` are installed | `pacman -Q` | measured (2026-12-15) |
+| luks | GRUB is installed, `GRUB_ENABLE_CRYPTODISK=y`, `grub.cfg` exists | `pacman -Q grub`, `grep`, `test` | measured (2026-12-15) |
+| luks | The initramfs has `cryptsetup` | `lsinitcpio` | measured (2026-12-15) |
+| luks | `fstab` lists `/` and `/home` | `grep /etc/fstab` | measured (2026-12-15) |
+| luks | First-boot script installed, unit enabled | as standard | measured (2026-12-15) |
+| luks | First boot finishes: done line, then a reboot | `serial.log` | measured (2026-12-15) |
+| luks | Typing the passphrase at GRUB and at the initramfs, after each start, reaches the login prompt | `install-vm.sh key`, `serial.log` | measured (2026-12-15) |
 
 ## How the VM is driven
 

@@ -51,7 +51,7 @@ NOISE = re.compile(r"\d+(\.\d+)? [KMG]iB/s|\[#*-*\]|^\s*\(\s*\d+/\d+\)")
 
 def run(s, cmd, limit):
     tag = uuid.uuid4().hex[:8]
-    s.sendall(("%s\necho __EN\"\"D_%s:$?__\n" % (cmd, tag)).encode())
+    s.sendall(("{ %s\n}; echo __EN\"\"D_%s:$?__\n" % (cmd, tag)).encode())
     rx = re.compile(rb"__END_%s:(\d+)__" % tag.encode())
     first = cmd.strip().splitlines()[0].strip()
     buf, shown, end = b"", 0, time.time() + limit
