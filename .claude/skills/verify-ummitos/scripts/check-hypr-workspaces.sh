@@ -34,6 +34,13 @@ sleep 2
 in_stack sh -c 'setsid kitty --class anchor --title anchor sleep 400 > /dev/null 2>&1 &'
 sleep 3
 
+rm -f "$conf"
+spawn 4 20 0; settle 8
+t=$(total); m=$(most)
+((t == 5)) && ok 'default: all four windows opened' || no 'default: all four windows opened' "$t tiled in total"
+((m <= 1)) && ok 'default: every window has a workspace of its own' || no 'default: every window has a workspace of its own' "$(census)"
+settle 15
+
 printf 'perworkspace=0\n' > "$conf"
 spawn 10 25 0; settle 10
 t=$(total); m=$(most)

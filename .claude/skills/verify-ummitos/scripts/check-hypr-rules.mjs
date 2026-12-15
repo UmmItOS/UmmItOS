@@ -35,7 +35,7 @@ eq("the handler from before the switch", false, rulesCurrent(before));
 eq("no file", false, rulesCurrent(""));
 eq("an old file that only mentions it in a comment", false, rulesCurrent(before + "\n-- perworkspace\n"));
 eq("the setting name alone, without the file it lives in", false, rulesCurrent('local x = "perworkspace=1"'));
-eq("the repo's file with the reading line removed", false, rulesCurrent(current.replace(/perworkspace=1/g, "")));
+eq("the repo's file with the reading line removed", false, rulesCurrent(current.replace(/perworkspace=[^\n]*/g, "")));
 eq("CRLF line ends", true, rulesCurrent(current.replace(/\n/g, "\r\n")));
 
 if (failures) {

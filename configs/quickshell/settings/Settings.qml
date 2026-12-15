@@ -96,7 +96,7 @@ Singleton {
     property string deepseekCurrency: "CNY"
     property int deepseekSeconds: 60
     property bool fpsShow: false
-    property bool perWorkspace: false
+    property bool perWorkspace: true
     property bool rulesReady: true
     readonly property string rulesFile: (Quickshell.env("XDG_CONFIG_HOME") || home + "/.config") + "/hypr/hyprland/windowrules.lua"
     property bool hogWarn: true
@@ -473,7 +473,7 @@ Singleton {
                 else if (line.startsWith("media="))
                     root.mediaShow = line.slice(6) !== "0";
                 else if (line.startsWith("perworkspace="))
-                    root.perWorkspace = line.slice(13) === "1";
+                    root.perWorkspace = line.slice(13) !== "0";
                 else if (line.startsWith("fps="))
                     root.fpsShow = line.slice(4) === "1";
                 else if (line.startsWith("hog="))

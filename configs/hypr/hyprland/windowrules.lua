@@ -64,11 +64,15 @@ local function one_each()
     local base = os.getenv("XDG_CONFIG_HOME") or ((os.getenv("HOME") or "") .. "/.config")
     local file = io.open(base .. "/ummitos/desktop.conf", "r")
     if not file then
-        return false
+        return true
     end
     local text = file:read("*a")
     file:close()
-    return text:match("perworkspace=1") ~= nil
+    local val = text:match("perworkspace=([01])")
+    if val then
+        return val == "1"
+    end
+    return true
 end
 
 local function relieve(workspace, newest)
