@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import getpass, json, os, re, stat, subprocess, sys, urllib.request, uuid
+import configparser, getpass, json, os, re, stat, subprocess, sys, urllib.request, uuid
 
 
 def fail(msg):
@@ -125,6 +125,81 @@ def pin_first_boot_ref(cfg):
             return
     fail("template has no first-boot enable command to pin, nothing was changed")
 
+
+def _decode_iwd_ssid(name):
+    stem = name[:-4] if name.endswith(".psk") else name[:-5]
+    if stem.startswith("="):
+        try:
+            ssid = bytes.fromhex(stem[1:]).decode("utf-8")
+        except (ValueError, UnicodeDecodeError):
+            return None
+    else:
+        ssid = stem
+    if not ssid or any(c in ssid for c in "\r\n\0"):
+        return None
+    return ssid
+
+
+def _escape_keyfile(val):
+    return val.replace("\\", "\\\\")
+
+
+def copy_wifi(src="/var/lib/iwd", dst="/mnt/etc/NetworkManager/system-connections"):
+    if not os.path.isdir(src) or not os.path.isdir(os.path.dirname(dst)):
+        return 0
+    files = [f for f in sorted(os.listdir(src)) if (f.endswith(".psk") or f.endswith(".open")) and os.path.isfile(os.path.join(src, f))]
+    if not files:
+        return 0
+    os.makedirs(dst, exist_ok=True)
+    used = set(os.listdir(dst))
+    copied = 0
+    for name in files:
+        ssid = _decode_iwd_ssid(name)
+        if not ssid:
+            continue
+        cp = configparser.RawConfigParser(interpolation=None)
+        cp.optionxform = str
+        try:
+            with open(os.path.join(src, name), encoding="utf-8") as f:
+                cp.read_file(f)
+        except (OSError, configparser.Error, UnicodeDecodeError):
+            continue
+        autoconnect = "false" if cp.get("Settings", "AutoConnect", fallback="").strip().lower() == "false" else "true"
+        security = ""
+        if name.endswith(".psk"):
+            psk = cp.get("Security", "Passphrase", fallback="") or cp.get("Security", "PreSharedKey", fallback="")
+            if not psk or any(c in psk for c in "\r\n\0"):
+                continue
+            security = f"\n[wifi-security]\nkey-mgmt=wpa-psk\npsk={_escape_keyfile(psk)}\n"
+        base_name = re.sub(r"[^A-Za-z0-9._-]+", "_", ssid).strip("._") or "wifi"
+        fname = f"{base_name}.nmconnection"
+        n = 2
+        while fname in used:
+            fname = f"{base_name}-{n}.nmconnection"
+            n += 1
+        used.add(fname)
+        escaped_ssid = _escape_keyfile(ssid)
+        body = (
+            f"[connection]\nid={escaped_ssid}\nuuid={uuid.uuid4()}\ntype=wifi\nautoconnect={autoconnect}\n\n"
+            f"[wifi]\nmode=infrastructure\nssid={escaped_ssid}\n"
+            f"{security}\n"
+            "[ipv4]\nmethod=auto\n\n"
+            "[ipv6]\naddr-gen-mode=default\nmethod=auto\n"
+        )
+        out_path = os.path.join(dst, fname)
+        fd = os.open(out_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(body)
+        os.chmod(out_path, 0o600)
+        copied += 1
+    if copied:
+        print(f"==> Copied {copied} Wi-Fi network(s) from {src} to NetworkManager")
+    return copied
+
+
+if sys.argv[1:2] == ["--copy-wifi"]:
+    copy_wifi(*sys.argv[2:4])
+    sys.exit(0)
 
 if len(sys.argv) < 3:
     print("usage: gen-standard-config.py <template-config.json> <output-dir> [packages_main [packages_gpu [packages_laptop]]]", file=sys.stderr)
