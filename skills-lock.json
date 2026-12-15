@@ -49,6 +49,27 @@
       "source": "UmmItKin/ummitstack",
       "sourceType": "github"
     },
+    "checked-commit": {
+      "commit": "36ad9eab143bea7847315ab97e6110960e3f86fe",
+      "computedHash": "7e0a80ee3ca7586b87aba69907131924f4d99b0572d021905327d0fd3f7b73f5",
+      "skillPath": "skills/checked-commit/SKILL.md",
+      "source": "UmmItKin/ummitstack",
+      "sourceType": "github"
+    },
+    "commit-regular": {
+      "commit": "36ad9eab143bea7847315ab97e6110960e3f86fe",
+      "computedHash": "7bec95b9df190dc11283a1976605b07dfe4b218742a05d636b8506a5733699ed",
+      "skillPath": "skills/commit-regular/SKILL.md",
+      "source": "UmmItKin/ummitstack",
+      "sourceType": "github"
+    },
+    "conventional-commit": {
+      "commit": "36ad9eab143bea7847315ab97e6110960e3f86fe",
+      "computedHash": "d3e35b0da8e1d042a9582bfb926a6b4cee799fb8063c48ba5e90ed012b5fb037",
+      "skillPath": "skills/conventional-commit/SKILL.md",
+      "source": "UmmItKin/ummitstack",
+      "sourceType": "github"
+    },
     "correct": {
       "commit": "dc4938dcef15a2b1417cc5457a2e3a5b1bdade37",
       "computedHash": "0b186b59c59cee41abc67839a426d5b2ca2504746c9ec704d2ce1dd2414818e1",
