@@ -7,7 +7,49 @@ local function bind(group, keys, action, description, opts)
     hl.bind(keys, action, opts)
 end
 
-bind("Window", mainMod .. " + C", hl.dsp.window.close(), "Close active window")
+local pending_close_ws = nil
+
+local function focus_prev_nonempty(cur_id)
+    local last = hl.get_last_workspace()
+    if last and last.id ~= cur_id and not last.special and last.windows > 0 then
+        hl.dispatch(hl.dsp.focus({ workspace = last.id }))
+        return
+    end
+    local target = nil
+    for _, ws in ipairs(hl.get_workspaces()) do
+        if ws.id ~= cur_id and not ws.special and ws.windows > 0 then
+            if not target or (ws.id < cur_id and (target >= cur_id or ws.id > target)) then
+                target = ws.id
+            end
+        end
+    end
+    if target then
+        hl.dispatch(hl.dsp.focus({ workspace = target }))
+    end
+end
+
+hl.on("window.close", function(w)
+    if pending_close_ws and w and w.workspace and w.workspace.id == pending_close_ws then
+        local id = pending_close_ws
+        pending_close_ws = nil
+        focus_prev_nonempty(id)
+    end
+end)
+
+bind("Window", mainMod .. " + C", function()
+    local ws = hl.get_active_workspace()
+    if not ws or ws.special then
+        hl.dispatch(hl.dsp.window.close())
+        return
+    end
+    local count = #hl.get_workspace_windows(ws.id)
+    if count == 0 then
+        focus_prev_nonempty(ws.id)
+        return
+    end
+    pending_close_ws = (count == 1) and ws.id or nil
+    hl.dispatch(hl.dsp.window.close())
+end, "Close active window")
 bind("Window", mainMod .. " + V", hl.dsp.window.float(), "Toggle window floating")
 bind("Window", mainMod .. " + J", hl.dsp.window.swap({ next = true }), "Swap with next window")
 
