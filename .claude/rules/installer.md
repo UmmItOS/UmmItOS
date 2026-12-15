@@ -24,6 +24,8 @@ paths:
 
 The order matters: `setup.sh` → `install-menu.sh` → `install/install-packages.sh` → `install/oh-my-zsh.sh` → `install/copy-config.sh` → `install/setup-dm.sh` → reboot → `post-install.sh --start-config`.
 
+That last one also offers the BlackArch pentest set, off by default: `install/blackarch.sh` adds the repository with the pinned `strap.sh` and installs `blackarch-officials`.
+
 ## Login screen (greetd)
 
 `install/setup-dm.sh` replaces GDM with greetd. greetd runs `cage -s -- qs -p /usr/share/ummitos/greeter` as the `greeter` user: `configs/greeter/` (copied there with `cp -rL`; its `Theme.qml`, `MaterialIcon.qml` and `avatar.webp` are symlinks into the shell, so the look has one source). The greeter cannot read `~`, so the shell's `services/GreeterSync.qml` copies the wallpaper and accent into `/var/lib/ummitos-greeter` (owned by the user) whenever they change. Its home is `/`, so the greetd command points `XDG_*_HOME` at `/var/cache/ummitos-greeter` (owned by `greeter`, mode 700; never `/tmp`, where another account could plant compiled QML first), and sets `QT_WAYLAND_DISABLE_WINDOWDECORATION=1` because cage draws no title bars. `UMMITOS_GREETER_SESSION` swaps the session it launches, for testing a login without starting a second Hyprland. `qs -p configs/greeter` previews it in a session (no greetd, so it cannot log in).
