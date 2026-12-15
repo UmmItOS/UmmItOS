@@ -35,7 +35,10 @@ subprocess.check_call(["git", "--git-dir", repo, "branch", "-f", "e2e", subproce
 conf = "UMMITOS_REPO=git://10.0.2.2:9418/UmmItOS.git\\nUMMITOS_REF=e2e\\n" + ("" if os.environ.get("E2E_REAL") else "UMMITOS_DRY_RUN=1\\n")
 cfg["custom_commands"].insert(2, "printf '%b' '" + conf + "' > /etc/ummitos-first-boot.conf")
 serial = ("sed -i '/^GRUB_CMDLINE_LINUX=/ s/\\\"$/ console=tty0 console=ttyS0,115200\\\"/' /etc/default/grub && grub-mkconfig -o /boot/grub/grub.cfg")
-cfg["custom_commands"].insert(len(cfg["custom_commands"]) if luks else 3, serial)
+tty1 = ("mkdir -p /etc/systemd/system/ummitos-first-boot.service.d && printf '[Service]\\nExecStart=\\nExecStart=/usr/bin/bash -o pipefail -c \"/usr/local/bin/ummitos-first-boot 2>&1 | tee /dev/tty1\"\\n' > /etc/systemd/system/ummitos-first-boot.service.d/tty1.conf")
+idx = len(cfg["custom_commands"]) if luks else 3
+cfg["custom_commands"].insert(idx, serial)
+cfg["custom_commands"].insert(idx + 1, tty1)
 h = subprocess.check_output(["openssl", "passwd", "-6", PASSWORD]).decode().strip()
 json.dump(cfg, open(os.path.join(out, "config-luks.json" if luks else "config.json"), "w"), indent=2)
 json.dump({"users": [{"sudo": True, "username": "ummitos", "enc_password": h}], "root_enc_password": h}, open(os.path.join(out, "creds.json"), "w"), indent=2)
