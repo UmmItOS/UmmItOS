@@ -21,9 +21,13 @@ Variants {
             const fromFlyout = f ? win.cardLeft + Theme.widgetWidth - Notifs.flyoutLeft + Theme.spacing.small : 0;
             return Math.max(fromFlyout, win.shared && Notifs.panelOpen ? Theme.notification.width : 0);
         }
+        // not childrenRect: it counts hidden cards, left at x 0, and the mask would take the whole desktop's clicks
+        readonly property var cards: [weather, media, deepseek, countdown, claude, agy].filter(c => c.visible)
+        readonly property real cardsX: Math.min(stack.width, ...win.cards.map(c => c.x))
+        readonly property real cardsHeight: Math.max(0, ...win.cards.map(c => c.y + c.height))
 
         screen: modelData
-        visible: weather.opacity > 0 || media.opacity > 0 || deepseek.opacity > 0 || countdown.opacity > 0 || claude.opacity > 0
+        visible: weather.opacity > 0 || media.opacity > 0 || deepseek.opacity > 0 || countdown.opacity > 0 || claude.opacity > 0 || agy.opacity > 0
         WlrLayershell.namespace: "ummitos-widgets"
         WlrLayershell.layer: WlrLayer.Bottom
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
@@ -44,24 +48,26 @@ Variants {
         color: "transparent"
 
         mask: Region {
-            x: stack.x + shift.x
+            x: stack.x + win.cardsX + shift.x
             y: stack.y + shift.y
-            width: stack.width
-            height: stack.height
+            width: stack.width - win.cardsX
+            height: win.cardsHeight
         }
 
-        Column {
+        // a second column starts to the left when the cards do not fit the height
+        Flow {
             id: stack
 
-            anchors.top: parent.top
-            anchors.right: parent.right
+            anchors.fill: parent
+            flow: Flow.TopToBottom
+            layoutDirection: Qt.RightToLeft
             spacing: Theme.spacing.medium
 
             transform: Translate {
                 id: shift
 
-                x: -Math.min(win.left, win.cardLeft - Theme.windowInset)
-                y: Math.min(win.down, win.height - stack.height)
+                x: -Math.min(win.left, win.cardsX)
+                y: Math.min(win.down, win.height - win.cardsHeight)
 
                 Behavior on x {
                     NumberAnimation {
@@ -82,7 +88,7 @@ Variants {
 
             move: Transition {
                 NumberAnimation {
-                    properties: "y"
+                    properties: "x,y"
                     duration: Theme.duration.expressiveDefaultSpatial
                     easing.type: Easing.BezierSpline
                     easing.bezierCurve: Theme.curve.emphasizedDecel
@@ -91,32 +97,26 @@ Variants {
 
             WeatherCard {
                 id: weather
-
-                anchors.right: parent.right
             }
 
             MediaCard {
                 id: media
-
-                anchors.right: parent.right
             }
 
             DeepSeekCard {
                 id: deepseek
-
-                anchors.right: parent.right
             }
 
             CountdownCard {
                 id: countdown
-
-                anchors.right: parent.right
             }
 
             ClaudeCard {
                 id: claude
+            }
 
-                anchors.right: parent.right
+            AgyCard {
+                id: agy
             }
         }
     }

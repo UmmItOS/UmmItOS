@@ -144,6 +144,14 @@ Flyout {
     }
 
     Entry {
+        onTriggered: Settings.setAgyCard(!Settings.agyShow)
+
+        label: I18n.t("Antigravity usage")
+        checkable: true
+        ticked: Settings.agyShow
+    }
+
+    Entry {
         onTriggered: Settings.setDeepseekCard(!Settings.deepseekShow)
 
         label: I18n.t("DeepSeek balance")

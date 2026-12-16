@@ -92,6 +92,7 @@ Singleton {
     property int powerSaveHot: 70
     readonly property bool fpsActive: fpsShow && !Theme.powerSaving
     property bool claudeShow: false
+    property bool agyShow: false
     property bool deepseekShow: false
     property string deepseekCurrency: "CNY"
     property int deepseekSeconds: 60
@@ -164,7 +165,7 @@ Singleton {
     }
 
     function writeDesktop(): void {
-        desktopConf.setText("activate=" + (activateShow ? 1 : 0) + "\nweather=" + (weatherShow ? 1 : 0) + "\nmic=" + (micListen ? 1 : 0) + "\nmedia=" + (mediaShow ? 1 : 0) + "\nfps=" + (fpsShow ? 1 : 0) + "\nhog=" + (hogWarn ? 1 : 0) + "\ndeepseek=" + (deepseekShow ? 1 : 0) + "\ndeepseekcur=" + deepseekCurrency + "\ndeepseeksec=" + deepseekSeconds + "\ncountdown=" + (countdownShow ? 1 : 0) + "\nclaude=" + (claudeShow ? 1 : 0) + "\npowersave=" + powerSaveBelow + "\npowerhot=" + powerSaveHot + "\nperworkspace=" + (perWorkspace ? 1 : 0) + "\n");
+        desktopConf.setText("activate=" + (activateShow ? 1 : 0) + "\nweather=" + (weatherShow ? 1 : 0) + "\nmic=" + (micListen ? 1 : 0) + "\nmedia=" + (mediaShow ? 1 : 0) + "\nfps=" + (fpsShow ? 1 : 0) + "\nhog=" + (hogWarn ? 1 : 0) + "\ndeepseek=" + (deepseekShow ? 1 : 0) + "\ndeepseekcur=" + deepseekCurrency + "\ndeepseeksec=" + deepseekSeconds + "\ncountdown=" + (countdownShow ? 1 : 0) + "\nclaude=" + (claudeShow ? 1 : 0) + "\nagy=" + (agyShow ? 1 : 0) + "\npowersave=" + powerSaveBelow + "\npowerhot=" + powerSaveHot + "\nperworkspace=" + (perWorkspace ? 1 : 0) + "\n");
     }
 
     function setActivate(on: bool): void {
@@ -184,6 +185,11 @@ Singleton {
 
     function setPowerSave(below: int): void {
         powerSaveBelow = below;
+        writeDesktop();
+    }
+
+    function setAgyCard(on: bool): void {
+        agyShow = on;
         writeDesktop();
     }
 
@@ -466,6 +472,8 @@ Singleton {
                     root.powerSaveHot = Number(line.slice(9));
                 else if (line.startsWith("powersave=") && [0, 20, 30, 40].includes(Number(line.slice(10))))
                     root.powerSaveBelow = Number(line.slice(10));
+                else if (line.startsWith("agy="))
+                    root.agyShow = line.slice(4) === "1";
                 else if (line.startsWith("claude="))
                     root.claudeShow = line.slice(7) === "1";
                 else if (line.startsWith("countdown="))

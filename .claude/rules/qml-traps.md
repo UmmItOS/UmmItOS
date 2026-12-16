@@ -57,3 +57,4 @@ paths:
 - **NetworkManager sends events in bursts, and its percentage can be 0 to 1.** Re-read once the events settle, and check the range before drawing a signal bar.
 - **BlueZ will not connect a device it has not bonded.** Pair first, then connect.
 - **A window's class and workspace can be empty in Quickshell.** Read them from `hyprctl -j clients` when the shell's copy is empty.
+- **`childrenRect` counts hidden children.** A `Flow` leaves a hidden child at x 0, so an input mask sized from `childrenRect` covered the desktop and ate its right-click. Measure the visible children only (`desktop/Widgets.qml`), and right-click the empty desktop after any change to the column.

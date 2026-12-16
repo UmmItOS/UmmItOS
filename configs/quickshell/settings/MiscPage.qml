@@ -126,6 +126,19 @@ ColumnLayout {
     }
 
     SettingRow {
+        title: I18n.t("Antigravity usage")
+        hint: AgyUsage.detected && !AgyUsage.available ? I18n.t("You don't have Antigravity.") : I18n.t("A desktop card with your Antigravity limits. It runs agy usage every 5 minutes, which asks Google.")
+
+        Toggle {
+            onToggled: Settings.setAgyCard(!Settings.agyShow)
+
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            checked: Settings.agyShow
+        }
+    }
+
+    SettingRow {
         title: I18n.t("DeepSeek balance")
         hint: I18n.t("A card on the desktop with what is left on your DeepSeek account. It needs the key below.")
 

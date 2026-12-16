@@ -189,7 +189,7 @@ Singleton {
     }
 
     Timer {
-        interval: Theme.claude.tick
+        interval: Theme.usage.tick
         running: Settings.claudeShow
         repeat: true
         onTriggered: root.now = Date.now()
