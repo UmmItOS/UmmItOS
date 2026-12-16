@@ -46,10 +46,12 @@ Rectangle {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
 
-            MaterialIcon {
-                text: "rocket_launch"
-                color: Theme.dim
-                size: Theme.icon.small
+            Image {
+                Layout.preferredWidth: Theme.icon.small
+                Layout.preferredHeight: Theme.icon.small
+                source: Qt.resolvedUrl("antigravity.png")
+                sourceSize: Qt.size(Theme.icon.small * 2, Theme.icon.small * 2)
+                fillMode: Image.PreserveAspectFit
             }
 
             Text {

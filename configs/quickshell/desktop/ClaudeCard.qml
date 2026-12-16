@@ -50,10 +50,12 @@ Rectangle {
             Layout.fillWidth: true
             spacing: Theme.spacing.small
 
-            MaterialIcon {
-                text: "terminal"
-                color: Theme.dim
-                size: Theme.icon.small
+            Image {
+                Layout.preferredWidth: Theme.icon.small
+                Layout.preferredHeight: Theme.icon.small
+                source: Qt.resolvedUrl("claudecode.svg")
+                sourceSize: Qt.size(Theme.icon.small * 2, Theme.icon.small * 2)
+                fillMode: Image.PreserveAspectFit
             }
 
             Text {

@@ -77,6 +77,8 @@ A button in the bar's tool cluster (behind »; icon `format_list_numbered`; no h
 
 ## Antigravity usage card
 
+The two usage cards are headed by their products' own marks: `desktop/antigravity.png` is Google's logo from `antigravity.google/assets/image/antigravity-logo.png` (their SVG uses filters Qt does not draw), and `desktop/claudecode.svg` is Simple Icons' Claude Code icon (CC0, traced from `code.claude.com`), filled `#D97757`. The marks are Google's and Anthropic's.
+
 `desktop/AgyCard.qml`, under the Claude card, shows the 5-hour and weekly limits per model group from `agy usage --json` (`services/AgyUsage.qml`). Off by default (`agy=` in `desktop.conf`; Settings → Misc or the right-click menu). Unlike the Claude card it goes online: agy asks Google, every `Theme.usage.poll` while the card is on and the screen unlocked, and after a wake. The shell reads no token and stores nothing; `--log-file /dev/null` stops agy writing a log per call. A failed read keeps the last numbers and their date, with a note. A bucket without `remaining_fraction` is empty (protobuf omits zero). `UsageMeter.qml` is shared with the Claude card. Test: `check-agy.mjs`.
 
 ## Settings → Agent (claude-ds, claude-glm)
