@@ -164,7 +164,8 @@ Singleton {
         readonly property int framerate: 30
     }
 
-    readonly property QtObject claude: QtObject {
+    readonly property QtObject usage: QtObject {
+        readonly property int poll: 300000
         readonly property int tick: 30000
         readonly property int warn: 75
         readonly property int high: 90

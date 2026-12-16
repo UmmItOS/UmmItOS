@@ -23,7 +23,7 @@ Variants {
         }
 
         screen: modelData
-        visible: weather.opacity > 0 || media.opacity > 0 || deepseek.opacity > 0 || countdown.opacity > 0 || claude.opacity > 0
+        visible: weather.opacity > 0 || media.opacity > 0 || deepseek.opacity > 0 || countdown.opacity > 0 || claude.opacity > 0 || agy.opacity > 0
         WlrLayershell.namespace: "ummitos-widgets"
         WlrLayershell.layer: WlrLayer.Bottom
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
@@ -115,6 +115,12 @@ Variants {
 
             ClaudeCard {
                 id: claude
+
+                anchors.right: parent.right
+            }
+
+            AgyCard {
+                id: agy
 
                 anchors.right: parent.right
             }

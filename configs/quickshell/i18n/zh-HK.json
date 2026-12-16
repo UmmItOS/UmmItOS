@@ -746,5 +746,9 @@
     "The same, when the CPU or the graphics chip gets this hot. It also stops the frame counter and the audio spectrum and switches the blur off, and they come back 10 degrees lower.": "同一樣，CPU 或顯示晶片去到呢個溫度就開。亦會停埋 FPS 計數器同音頻頻譜、閂咗 blur，低 10 度後返嚟。",
     "Below this battery level and not charging: no animations, no frame counter, no audio spectrum, no blur. They come back 5 points higher, or when you plug in.": "電量低過呢個數而且冇插電：冇動畫、冇 FPS 計數器、冇音頻頻譜、冇 blur。高 5 點或者插電就返嚟。",
     "Tidy workspaces": "整理 workspace 編號",
-    "Workspaces are already tidy": "Workspace 已經整齊"
+    "Workspaces are already tidy": "Workspace 已經整齊",
+    "Antigravity usage": "Antigravity 用量",
+    "You don't have Antigravity.": "你沒有安裝 Antigravity。",
+    "Antigravity usage could not be read. Is it signed in?": "讀不到 Antigravity 用量。登入了嗎？",
+    "A desktop card with your Antigravity limits. It runs agy usage every 5 minutes, which asks Google.": "桌面卡片，顯示你的 Antigravity 限額。每 5 分鐘執行一次 agy usage，會向 Google 查詢。"
 }
