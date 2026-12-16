@@ -82,7 +82,9 @@ Scope {
         id: toasts
 
         readonly property int toastWidth: Theme.notification.width
-        readonly property real columnRight: width - Theme.spacing.medium
+        readonly property real screenWidth: screen?.width ?? Theme.fallbackScreen.width
+        readonly property real fullHeight: (screen?.height ?? Theme.fallbackScreen.height) - Theme.barHeight - Theme.spacing.small * 2
+        readonly property real columnRight: screenWidth - Theme.spacing.medium
         readonly property real columnLeft: columnRight - toastWidth + Theme.spacing.medium * 2
 
         readonly property real clearance: {
@@ -98,7 +100,27 @@ Scope {
         readonly property real used: Math.min(list.height, Math.max(list.contentHeight, list.contentItem.childrenRect.y + list.contentItem.childrenRect.height - list.contentY))
         // not list.count: an unmapped ListView may not update it
         readonly property bool occupied: root.cards.length > 0
+        // the window is as big as the cards, since Hyprland blurs all of it: grows at once, shrinks when they have left
+        property real heldUsed: 0
+        property real heldClearance: 0
 
+        function fit(): void {
+            if (used >= heldUsed && clearance >= heldClearance)
+                settle();
+            else
+                shrink.restart();
+            heldUsed = Math.max(heldUsed, used);
+            heldClearance = Math.max(heldClearance, clearance);
+        }
+
+        function settle(): void {
+            shrink.stop();
+            heldUsed = used;
+            heldClearance = clearance;
+        }
+
+        onUsedChanged: fit()
+        onClearanceChanged: fit()
         onOccupiedChanged: if (!occupied)
             linger.restart()
 
@@ -114,8 +136,8 @@ Scope {
         margins.right: Theme.spacing.small
         // Hyprland blurs this whole surface every frame while it is mapped, even empty: 165 Hz fell to 82
         visible: occupied || linger.running
-        implicitWidth: screen?.width ?? Theme.fallbackScreen.width
-        implicitHeight: (screen?.height ?? Theme.fallbackScreen.height) - Theme.barHeight - Theme.spacing.small * 2
+        implicitWidth: toastWidth + heldClearance
+        implicitHeight: Math.min(fullHeight, heldUsed + Theme.spacing.medium * 2)
         color: "transparent"
 
         mask: Region {
@@ -144,18 +166,27 @@ Scope {
             interval: Theme.duration.second
         }
 
+        Timer {
+            id: shrink
+
+            onTriggered: toasts.settle()
+
+            interval: Theme.duration.second
+        }
+
         ListView {
             id: list
 
             anchors {
                 top: parent.top
-                bottom: parent.bottom
                 right: parent.right
                 margins: Theme.spacing.medium
                 rightMargin: Theme.spacing.medium + toasts.clearance
             }
 
             width: toasts.toastWidth - Theme.spacing.medium * 2
+            // not the window's height, which follows the cards
+            height: toasts.fullHeight - Theme.spacing.medium * 2
             spacing: Theme.spacing.small
             interactive: false
 
