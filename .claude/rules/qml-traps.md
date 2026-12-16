@@ -57,4 +57,5 @@ paths:
 - **NetworkManager sends events in bursts, and its percentage can be 0 to 1.** Re-read once the events settle, and check the range before drawing a signal bar.
 - **BlueZ will not connect a device it has not bonded.** Pair first, then connect.
 - **A window's class and workspace can be empty in Quickshell.** Read them from `hyprctl -j clients` when the shell's copy is empty.
+- **A mapped, empty, near-fullscreen layer still costs a blur.** The `ummitos-*` blur rule blurred the toast window every frame with nothing on it, and a 165 Hz screen on an iGPU ran at 82 FPS. Map such a window only while it shows something (`notifications/Notifications.qml`), and check with `ipc call fps set 1` on an empty workspace.
 - **`childrenRect` counts hidden children.** A `Flow` leaves a hidden child at x 0, so an input mask sized from `childrenRect` covered the desktop and ate its right-click. Measure the visible children only (`desktop/Widgets.qml`), and right-click the empty desktop after any change to the column.

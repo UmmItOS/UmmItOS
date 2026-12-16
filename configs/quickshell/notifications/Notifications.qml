@@ -96,6 +96,11 @@ Scope {
         }
 
         readonly property real used: Math.min(list.height, Math.max(list.contentHeight, list.contentItem.childrenRect.y + list.contentItem.childrenRect.height - list.contentY))
+        // not list.count: an unmapped ListView may not update it
+        readonly property bool occupied: root.cards.length > 0
+
+        onOccupiedChanged: if (!occupied)
+            linger.restart()
 
         WlrLayershell.namespace: "ummitos-notifications"
 
@@ -107,7 +112,8 @@ Scope {
         exclusionMode: ExclusionMode.Ignore
         margins.top: Theme.barHeight + Theme.spacing.small
         margins.right: Theme.spacing.small
-        visible: true
+        // Hyprland blurs this whole surface every frame while it is mapped, even empty: 165 Hz fell to 82
+        visible: occupied || linger.running
         implicitWidth: screen?.width ?? Theme.fallbackScreen.width
         implicitHeight: (screen?.height ?? Theme.fallbackScreen.height) - Theme.barHeight - Theme.spacing.small * 2
         color: "transparent"
@@ -129,6 +135,13 @@ Scope {
             target: Notifs
             property: "toastScreen"
             value: toasts.screen?.name ?? ""
+        }
+
+        // long enough for the last card's remove transition
+        Timer {
+            id: linger
+
+            interval: Theme.duration.second
         }
 
         ListView {
