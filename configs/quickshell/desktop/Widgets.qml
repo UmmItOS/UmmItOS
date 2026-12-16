@@ -44,24 +44,26 @@ Variants {
         color: "transparent"
 
         mask: Region {
-            x: stack.x + shift.x
-            y: stack.y + shift.y
-            width: stack.width
-            height: stack.height
+            x: stack.x + stack.childrenRect.x + shift.x
+            y: stack.y + stack.childrenRect.y + shift.y
+            width: stack.childrenRect.width
+            height: stack.childrenRect.height
         }
 
-        Column {
+        // a second column starts to the left when the cards do not fit the height
+        Flow {
             id: stack
 
-            anchors.top: parent.top
-            anchors.right: parent.right
+            anchors.fill: parent
+            flow: Flow.TopToBottom
+            layoutDirection: Qt.RightToLeft
             spacing: Theme.spacing.medium
 
             transform: Translate {
                 id: shift
 
-                x: -Math.min(win.left, win.cardLeft - Theme.windowInset)
-                y: Math.min(win.down, win.height - stack.height)
+                x: -Math.min(win.left, win.width - stack.childrenRect.width)
+                y: Math.min(win.down, win.height - stack.childrenRect.height)
 
                 Behavior on x {
                     NumberAnimation {
@@ -82,7 +84,7 @@ Variants {
 
             move: Transition {
                 NumberAnimation {
-                    properties: "y"
+                    properties: "x,y"
                     duration: Theme.duration.expressiveDefaultSpatial
                     easing.type: Easing.BezierSpline
                     easing.bezierCurve: Theme.curve.emphasizedDecel
@@ -91,38 +93,26 @@ Variants {
 
             WeatherCard {
                 id: weather
-
-                anchors.right: parent.right
             }
 
             MediaCard {
                 id: media
-
-                anchors.right: parent.right
             }
 
             DeepSeekCard {
                 id: deepseek
-
-                anchors.right: parent.right
             }
 
             CountdownCard {
                 id: countdown
-
-                anchors.right: parent.right
             }
 
             ClaudeCard {
                 id: claude
-
-                anchors.right: parent.right
             }
 
             AgyCard {
                 id: agy
-
-                anchors.right: parent.right
             }
         }
     }
