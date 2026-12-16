@@ -21,6 +21,10 @@ Variants {
             const fromFlyout = f ? win.cardLeft + Theme.widgetWidth - Notifs.flyoutLeft + Theme.spacing.small : 0;
             return Math.max(fromFlyout, win.shared && Notifs.panelOpen ? Theme.notification.width : 0);
         }
+        // not childrenRect: it counts hidden cards, left at x 0, and the mask would take the whole desktop's clicks
+        readonly property var cards: [weather, media, deepseek, countdown, claude, agy].filter(c => c.visible)
+        readonly property real cardsX: Math.min(stack.width, ...win.cards.map(c => c.x))
+        readonly property real cardsHeight: Math.max(0, ...win.cards.map(c => c.y + c.height))
 
         screen: modelData
         visible: weather.opacity > 0 || media.opacity > 0 || deepseek.opacity > 0 || countdown.opacity > 0 || claude.opacity > 0 || agy.opacity > 0
@@ -44,10 +48,10 @@ Variants {
         color: "transparent"
 
         mask: Region {
-            x: stack.x + stack.childrenRect.x + shift.x
-            y: stack.y + stack.childrenRect.y + shift.y
-            width: stack.childrenRect.width
-            height: stack.childrenRect.height
+            x: stack.x + win.cardsX + shift.x
+            y: stack.y + shift.y
+            width: stack.width - win.cardsX
+            height: win.cardsHeight
         }
 
         // a second column starts to the left when the cards do not fit the height
@@ -62,8 +66,8 @@ Variants {
             transform: Translate {
                 id: shift
 
-                x: -Math.min(win.left, win.width - stack.childrenRect.width)
-                y: Math.min(win.down, win.height - stack.childrenRect.height)
+                x: -Math.min(win.left, win.cardsX)
+                y: Math.min(win.down, win.height - win.cardsHeight)
 
                 Behavior on x {
                     NumberAnimation {
