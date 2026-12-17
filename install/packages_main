@@ -51,6 +51,7 @@ extra/libnotify
 extra/upower
 extra/networkmanager
 extra/fcitx5
+extra/fcitx5-table-extra
 extra/wqy-zenhei
 extra/noto-fonts-cjk
 extra/noto-fonts-emoji
