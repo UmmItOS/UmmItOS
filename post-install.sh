@@ -141,8 +141,9 @@ tune_input() {
 	rm -rf "$HOME/.local/share/fcitx5/themes/ummitos"
 	cp -R "$src/themes/ummitos" "$HOME/.local/share/fcitx5/themes/ummitos" || return 1
 	if pgrep -x fcitx5 > /dev/null; then
-		fcitx5-remote -r > /dev/null 2>&1 || true
-		echo "${COLOR_GREEN}fcitx5 reloaded; the new theme shows on the next popup.${COLOR_RESET}"
+		# fcitx5-remote -r keeps the old popup theme; only a restart picks the new one up
+		fcitx5 -r -d > /dev/null 2>&1 || true
+		echo "${COLOR_GREEN}fcitx5 restarted; the new theme shows on the next popup.${COLOR_RESET}"
 	else
 		echo "${COLOR_GREEN}Copied. fcitx5 is not running; it starts with Hyprland at the next login.${COLOR_RESET}"
 	fi

@@ -53,7 +53,7 @@ It must run inside a Hyprland session (it calls `hyprctl`) and needs `jq`. Befor
 - `~/.config/hypr/hyprland.lua`: the first `hl.monitor(…)` line. Keep it on one line.
 - `~/.config/hypr/hyprland/env.lua`: the `hl.env("HYPRSHOT_DIR", …)` line. Keep it on one line.
 
-The "Input method" step copies `configs/fcitx5` (profile, `conf/classicui.conf`, the `ummitos` theme) to `~/.config/fcitx5` and `~/.local/share/fcitx5/themes`, and needs `fcitx5-table-extra` (the profile uses `quick-classic`). `copy-config.sh` does not copy fcitx5.
+The "Input method" step copies `configs/fcitx5` (profile, `conf/classicui.conf`, the `ummitos` theme) to `~/.config/fcitx5` and `~/.local/share/fcitx5/themes`, and needs `fcitx5-table-extra` (the profile uses `quick-classic`). `copy-config.sh` does not copy fcitx5. It restarts a running fcitx5 (`fcitx5 -r -d`), because `fcitx5-remote -r` keeps the old popup theme.
 
 ## One installer entry point
 
