@@ -103,6 +103,7 @@ boot_disk() { # kind: starts the installed disk; full encryption types the passp
 run_static() {
     check "static: check-archinstall-config.mjs: both configs are valid for archinstall 4.5" node "$verify/check-archinstall-config.mjs"
     check "static: check-installer.sh: the installer helpers pass" "$verify/check-installer.sh"
+    check "static: check-nvim.sh: NvChad is wired into the installer and its plugin download works (needs the network)" "$verify/check-nvim.sh"
     check "static: shellcheck passes on install/archinstall/*.sh" shellcheck "$repo"/install/archinstall/*.sh
     check "static: bash -n passes on install/archinstall/*.sh" bash -c 'for f; do bash -n "$f" || exit 1; done' _ "$repo"/install/archinstall/*.sh
     check "static: install-e2e-config.py compiles" python3 -I -c 'import sys; compile(open(sys.argv[1]).read(), sys.argv[1], "exec")' "$verify/install-e2e-config.py"
@@ -141,6 +142,7 @@ install_flow() { # standard or luks: install, read the disk from a second ISO bo
     remote "$kind: hostname is arch" 'grep -qx arch /mnt/etc/hostname'
     remote "$kind: user ummitos is uid 1000 and in wheel" 'arch-chroot /mnt id -u ummitos | grep -qx 1000 && arch-chroot /mnt id -nG ummitos | tr " " "\n" | grep -qx wheel'
     remote "$kind: git, base-devel and curl are installed" 'arch-chroot /mnt pacman -Q git base-devel curl > /dev/null'
+    remote "$kind: neovim and ripgrep are installed (the packages NvChad needs)" 'arch-chroot /mnt pacman -Q neovim ripgrep > /dev/null'
     remote "$kind: the first-boot script is installed and its unit is enabled" 'test -x /mnt/usr/local/bin/ummitos-first-boot && test -f /mnt/etc/systemd/system/ummitos-first-boot.service && test -L /mnt/etc/systemd/system/multi-user.target.wants/ummitos-first-boot.service'
     if ((luks)); then
         remote "$kind: GRUB is installed, opens the encrypted /boot, and its config exists" 'arch-chroot /mnt pacman -Q grub > /dev/null && grep -q "^GRUB_ENABLE_CRYPTODISK=y" /mnt/etc/default/grub && test -f /mnt/boot/grub/grub.cfg'
@@ -166,7 +168,22 @@ install_flow() { # standard or luks: install, read the disk from a second ISO bo
     label="$kind: the installed disk boots to a login prompt"
     if ((luks)); then label="$kind: typing the passphrase at GRUB and at the initramfs reaches the login prompt"; fi
     if [[ -n $login_at ]]; then rec "PASS $label"; else rec "FAIL $label: no login prompt within 15 min, see $out/$kind-boot2.log"; fi
+    if [[ -n $login_at ]]; then nvchad_stage "$kind" "$mounts"; fi
     return 0
+}
+nvchad_stage() { # kind, mounts: after the first boot the cloned repo has the NvChad config, and it installs for the user
+    local kind=$1 sync
+    stop_all
+    if ! "$ivm" up iso >> "$out/$kind-iso.txt" 2>&1; then rec "FAIL $kind: the ISO did not boot to read the disk after the first boot"; return 1; fi
+    record_vm
+    "$ivm" login >> "$out/$kind-iso.txt" 2>&1
+    remote "$kind: the installed disk mounts again at /mnt" "$2" || return 1
+    remote "$kind: the first-boot clone has the NvChad config" 'test -f /mnt/home/ummitos/UmmItOS/configs/nvim/lua/chadrc.lua' || return 1
+    sync=$(cat <<'EOS'
+arch-chroot /mnt runuser -u ummitos -- env HOME=/home/ummitos bash -c "cd ~ && mkdir -p .config && cp -R UmmItOS/configs/nvim .config/nvim && nvim --headless -c 'Lazy! sync' -c qa; test -d .local/share/nvim/lazy/NvChad && test -f .local/share/nvim/base46/defaults"
+EOS
+)
+    remote "$kind: NvChad installs for the user on the installed system (Lazy! sync, needs the network)" "$sync"
 }
 run_install() { install_flow "$1"; stop_all; }
 

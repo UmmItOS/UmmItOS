@@ -34,6 +34,7 @@ The status column says what `features/install-e2e.md` states. **measured** means
 |---|---|---|---|
 | static | `install/archinstall/config.json` and `config-luks.json` are valid for archinstall 4.5: keys it reads, no private keys, first-boot unit enabled, runs unattended | `check-archinstall-config.mjs` | static |
 | static | The installer helpers pass (prompts, Oh My Zsh, greetd switch, unattended mode). Not archinstall itself | `check-installer.sh` | static |
+| static | NvChad is wired in (config files, copy step, ISO copy list, `neovim` and `ripgrep`, `EDITOR` and `VISUAL`), and `prefetch_nvim_plugins` does nothing without our config, fails softly offline and installs the plugins online (needs the network, about 30 s) | `check-nvim.sh` | static |
 | static | shellcheck passes on `install/archinstall/*.sh` | shellcheck | static |
 | static | `bash -n` passes on `install/archinstall/*.sh` | `bash -n` | static |
 | static | `install-e2e-config.py` compiles | `compile()` | static |
@@ -42,6 +43,8 @@ The status column says what `features/install-e2e.md` states. **measured** means
 | standard | Hostname is `arch` | `/etc/hostname` | measured (2026-12-15) |
 | standard | User `ummitos` is uid 1000 and in `wheel` | `arch-chroot id` | measured (2026-12-15) |
 | standard | `git`, `base-devel` and `curl` are installed. `base-devel` and `curl` are also in `packages_main` | `pacman -Q` | measured (2026-12-15) |
+| standard | `neovim` and `ripgrep` are installed (the generator merges them from `packages_main`) | `pacman -Q` | not yet checked |
+| standard | After the first boot (a third ISO boot reads the disk again): the cloned repo has `configs/nvim`, and as user `ummitos` `Lazy! sync` downloads NvChad and builds its theme cache on the installed system | `test -f`, `runuser`, `nvim --headless` | not yet checked |
 | standard | GRUB is installed and its config is on `/boot` | `pacman -Q grub`, `grub.cfg` | measured (2026-12-15) |
 | standard | `fstab` lists `/` and `/boot`. There is no separate `/home` in this layout | `grep /etc/fstab` | measured (2026-12-15) |
 | standard | First-boot script installed, unit enabled | `test -L` in `multi-user.target.wants` | measured (2026-12-15) |
@@ -51,6 +54,7 @@ The status column says what `features/install-e2e.md` states. **measured** means
 | luks | The disk mounts from a second ISO boot: LUKS on `/dev/vda2` opens with the passphrase, `vol/root` at `/`, `vol/home` at `/home`, the ESP at `/boot/efi` | `cryptsetup`, `vgchange`, `mount` | measured (2026-12-15) |
 | luks | Hostname is `arch`; user `ummitos` is uid 1000 and in `wheel` | as standard | measured (2026-12-15) |
 | luks | `git`, `base-devel` and `curl` are installed | `pacman -Q` | measured (2026-12-15) |
+| luks | `neovim` and `ripgrep` are installed, then the same NvChad checks after the first boot as standard | as standard | not yet checked |
 | luks | GRUB is installed, `GRUB_ENABLE_CRYPTODISK=y`, `grub.cfg` exists | `pacman -Q grub`, `grep`, `test` | measured (2026-12-15) |
 | luks | The initramfs has `cryptsetup` | `lsinitcpio` | measured (2026-12-15) |
 | luks | `fstab` lists `/` and `/home` | `grep /etc/fstab` | measured (2026-12-15) |
@@ -79,5 +83,6 @@ The status column says what `features/install-e2e.md` states. **measured** means
 - Not proven here: real hardware, Secure Boot, BIOS boot (the VM is UEFI only), archinstall's own menu (only `--silent` runs), a wrong passphrase, and the graphical greeter.
 - The first boot is the dry run (`UMMITOS_DRY_RUN=1`). The real first boot (paru, AUR builds, the greetd login screen) is not tested.
 - The standard layout has no separate `/home` (`install-e2e-config.py` makes `/` and `/boot` only), so no home line is checked for it.
-- Only `git`, `base-devel` and `curl` are checked for packages. The packages archinstall adds for pipewire and NetworkManager are not in this repo, so they are not checked.
+- The NvChad stage runs `Lazy! sync` by hand as the user, not `copy-config.sh`: the first boot is a dry run, so the installer's own copy step and prefetch are covered by `check-nvim.sh` only. It needs the network and reads the unpinned NvChad `v2.5` branch, so a failure can be GitHub's. It does not open the editor on a screen.
+- Only `git`, `base-devel`, `curl`, `neovim` and `ripgrep` are checked for packages. The packages archinstall adds for pipewire and NetworkManager are not in this repo, so they are not checked.
 - Serial console only: no screenshots. The keystroke waits for luks are fixed, so a slow GRUB loses the keys and the run FAILs.
