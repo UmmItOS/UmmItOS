@@ -43,7 +43,7 @@ The status column says what `features/install-e2e.md` states. **measured** means
 | standard | Hostname is `arch` | `/etc/hostname` | measured (2026-12-15) |
 | standard | User `ummitos` is uid 1000 and in `wheel` | `arch-chroot id` | measured (2026-12-15) |
 | standard | `git`, `base-devel` and `curl` are installed. `base-devel` and `curl` are also in `packages_main` | `pacman -Q` | measured (2026-12-15) |
-| standard | After the first boot (a third ISO boot reads the disk again): the cloned repo has `configs/nvim`, and, after the test installs `neovim` and `ripgrep` (the dry-run first boot skips `packages_main`), as user `ummitos` `Lazy! sync` downloads NvChad and builds its theme cache on the installed system | `test -f`, `runuser`, `nvim --headless` | not yet checked |
+| standard | After the first boot (a third ISO boot reads the disk again): the cloned repo has `configs/nvim`, and, after the test installs `neovim` and `ripgrep` (the dry-run first boot skips `packages_main`), as user `ummitos` `Lazy! sync` downloads NvChad and builds its theme cache on the installed system | `test -f`, `runuser`, `nvim --headless` | measured (2026-12-17, 14 passed) |
 | standard | GRUB is installed and its config is on `/boot` | `pacman -Q grub`, `grub.cfg` | measured (2026-12-15) |
 | standard | `fstab` lists `/` and `/boot`. There is no separate `/home` in this layout | `grep /etc/fstab` | measured (2026-12-15) |
 | standard | First-boot script installed, unit enabled | `test -L` in `multi-user.target.wants` | measured (2026-12-15) |
