@@ -53,6 +53,8 @@ It must run inside a Hyprland session (it calls `hyprctl`) and needs `jq`. Befor
 - `~/.config/hypr/hyprland.lua`: the first `hl.monitor(…)` line. Keep it on one line.
 - `~/.config/hypr/hyprland/env.lua`: the `hl.env("HYPRSHOT_DIR", …)` line. Keep it on one line.
 
+The "Input method" step copies `configs/fcitx5` (profile, `conf/classicui.conf`, the `ummitos` theme) to `~/.config/fcitx5` and `~/.local/share/fcitx5/themes`, and needs `fcitx5-table-extra` (the profile uses `quick-classic`). `copy-config.sh` does not copy fcitx5.
+
 ## One installer entry point
 
 `install-menu.sh` calls `run_installer` in `lib/install-flow.sh`: a colourful terminal checklist of steps (`step_main`, `step_gpu`, `step_laptop`, `step_omz`, `step_dots`, `step_dm`), each run in turn on the normal screen (they ask questions), then a results screen. There is no CLI mode. The screens are `script/misc/_tui.sh`, the same library `script/misc/update.sh` and `post-install.sh` use, so a change to the look is made once. A failed step skips the rest (`stop_on_fail`), since a login screen without its packages would lock you out. `install/install-packages.sh` still only runs `install_all_packages` when executed directly; the flow calls its functions. Change package handling there only.

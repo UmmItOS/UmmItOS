@@ -124,6 +124,30 @@ tune_shots() {
 	return 1
 }
 
+tune_input() {
+	local src=$repo/configs/fcitx5 dest=$HOME/.config/fcitx5 f
+	print_header 'Input method (fcitx5)'
+	echo "${COLOR_GREY}   Copies the UmmItOS popup theme, classicui.conf and the profile (keyboard + quick-classic) to ${COLOR_GREEN}$dest${COLOR_RESET}"
+	echo ''
+	if [[ ! -f /usr/share/fcitx5/inputmethod/quick-classic.conf ]]; then
+		echo "${COLOR_DARK_RED}fcitx5-table-extra is missing, so the profile would have no Chinese input.${COLOR_RESET}"
+		echo "${COLOR_YELLOW}Install it first: paru -S fcitx5-table-extra${COLOR_RESET}"
+		return 1
+	fi
+	mkdir -p "$dest/conf" "$HOME/.local/share/fcitx5/themes" || return 1
+	for f in profile conf/classicui.conf; do
+		cmp -s "$src/$f" "$dest/$f" || { backup_file "$dest/$f"; cp "$src/$f" "$dest/$f"; } || return 1
+	done
+	rm -rf "$HOME/.local/share/fcitx5/themes/ummitos"
+	cp -R "$src/themes/ummitos" "$HOME/.local/share/fcitx5/themes/ummitos" || return 1
+	if pgrep -x fcitx5 > /dev/null; then
+		fcitx5-remote -r > /dev/null 2>&1 || true
+		echo "${COLOR_GREEN}fcitx5 reloaded; the new theme shows on the next popup.${COLOR_RESET}"
+	else
+		echo "${COLOR_GREEN}Copied. fcitx5 is not running; it starts with Hyprland at the next login.${COLOR_RESET}"
+	fi
+}
+
 tune_pentest() {
 	local script=$repo/install/blackarch.sh
 	print_header 'BlackArch pentest tools'
@@ -175,11 +199,11 @@ start_tuning() {
 		'║ ║║║║║║║║ ║ ║ ║╚═╗'
 		'╚═╝╩ ╩╩ ╩╩ ╩ ╚═╝╚═╝'
 	)
-	labels=('Monitor mode' 'Screenshot folder' 'Pentest tools')
-	descs=('Match hyprland.lua to this screen' 'Where screenshots are saved' 'BlackArch repository and its 190 tools')
-	steps=(tune_monitor tune_shots tune_pentest)
-	picked=(1 1 0)
-	tags=('' '' 'off')
+	labels=('Monitor mode' 'Screenshot folder' 'Input method' 'Pentest tools')
+	descs=('Match hyprland.lua to this screen' 'Where screenshots are saved' 'fcitx5 theme and profile (Chinese input)' 'BlackArch repository and its 190 tools')
+	steps=(tune_monitor tune_shots tune_input tune_pentest)
+	picked=(1 1 1 0)
+	tags=('' '' '' 'off')
 	sel_title='What should be tuned?'
 	sel_box=Tuning
 	sel_hint='↑/↓ move · space tick · a all/none · enter go · q quit'
