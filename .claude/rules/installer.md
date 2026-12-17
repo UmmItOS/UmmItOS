@@ -42,6 +42,10 @@ Each list is plain text, one `repo/pkgname` per line, and the installer reads it
 
 `install/copy-config.sh` copies with `cp -rv`, **prompts before overwriting**, and runs `chsh -s /usr/bin/zsh`.
 
+## Editor
+
+Neovim is the default editor, with NvChad: `configs/nvim` is NvChad's `starter` (public domain, files copied from its repo, not a clone) and the installer copies it to `~/.config/nvim`. Its `init.lua` fetches lazy.nvim and NvChad's `v2.5` branch on the first `nvim` launch, so that launch needs the network and takes a while. `EDITOR` and `VISUAL` are `nvim` in `configs/.zshrc` and `configs/hypr/hyprland/env.lua`. `ripgrep` is in `packages_main` because Telescope's live grep needs it. Check a change with an isolated `HOME` and `XDG_*_HOME` and `nvim --headless "+Lazy! sync" +qa`, never on the real `~/.config/nvim`.
+
 ## post-install.sh
 
 It must run inside a Hyprland session (it calls `hyprctl`) and needs `jq`. Before editing a file, it writes a `.bak.YYYYMMDD-HHMMSS` backup. It edits these by position or pattern, so moving these lines breaks it:

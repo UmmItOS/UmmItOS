@@ -19,6 +19,7 @@ hl.env("MOZ_ENABLE_WAYLAND", "1")
 hl.env("HYPRSHOT_DIR", home .. "/Pictures")
 
 hl.env("EDITOR", "nvim")
+hl.env("VISUAL", "nvim")
 hl.env("TERM", "xterm-kitty")
 
 hl.env("GTK_USE_PORTAL", "1")

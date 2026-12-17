@@ -86,6 +86,7 @@ copy_all_configs() {
             "$PARENT_DIR/configs/fastfetch|$config_dir/fastfetch|Fastfetch"
             "$PARENT_DIR/configs/mpv|$config_dir/mpv|MPV"
             "$PARENT_DIR/configs/yazi|$config_dir/yazi|Yazi"
+            "$PARENT_DIR/configs/nvim|$config_dir/nvim|Neovim"
             "$PARENT_DIR/configs/quickshell|$config_dir/quickshell/ummitos|Quickshell"
             "$PARENT_DIR/script|$HOME/script|Scripts"
             "$PARENT_DIR/iso/wallpaper|$HOME/.wallpaper|Wallpapers"

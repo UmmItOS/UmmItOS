@@ -5,6 +5,8 @@ plugins=(git zsh-autosuggestions)
 
 source $ZSH/oh-my-zsh.sh
 
+export EDITOR=nvim VISUAL=nvim
+
 eval "$(starship init zsh)"
 eval "$(zoxide init zsh)"
 

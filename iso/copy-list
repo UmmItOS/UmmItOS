@@ -3,6 +3,7 @@ configs/kitty|.config/kitty
 configs/fastfetch|.config/fastfetch
 configs/mpv|.config/mpv
 configs/yazi|.config/yazi
+configs/nvim|.config/nvim
 configs/quickshell|.config/quickshell/ummitos
 script|script
 iso/wallpaper|.wallpaper
