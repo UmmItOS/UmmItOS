@@ -53,6 +53,21 @@ safe_copy() {
     fi
 }
 
+prefetch_nvim_plugins() {
+    # only our own copy: a config the person kept is not ours to sync
+    [[ -f $config_dir/nvim/lua/chadrc.lua ]] && command -v nvim >/dev/null || return 0
+    local log="${XDG_CACHE_HOME:-$HOME/.cache}/ummitos-nvim-sync.log"
+    echo "${COLOR_BLUE}:: Downloading the Neovim plugins (needs the network)...${COLOR_RESET}"
+    mkdir -p "$(dirname "$log")"
+    # nvim exits 0 even when the download failed, so look for what it should have fetched
+    timeout 600 nvim --headless "+Lazy! sync" +qa >"$log" 2>&1
+    if [[ -d ${XDG_DATA_HOME:-$HOME/.local/share}/nvim/lazy/NvChad ]]; then
+        echo "${COLOR_GREEN}:: Neovim plugins installed.${COLOR_RESET}"
+    else
+        echo "${COLOR_YELLOW}:: Could not download them; nvim will do it on its first launch (log: $log)${COLOR_RESET}"
+    fi
+}
+
 record_repo_path() {
     local state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/ummitos"
     mkdir -p "$state_dir"
@@ -86,6 +101,7 @@ copy_all_configs() {
             "$PARENT_DIR/configs/fastfetch|$config_dir/fastfetch|Fastfetch"
             "$PARENT_DIR/configs/mpv|$config_dir/mpv|MPV"
             "$PARENT_DIR/configs/yazi|$config_dir/yazi|Yazi"
+            "$PARENT_DIR/configs/nvim|$config_dir/nvim|Neovim"
             "$PARENT_DIR/configs/quickshell|$config_dir/quickshell/ummitos|Quickshell"
             "$PARENT_DIR/script|$HOME/script|Scripts"
             "$PARENT_DIR/iso/wallpaper|$HOME/.wallpaper|Wallpapers"
@@ -103,6 +119,7 @@ copy_all_configs() {
             fi
             safe_copy "$src" "$dest" "$name" "$((i + 1))" "${#steps[@]}"
         done
+        prefetch_nvim_plugins
         record_repo_path
 
         echo "${COLOR_GREEN}:: All the files copied successfully.${COLOR_RESET}"
