@@ -44,7 +44,7 @@ Each list is plain text, one `repo/pkgname` per line, and the installer reads it
 
 ## Editor
 
-Neovim is the default editor, with NvChad: `configs/nvim` is NvChad's `starter` (public domain, files copied from its repo, not a clone) and the installer copies it to `~/.config/nvim`. Its `init.lua` fetches lazy.nvim and NvChad's `v2.5` branch on the first `nvim` launch, so that launch needs the network and takes a while. `EDITOR` and `VISUAL` are `nvim` in `configs/.zshrc` and `configs/hypr/hyprland/env.lua`. `ripgrep` is in `packages_main` because Telescope's live grep needs it. Check a change with an isolated `HOME` and `XDG_*_HOME` and `nvim --headless "+Lazy! sync" +qa`, never on the real `~/.config/nvim`.
+Neovim is the default editor, with NvChad: `configs/nvim` is NvChad's `starter` (public domain, files copied from its repo, not a clone) and the installer copies it to `~/.config/nvim`. Its `init.lua` fetches lazy.nvim and NvChad's `v2.5` branch on the first `nvim` launch, so `prefetch_nvim_plugins` in `copy-config.sh` runs `nvim --headless "+Lazy! sync" +qa` right after the copy (only on our own copy, never fatal, log in `~/.cache/ummitos-nvim-sync.log`). Offline, the first launch does it. The live ISO has no installer, so its first launch always downloads. `EDITOR` and `VISUAL` are `nvim` in `configs/.zshrc` and `configs/hypr/hyprland/env.lua`. `ripgrep` is in `packages_main` because Telescope's live grep needs it. Check a change with an isolated `HOME` and `XDG_*_HOME` and `nvim --headless "+Lazy! sync" +qa`, never on the real `~/.config/nvim`.
 
 ## post-install.sh
 
