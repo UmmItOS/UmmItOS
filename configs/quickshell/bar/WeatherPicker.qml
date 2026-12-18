@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// Where the desktop weather is for; shows the current sky once a place is set.
 BarButton {
     id: root
 
@@ -16,7 +15,6 @@ BarButton {
     Flyout {
         onCloseRequested: root.popupOpen = false
 
-        // Typing breaks the text binding, so each opening starts from the saved place.
         onVisibleChanged: {
             if (visible) {
                 field.text = Weather.location;

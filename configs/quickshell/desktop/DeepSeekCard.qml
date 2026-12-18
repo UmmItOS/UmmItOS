@@ -4,12 +4,10 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// The DeepSeek account balance: what is left, and what it is made of.
 Rectangle {
     id: card
 
     readonly property bool wanted: Settings.deepseekShow
-    // Said in place of the balance when there is none to show, or under it when it is not good.
     readonly property string note: DeepSeek.noKey ? I18n.t("Add your DeepSeek API key in Settings, Misc.") : DeepSeek.failed ? I18n.t("Can't read the balance. Check the key.") : DeepSeek.ready && !DeepSeek.usable ? I18n.t("Balance too low for API calls") : DeepSeek.otherCurrency ? I18n.t("No %1 balance on this account.").arg(Settings.deepseekCurrency) : ""
 
     implicitWidth: Theme.widgetWidth
@@ -17,7 +15,6 @@ Rectangle {
     radius: Theme.rounding.extraLarge
     color: Theme.scrim(Theme.panelTint)
 
-    // Its window maps when the card has something to say, so this runs on each appearance; once faded it leaves the column.
     visible: opacity > 0
     opacity: card.wanted && (DeepSeek.ready || card.note !== "") ? 1 : 0
     layer.enabled: opacity < 1
@@ -96,7 +93,6 @@ Rectangle {
         DeepSeekChart {
             id: chart
 
-            // Two readings make a line; it fades in rather than pushing the card down at once.
             readonly property bool shown: DeepSeek.ready && DeepSeek.series.length > 1
 
             Layout.fillWidth: true

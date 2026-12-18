@@ -2,11 +2,9 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// Small switches that belong to no other page.
 ColumnLayout {
     id: page
 
-    // The key field's last try was refused.
     property bool keyRejected: false
 
     spacing: Theme.spacing.large
@@ -124,6 +122,19 @@ ColumnLayout {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             checked: Settings.claudeShow
+        }
+    }
+
+    SettingRow {
+        title: I18n.t("Antigravity usage")
+        hint: AgyUsage.detected && !AgyUsage.available ? I18n.t("You don't have Antigravity.") : I18n.t("A desktop card with your Antigravity limits. It runs agy usage every 5 minutes, which asks Google.")
+
+        Toggle {
+            onToggled: Settings.setAgyCard(!Settings.agyShow)
+
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            checked: Settings.agyShow
         }
     }
 

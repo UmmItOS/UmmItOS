@@ -6,14 +6,11 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// Which of the installer's packages this system lacks, and one click to install them.
 ColumnLayout {
     id: page
 
-    // "checking", "ok", "missing" or "lost" (the package lists were not found).
     property string result: "checking"
     property int checked: 0
-    // The lists checked, as keys of listNames.
     property var groups: []
 
     readonly property string listText: {
@@ -21,9 +18,7 @@ ColumnLayout {
         return names.length > 1 ? I18n.t("%1 and %2").arg(names.slice(0, -1).join(I18n.t(", "))).arg(names[names.length - 1]) : names[0] ?? "";
     }
 
-    // "repo/name", in the lists' order.
     property var missing: []
-    // name → the list it came from.
     property var source: ({})
 
     readonly property var listNames: ({
@@ -32,7 +27,6 @@ ColumnLayout {
             laptop: "laptop"
         })
 
-    // Each open of the page, and again once an install window closes.
     readonly property bool watching: Settings.open && visible
 
     function check(): void {
@@ -44,7 +38,6 @@ ColumnLayout {
     function installAll(pkgs: var): void {
         if (install.running)
             return;
-        // The UmmItOS folder this shell runs from first, then ~/script, then plain paru.
         install.command = ["kitty", "-e", "sh", "-c", 'd=$(readlink -f "$1"); shift; for s in "$d/../../script/misc/install-packages.sh" "$HOME/script/misc/install-packages.sh"; do [ -x "$s" ] && exec "$s" "$@"; done; paru -S --needed "$@"; printf "\\nPress Enter to close. "; read -r _', "sh", Quickshell.shellDir].concat(pkgs.map(p => p.split("/").pop()));
         install.running = true;
     }
@@ -54,7 +47,6 @@ ColumnLayout {
 
     spacing: Theme.spacing.large
 
-    // Same rules as install/install-packages.sh: GPU on AMD only, laptop with a battery, multilib when enabled.
     Process {
         id: scan
 
@@ -102,7 +94,6 @@ ColumnLayout {
         }
     }
 
-    // A terminal, so paru can ask for the password and show its progress.
     Process {
         id: install
 
@@ -151,7 +142,6 @@ ColumnLayout {
     SettingsList {
         id: rows
 
-        // ScriptModel diffs, so a package still missing after a re-check keeps its row.
         model: ScriptModel {
             values: page.missing
         }

@@ -5,12 +5,10 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import QtQuick
 
-// The lecture pen: draw over a frozen screen, zoom with the wheel.
 Singleton {
     id: root
 
     property bool open: false
-    // Picked once on open, so moving the pointer to another monitor does not move it.
     property var screen: null
 
     function toggle(): void {

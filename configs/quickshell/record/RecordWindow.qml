@@ -106,7 +106,6 @@ OverlayWindow {
             tone: Theme.bg
             lift: Theme.lift.panel
 
-            // Swallows clicks so they do not close the dialog.
             MouseArea {
                 anchors.fill: parent
             }
@@ -122,7 +121,6 @@ OverlayWindow {
                 }
 
                 spacing: Theme.spacing.small
-                // Hidden is not enough: its checkboxes would still take clicks during the countdown.
                 enabled: !Recorder.counting
                 opacity: Recorder.counting ? 0 : 1
 
@@ -193,7 +191,6 @@ OverlayWindow {
                 }
             }
 
-            // The countdown, in place of the form.
             Item {
                 anchors.fill: parent
                 visible: Recorder.counting
@@ -213,7 +210,6 @@ OverlayWindow {
                             tnum: 1
                         })
 
-                    // Each second lands: in large and faint, settling to size.
                     Connections {
                         function onCountChanged(): void {
                             if (Recorder.counting)

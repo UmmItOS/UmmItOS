@@ -4,7 +4,6 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 
-// The shell's language. Text reads I18n.t("English"); a binding re-runs when the words change.
 Singleton {
     id: root
 
@@ -25,12 +24,9 @@ Singleton {
         }
     ]
 
-    // i18n/<lang>.json, keyed by the English text; empty for English.
     property var words: ({})
-    // For dates and numbers written by Qt.
     readonly property var locale: lang === "en" ? Qt.locale() : Qt.locale(lang.replace("-", "_"))
 
-    // A missing translation falls back to the English key.
     function t(text: string): string {
         return root.words[text] ?? text;
     }
@@ -71,7 +67,6 @@ Singleton {
             root.words = {}
 
         path: root.lang === "en" ? "" : Qt.resolvedUrl(root.lang + ".json").toString().replace("file://", "")
-        // Loaded before first paint, so the desktop does not flash English at startup.
         blockLoading: true
     }
 }

@@ -14,7 +14,6 @@ OverlayWindow {
 
     readonly property int total: [...DesktopEntries.applications.values].filter(a => !a.noDisplay).length
 
-    // Use counts from opening: a launch mid-fade re-sorted the tiles.
     property var used: ({})
 
     readonly property var results: {
@@ -30,7 +29,6 @@ OverlayWindow {
                 return 1;
             if (name.includes(f))
                 return 2;
-            // Keywords are a list; toLowerCase() on it throws.
             return [a.genericName ?? "", ...(a.keywords ?? [])].join(" ").toLowerCase().includes(f) ? 3 : -1;
         };
         return [...DesktopEntries.applications.values].filter(a => !a.noDisplay).map(a => ({
@@ -147,7 +145,6 @@ OverlayWindow {
             cellHeight: Theme.launcher.cellHeight
             model: win.results
             currentIndex: 0
-            // Keep the focused tile in view when arrowing past the fold.
             highlightMoveDuration: Theme.duration.expressiveFastEffects
             highlightRangeMode: GridView.ApplyRange
             preferredHighlightBegin: cellHeight

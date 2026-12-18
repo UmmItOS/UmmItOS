@@ -24,7 +24,7 @@ Preconditions:
 Steps (proven 2026-11-25):
 
 - **Sampler.** Run `shellcheck script/misc/proc-hogs.sh`. While ffmpeg runs (below), `script/misc/proc-hogs.sh` prints an `ffmpeg` line.
-- **Warn.** Start `timeout 30 ffmpeg -loglevel error -f lavfi -i testsrc2=size=3840x2160:rate=60 -c:v libx264 -preset slow -f null - &`, which uses about 50 to 80% of a 20-thread machine. Take `shot.sh hog-N` at 4, 8, 12 and 16 s and crop the top 44 px. Nothing shows at 4 and 8 s; at 12 s and after, the bar reads "⚠ ffmpeg CPU NN%".
+- **Warn.** Start `timeout 30 ffmpeg -loglevel error -f lavfi -i testsrc2=size=3840x2160:rate=60 -c:v libx264 -preset slow -f null - &`, which uses about 50 to 80% of a 20-thread machine. Take `shot.sh hog-N` at 4, 8, 12 and 16 s and crop the top 44 px. Nothing shows at 4 and 8 s; at 12 s and after, the bar shows the warning icon plus "ffmpeg CPU NN%" text.
 - **Clear.** About 15 s after ffmpeg ends, the label is gone.
 
 ## Gotchas

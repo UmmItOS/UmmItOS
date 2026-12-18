@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC1091
-# Tune the desktop after the first login: tick what to change, answer each
-# step's questions, then see how it went. Needs a Hyprland session and jq.
-# Style: https://style.ysap.sh/
 
 repo=$(cd "${BASH_SOURCE[0]%/*}" && pwd)
 
@@ -13,18 +10,14 @@ source "$repo/script/misc/_tui.sh"
 hypr_conf=$HOME/.config/hypr/hyprland.lua
 env_conf=$HOME/.config/hypr/hyprland/env.lua
 
-# The first hl.monitor line of hyprland.lua, which the monitor step rewrites.
 monitor_line() {
 	grep -m1 '^hl\.monitor(' "$1"
 }
 
-# The HYPRSHOT_DIR value from env.lua: the path itself when it is a quoted
-# string, otherwise the Lua expression as written.
 hyprshot_dir() {
 	grep -m1 '^hl\.env("HYPRSHOT_DIR"' "$1" | sed -E 's/^hl\.env\("HYPRSHOT_DIR",[[:space:]]*(.*)\)[[:space:]]*$/\1/; s/^"(.*)"$/\1/'
 }
 
-# The monitor line for the screen Hyprland says is focused, or nothing.
 detect_monitor_line() {
 	local json name width height rate x y scale
 	command_exists hyprctl || return
@@ -42,8 +35,6 @@ detect_monitor_line() {
 		"$name" "$width" "$height" "$rate" "$x" "$y" "$scale"
 }
 
-# Step: lock the first monitor line to the focused screen. Returns 1 when it
-# could not, 0 when it did or you said no.
 tune_monitor() {
 	local current new line_no updated
 	print_header 'Monitor mode (hyprland.lua)'
@@ -92,7 +83,6 @@ tune_monitor() {
 	return 1
 }
 
-# Step: the folder screenshots are saved to, in env.lua.
 tune_shots() {
 	local current wanted updated
 	print_header 'Screenshot folder (env.lua)'
@@ -103,7 +93,6 @@ tune_shots() {
 		return 1
 	fi
 	current=$(hyprshot_dir "$env_conf")
-	# A Lua expression such as home .. "/Pictures" is not a path to offer.
 	[[ $current == *[\"\\]* || $current == *..* ]] && current=$HOME/Pictures
 	wanted=$(prompt_with_default "Full path of the screenshot folder: " "${current:-$HOME/Pictures/Screenshots}")
 	if [[ -z $wanted ]]; then
@@ -133,6 +122,41 @@ tune_shots() {
 	echo "${COLOR_DARK_RED}Could not confirm the change; it reads '$updated'.${COLOR_RESET}"
 	echo "${COLOR_YELLOW}The original is backed up beside it.${COLOR_RESET}"
 	return 1
+}
+
+tune_input() {
+	local src=$repo/configs/fcitx5 dest=$HOME/.config/fcitx5 f
+	print_header 'Input method (fcitx5)'
+	echo "${COLOR_GREY}   Copies the UmmItOS popup theme, classicui.conf and the profile (keyboard + quick-classic) to ${COLOR_GREEN}$dest${COLOR_RESET}"
+	echo ''
+	if [[ ! -f /usr/share/fcitx5/inputmethod/quick-classic.conf ]]; then
+		echo "${COLOR_DARK_RED}fcitx5-table-extra is missing, so the profile would have no Chinese input.${COLOR_RESET}"
+		echo "${COLOR_YELLOW}Install it first: paru -S fcitx5-table-extra${COLOR_RESET}"
+		return 1
+	fi
+	mkdir -p "$dest/conf" "$HOME/.local/share/fcitx5/themes" || return 1
+	for f in profile conf/classicui.conf; do
+		cmp -s "$src/$f" "$dest/$f" || { backup_file "$dest/$f"; cp "$src/$f" "$dest/$f"; } || return 1
+	done
+	rm -rf "$HOME/.local/share/fcitx5/themes/ummitos"
+	cp -R "$src/themes/ummitos" "$HOME/.local/share/fcitx5/themes/ummitos" || return 1
+	if pgrep -x fcitx5 > /dev/null; then
+		# fcitx5-remote -r keeps the old popup theme; only a restart picks the new one up
+		fcitx5 -r -d > /dev/null 2>&1 || true
+		echo "${COLOR_GREEN}fcitx5 restarted; the new theme shows on the next popup.${COLOR_RESET}"
+	else
+		echo "${COLOR_GREEN}Copied. fcitx5 is not running; it starts with Hyprland at the next login.${COLOR_RESET}"
+	fi
+}
+
+tune_pentest() {
+	local script=$repo/install/blackarch.sh
+	print_header 'BlackArch pentest tools'
+	if [[ ! -f $script ]]; then
+		echo "${COLOR_DARK_RED}$script not found.${COLOR_RESET}"
+		return 1
+	fi
+	bash "$script"
 }
 
 show_current_settings() {
@@ -176,11 +200,11 @@ start_tuning() {
 		'║ ║║║║║║║║ ║ ║ ║╚═╗'
 		'╚═╝╩ ╩╩ ╩╩ ╩ ╚═╝╚═╝'
 	)
-	labels=('Monitor mode' 'Screenshot folder')
-	descs=('Match hyprland.lua to this screen' 'Where screenshots are saved')
-	steps=(tune_monitor tune_shots)
-	picked=(1 1)
-	tags=('' '')
+	labels=('Monitor mode' 'Screenshot folder' 'Input method' 'Pentest tools')
+	descs=('Match hyprland.lua to this screen' 'Where screenshots are saved' 'fcitx5 theme and profile (Chinese input)' 'BlackArch repository and its 190 tools')
+	steps=(tune_monitor tune_shots tune_input tune_pentest)
+	picked=(1 1 1 0)
+	tags=('' '' '' 'off')
 	sel_title='What should be tuned?'
 	sel_box=Tuning
 	sel_hint='↑/↓ move · space tick · a all/none · enter go · q quit'

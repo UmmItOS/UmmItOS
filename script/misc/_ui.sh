@@ -1,5 +1,4 @@
 # shellcheck shell=bash disable=SC2034
-# Sourced by the other scripts here: colours and systemd-style status lines.
 
 COLOR_LIGHT_BLUE='\e[94m'
 COLOR_GREEN='\e[32m'
@@ -17,7 +16,6 @@ print_status() {
     fi
 }
 
-# A notice through the shell (it adds the sound). Args: app, summary, body, urgency.
 say() {
     command -v notify-send &> /dev/null || return 0
     notify-send -a "$1" -u "${4:-normal}" -- "$2" "${3:-}"

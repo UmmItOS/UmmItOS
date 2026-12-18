@@ -5,7 +5,6 @@ import Quickshell.Io
 import QtQuick
 import ".."
 
-// The settings panel, plus options read by desktop helper scripts.
 Singleton {
     id: root
 
@@ -67,18 +66,14 @@ Singleton {
         }
     ]
 
-    // The sidebar's order, the same in every language: what you set up first, then your data, then the system, About last.
-    // Indices into pages, which keeps its own order for the page stack and `ipc call settings page`.
     readonly property var order: ["Wi-Fi", "Bar", "Screenshots", "Countdown", "Record", "Privacy", "Anti-forensics", "Packages", "Update", "Language", "Agent", "Misc", "About"].map(n => pages.findIndex(p => p.name === n))
 
     readonly property string home: Quickshell.env("HOME")
-    // Plain key=value lines, so the script can read them without the shell.
     readonly property string recordFile: (Quickshell.env("XDG_CONFIG_HOME") || home + "/.config") + "/ummitos/recording.conf"
     readonly property string privacyFile: (Quickshell.env("XDG_CONFIG_HOME") || home + "/.config") + "/ummitos/privacy.conf"
 
     property string folder: home + "/Videos/Recordings"
     property string quality: "ultra"
-    // 0 is the screen's own refresh rate.
     property int fps: 0
     property string codec: "hevc"
     property bool cursor: true
@@ -89,52 +84,35 @@ Singleton {
 
     readonly property string desktopFile: (Quickshell.env("XDG_CONFIG_HOME") || home + "/.config") + "/ummitos/desktop.conf"
 
-    // The joke reminder in the corner of the screen, and the weather card on the desktop.
     property bool activateShow: true
     property bool weatherShow: true
     property bool mediaShow: true
-    // The next-up countdown card, shown only while something is coming.
     property bool countdownShow: true
-    // Animations go off below this battery percent when not charging; 0 is never.
     property int powerSaveBelow: 40
-    // Power saving also starts above this temperature in degrees C; 0 is never.
     property int powerSaveHot: 70
-    // The frame counter as drawn: the saved choice, unless power saving has it off.
     readonly property bool fpsActive: fpsShow && !Theme.powerSaving
-    // The Claude Code usage card; off until asked for, since it adds a status line to Claude Code.
     property bool claudeShow: false
-    // The DeepSeek balance card; off until asked for, since it needs a key.
+    property bool agyShow: false
     property bool deepseekShow: false
-    // Which of the account's currencies the card shows: "CNY" or "USD".
     property string deepseekCurrency: "CNY"
-    // How often the card reads the balance again, in seconds.
     property int deepseekSeconds: 60
-    // A frame-rate counter in the corner; off until asked for.
     property bool fpsShow: false
-    // Every new window gets a workspace of its own; Hyprland's windowrules.lua reads this line of desktop.conf on each open.
-    property bool perWorkspace: false
-    // This user's Hyprland rules can read that switch; an install from before it was added keeps its old copy.
+    property bool perWorkspace: true
     property bool rulesReady: true
     readonly property string rulesFile: (Quickshell.env("XDG_CONFIG_HOME") || home + "/.config") + "/hypr/hyprland/windowrules.lua"
-    // The bar and a notice warn when one process keeps the CPU or GPU busy.
     property bool hogWarn: true
-    // Keeps the microphone open so the bar's mic disc can show its level.
     property bool micListen: true
 
-    // Empty is the default: HYPRSHOT_DIR, else ~/Pictures/Screenshots.
     property string shotFolder: ""
     readonly property string shotDir: shotFolder !== "" ? shotFolder : Quickshell.env("HYPRSHOT_DIR") || home + "/Pictures/Screenshots"
 
-    // Empty watches the shell's own folder.
     property string watchFolder: ""
     property bool watchShow: true
     property bool watchMissing: false
     property string watchPending: ""
 
-    // Whether the gallery's search reads the text inside new screenshots.
     property bool ocrEnabled: true
 
-    // What the wiper would remove, by name: {ocr: [{path, bytes}], ...}, and the file system they sit on.
     property var traces: ({})
     property string traceFs: ""
     property bool wiping: false
@@ -144,10 +122,8 @@ Singleton {
     property int clipboardClearMinutes: 0
     property var clipboardPolicyPending: null
 
-    // Newest first: {name, path, size, time}.
     property var files: []
 
-    // Waiting for the running gio; sent together once it exits.
     property var trashQueue: []
 
     function toggle(): void {
@@ -161,7 +137,6 @@ Singleton {
             refresh();
     }
 
-    // Whether a windowrules.lua reads the switch: it names the setting and the file it lives in.
     function rulesCurrent(text: string): bool {
         return text.includes("perworkspace=") && text.includes("desktop.conf");
     }
@@ -181,7 +156,6 @@ Singleton {
         writeDesktop();
     }
 
-    // False when it is not a full path, so the field can say so.
     function setFolder(path: string): bool {
         const p = path.trim().replace(/^~(?=\/|$)/, home).replace(/\/+$/, "");
         if (!p.startsWith("/"))
@@ -191,7 +165,7 @@ Singleton {
     }
 
     function writeDesktop(): void {
-        desktopConf.setText("activate=" + (activateShow ? 1 : 0) + "\nweather=" + (weatherShow ? 1 : 0) + "\nmic=" + (micListen ? 1 : 0) + "\nmedia=" + (mediaShow ? 1 : 0) + "\nfps=" + (fpsShow ? 1 : 0) + "\nhog=" + (hogWarn ? 1 : 0) + "\ndeepseek=" + (deepseekShow ? 1 : 0) + "\ndeepseekcur=" + deepseekCurrency + "\ndeepseeksec=" + deepseekSeconds + "\ncountdown=" + (countdownShow ? 1 : 0) + "\nclaude=" + (claudeShow ? 1 : 0) + "\npowersave=" + powerSaveBelow + "\npowerhot=" + powerSaveHot + "\nperworkspace=" + (perWorkspace ? 1 : 0) + "\n");
+        desktopConf.setText("activate=" + (activateShow ? 1 : 0) + "\nweather=" + (weatherShow ? 1 : 0) + "\nmic=" + (micListen ? 1 : 0) + "\nmedia=" + (mediaShow ? 1 : 0) + "\nfps=" + (fpsShow ? 1 : 0) + "\nhog=" + (hogWarn ? 1 : 0) + "\ndeepseek=" + (deepseekShow ? 1 : 0) + "\ndeepseekcur=" + deepseekCurrency + "\ndeepseeksec=" + deepseekSeconds + "\ncountdown=" + (countdownShow ? 1 : 0) + "\nclaude=" + (claudeShow ? 1 : 0) + "\nagy=" + (agyShow ? 1 : 0) + "\npowersave=" + powerSaveBelow + "\npowerhot=" + powerSaveHot + "\nperworkspace=" + (perWorkspace ? 1 : 0) + "\n");
     }
 
     function setActivate(on: bool): void {
@@ -211,6 +185,11 @@ Singleton {
 
     function setPowerSave(below: int): void {
         powerSaveBelow = below;
+        writeDesktop();
+    }
+
+    function setAgyCard(on: bool): void {
+        agyShow = on;
         writeDesktop();
     }
 
@@ -249,7 +228,6 @@ Singleton {
         writeDesktop();
     }
 
-    // False when it is not a full path, so the field can say so; empty goes back to the default.
     function setShotFolder(path: string): bool {
         const p = path.trim().replace(/^~(?=\/|$)/, home).replace(/\/+$/, "");
         if (p !== "" && !p.startsWith("/"))
@@ -264,7 +242,6 @@ Singleton {
         barConf.setText(["watch=" + watchFolder, "show=" + (watchShow ? 1 : 0)].join("\n") + "\n");
     }
 
-    // False when it is not a full path; a folder that is missing is reported once the check ends.
     function setWatch(path: string): bool {
         const p = path.trim().replace(/^~(?=\/|$)/, home).replace(/\/+$/, "");
         if (p === "") {
@@ -289,7 +266,6 @@ Singleton {
         writePrivacy();
     }
 
-    // The wiper script: the repo's copy when the shell runs from it, else the installed one.
     function wiperCommand(args: var): var {
         return ["sh", "-c", 'd=$(readlink -f "$1"); shift; for s in "$d/../../script/misc/wipe-traces.sh" "$HOME/script/misc/wipe-traces.sh"; do [ -x "$s" ] && exec "$s" "$@"; done; exit 127', "sh", Quickshell.shellDir].concat(args);
     }
@@ -301,7 +277,6 @@ Singleton {
         traceScan.running = true;
     }
 
-    // Forgets what the shell holds in memory first, so nothing writes it back after the shred.
     function wipe(names: var, passes: int): void {
         if (wiping || names.length === 0)
             return;
@@ -359,7 +334,6 @@ Singleton {
         clipboardPolicy.running = true;
     }
 
-    // Home as ~, only as a whole path segment.
     function tilde(path: string): string {
         if (path === home)
             return "~";
@@ -389,7 +363,6 @@ Singleton {
         Quickshell.execDetached(["sh", "-c", "mkdir -p \"$1\" && xdg-open \"$1\"", "sh", folder]);
     }
 
-    // To the Trash, not deleted, so a wrong click can be undone.
     function trash(path: string): void {
         trashQueue = trashQueue.concat([path]);
         runTrash();
@@ -403,7 +376,6 @@ Singleton {
         trasher.running = true;
     }
 
-    // Its folder may not exist yet; the file is written on the first change.
     Process {
         running: true
         command: ["mkdir", "-p", root.recordFile.replace(/\/[^/]*$/, "")]
@@ -500,6 +472,8 @@ Singleton {
                     root.powerSaveHot = Number(line.slice(9));
                 else if (line.startsWith("powersave=") && [0, 20, 30, 40].includes(Number(line.slice(10))))
                     root.powerSaveBelow = Number(line.slice(10));
+                else if (line.startsWith("agy="))
+                    root.agyShow = line.slice(4) === "1";
                 else if (line.startsWith("claude="))
                     root.claudeShow = line.slice(7) === "1";
                 else if (line.startsWith("countdown="))
@@ -507,7 +481,7 @@ Singleton {
                 else if (line.startsWith("media="))
                     root.mediaShow = line.slice(6) !== "0";
                 else if (line.startsWith("perworkspace="))
-                    root.perWorkspace = line.slice(13) === "1";
+                    root.perWorkspace = line.slice(13) !== "0";
                 else if (line.startsWith("fps="))
                     root.fpsShow = line.slice(4) === "1";
                 else if (line.startsWith("hog="))
@@ -632,13 +606,11 @@ Singleton {
         }
     }
 
-    // Restore or immediately enforce an expiry after a shell/user-manager restart.
     Process {
         running: true
         command: ["sh", "-c", 'd=$(readlink -f "$1"); for s in "$d/../../script/cliphist/clipboard-expiry.sh" "$HOME/script/cliphist/clipboard-expiry.sh"; do [ -x "$s" ] && exec "$s" enforce; done; exit 127', "sh", Quickshell.shellDir]
     }
 
-    // A recording that just finished belongs in the list.
     Connections {
         function onRecordingChanged(): void {
             if (!Recorder.recording && root.open)
@@ -653,7 +625,6 @@ Singleton {
             root.toggle();
         }
 
-        // The index into pages: 0 Record, 1 Packages, 6 Wi-Fi.
         function page(index: int): void {
             root.page = Math.max(0, Math.min(index, root.pages.length - 1));
             root.open = true;

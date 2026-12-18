@@ -70,7 +70,6 @@ OverlayWindow {
                     scale: active ? Theme.session.activeScale : 1
                     opacity: 0
 
-                    // Translate, not `y`: the RowLayout owns y.
                     transform: Translate {
                         id: lift
                     }
@@ -159,7 +158,6 @@ OverlayWindow {
                         }
                     }
 
-                    // The key that runs it, so the menu teaches its own shortcuts.
                     Text {
                         anchors {
                             top: parent.top

@@ -7,25 +7,21 @@ import QtQuick
 Singleton {
     id: root
 
-    // "apps" or "clipboard"
     property string mode: "apps"
     property bool open: false
     property bool clipboardHistory: true
     property list<var> clipboard: []
 
-    // Set only once decoded, so the Image never reads a half-written file.
     property string decodedPath
     property string decodingId
     property string decodedText
     property string decodedTextId
     readonly property string cacheDir: Quickshell.cachePath("clipboard")
 
-    // Launch counts by desktop id.
     property var launches: ({})
 
     function show(newMode: string): void {
         mode = newMode;
-        // Empty until the fresh list lands, so Enter cannot copy a stale entry.
         if (newMode === "clipboard") {
             clipboard = [];
             clearDecode();
@@ -43,7 +39,6 @@ Singleton {
     }
 
     function launch(entry: var): void {
-        // Once, even if a second click lands while the grid fades out.
         if (!open)
             return;
         open = false;
@@ -54,7 +49,6 @@ Singleton {
         entry.execute();
     }
 
-    // Decodes one image entry into the cache so the preview pane can show it.
     function decode(id: string): void {
         if (!clipboardHistory || decodingId === id)
             return;
@@ -62,7 +56,6 @@ Singleton {
         decodedPath = "";
         decodeProc.running = false;
         decodeProc.forId = id;
-        // Written aside and moved in, so a file there is always whole.
         decodeProc.command = ["sh", "-c", 'mkdir -p "$1" && f="$1/$2.png" && { [ -s "$f" ] || { cliphist decode "$2" > "$f.part" && mv "$f.part" "$f"; }; }', "sh", cacheDir, id];
         decodeProc.running = true;
     }
@@ -72,7 +65,6 @@ Singleton {
             return;
         clearDecode();
         textProc.running = false;
-        // The id rides in the output, so a killed run's late text cannot land on the wrong entry.
         textProc.command = ["sh", "-c", 'printf "%s\\n" "$1"; cliphist decode "$1"', "sh", id];
         textProc.running = true;
     }
@@ -92,7 +84,6 @@ Singleton {
         clearDecode();
     }
 
-    // Drops the launch counts from memory, ahead of a wipe of their file.
     function forgetLaunches(): void {
         launches = ({});
     }
@@ -121,7 +112,6 @@ Singleton {
         blockWrites: false
     }
 
-    // "8595\t[[ binary data ... ]]" -> { id, preview }
     Process {
         id: clipList
 
@@ -137,7 +127,6 @@ Singleton {
                 root.clipboard = text.split("\n").filter(l => l !== "").map(line => {
                     const tab = line.indexOf("\t");
                     const preview = line.slice(tab + 1);
-                    // cliphist renders images as "[[ binary data 2 MiB png 1920x1200 ]]"
                     const binary = preview.match(/^\[\[ binary data (.+?) (\w+) (\d+x\d+) \]\]$/);
                     return {
                         id: line.slice(0, tab),
@@ -147,7 +136,6 @@ Singleton {
                         detail: binary ? binary[3] + "  ·  " + binary[1] : ""
                     };
                 });
-                // Previews of entries cliphist has since dropped are dead weight.
                 prune.command = ["sh", "-c", 'cd "$1" 2>/dev/null || exit 0; shift; for f in *.png; do case " $* " in *" ${f%.png} "*) ;; *) rm -f -- "$f" ;; esac; done', "sh", root.cacheDir, ...root.clipboard.map(c => c.id)];
                 prune.running = true;
             }
@@ -165,7 +153,6 @@ Singleton {
     Process {
         id: decodeProc
 
-        // Focus may have moved on by the time it exits.
         property string forId
 
         onExited: code => {

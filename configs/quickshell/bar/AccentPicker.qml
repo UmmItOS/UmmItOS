@@ -8,16 +8,13 @@ import ".."
 BarButton {
     id: root
 
-    // Brand purple, then Color Hunt fills dark enough for white text.
     readonly property var presets: ["#5003c0", "#ab03a9", "#d45060", "#972828", "#e45742", "#c49a45", "#2a835f", "#12544f", "#76c0ec", "#22396f", "#2f39a9", "#800020"]
 
     property bool popupOpen: false
 
     readonly property var used: AccentTime.ranked.slice(0, Theme.bar.accentYours)
-    // Every cell the same width, so the used row lines up with the presets under it.
     property real cell: 0
 
-    // "#rrggbb", "#aarrggbb", or "rgba(r, g, b[, a])" with a in 0-1.
     function parse(input: string): var {
         const s = input.trim();
         if (/^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(s))
@@ -47,7 +44,6 @@ BarButton {
         id: swatch
 
         property string colour
-        // A colour in both rows is ticked once, in the used row.
         property bool tick: Qt.colorEqual(Theme.accent, swatch.colour)
 
         Accessible.role: Accessible.RadioButton
@@ -78,7 +74,6 @@ BarButton {
                 FastColor {}
             }
 
-            // Keep the inherited focus bar readable against any saved colour.
             Rectangle {
                 width: Theme.spacing.extraSmall * 3
                 height: parent.height
@@ -121,7 +116,6 @@ BarButton {
             text: I18n.t("Most used")
         }
 
-        // Longest first; a colour moving up slides into place instead of the row being rebuilt each minute.
         ListView {
             id: yours
 
@@ -144,7 +138,6 @@ BarButton {
 
                 colour: entry.modelData
 
-                // The longest one reads first: bright and bold, the rest dim.
                 Text {
                     anchors.top: parent.bottom
                     anchors.topMargin: Theme.spacing.extraSmall
@@ -200,7 +193,6 @@ BarButton {
             text: I18n.t("Presets")
         }
 
-        // Always shown, so it measures the cells for both rows.
         Flow {
             onWidthChanged: root.cell = (width - (Theme.bar.accentColumns - 1) * spacing) / Theme.bar.accentColumns
 
@@ -261,7 +253,6 @@ BarButton {
                         pixelSize: Theme.fontSize.smaller
                     }
 
-                    // Typing breaks the text binding; follow every accent change.
                     Connections {
                         function onAccentChanged(): void {
                             field.text = Theme.accent.toString();
@@ -272,7 +263,6 @@ BarButton {
                     }
                 }
 
-                // Live preview of what is in effect.
                 Rectangle {
                     implicitWidth: Theme.icon.small
                     implicitHeight: Theme.icon.small

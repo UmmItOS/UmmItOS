@@ -3,8 +3,6 @@ import Quickshell.Wayland
 import QtQuick
 import ".."
 
-// A thin strip down the left edge, under the bar: drag down from it to pull the SAO menu, as in the anime.
-// Top layer, under fullscreen windows, so a game never trips it.
 PanelWindow {
     id: root
 
@@ -25,7 +23,6 @@ PanelWindow {
     implicitHeight: Math.round((modelData?.height ?? 0) * Theme.sao.edgeReach)
     color: "transparent"
 
-    // SAO's orange shows where to grab, over light windows and dark alike.
     Rectangle {
         anchors.fill: parent
         color: Theme.sao.orange
@@ -47,7 +44,6 @@ PanelWindow {
             pulled = false;
         }
 
-        // Opens mid-pull, the moment the drag is far enough, as a pull should feel.
         onPositionChanged: mouse => {
             if (pressed && !pulled && mouse.y - from > Theme.sao.pull) {
                 pulled = true;

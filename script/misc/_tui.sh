@@ -1,35 +1,4 @@
 # shellcheck shell=bash disable=SC2034
-# Colourful terminal menus, sourced by update.sh and the installers: a
-# checklist, a runner for the ticked steps, and a results screen. Style:
-# https://style.ysap.sh/
-#
-# The caller fills these before calling in:
-#   banner=(lines)          the title art, drawn in a gradient
-#   labels descs picked     one entry per step; picked[i] is 1 when ticked
-#   steps                   a function name per step (not for the checklist)
-#   tags                    optional text at the right of a row
-#   sel_title sel_box       the checklist's heading and box title
-#   sel_hint                the key hint under it
-#   choices                 the "What next?" entries
-#   results_notes           optional lines under the results
-#   results_info            optional "Status" box under the results, one
-#                           "tone|text" entry per row: ok, warn, bad or mute
-#   sel_info                the same kind of rows, in a box titled
-#                           sel_info_title above the checklist; left out when
-#                           the terminal is too short for both
-# A row may end in a tab and an https link: the row then is a link the terminal
-# can open (OSC 8; in kitty, ctrl+shift+click).
-# Hooks, all optional, named in:
-#   tui_key_hook            called with the key the checklist did not use;
-#                           returns 0 when it handled it
-#   tui_step_hook           called with the step's index before it runs
-#   tui_idle_hook           called every tui_poll seconds while the checklist
-#                           waits for a key; returns 0 when something changed
-#                           and the screen should be drawn again
-#   tui_enter_hook         called when Enter would run the ticked steps; a
-#                           non-zero return keeps the checklist open (the hook
-#                           sets note to say why)
-# UMMITOS_DRY_RUN=1 makes tui_run pretend: nothing is executed.
 
 reset=$'\e[0m'
 bold=$'\e[1m'
@@ -67,7 +36,6 @@ tui_enter_hook=
 tui_results_hook=
 results_hint='↑/↓ move · enter choose · q exit'
 choice_tags=()
-# Seconds the checklist waits for a key before the idle hook runs; empty waits for ever.
 tui_poll=
 
 tui_on=0
@@ -106,13 +74,11 @@ tui_start() {
 	trap : WINCH
 }
 
-# tui_margin OUTER INNER VAR: the spaces that centre INNER within OUTER.
 tui_margin() {
 	local m=$((($1 - $2) / 2))
 	printf -v "$3" '%*s' "$((m > 0 ? m : 0))" ''
 }
 
-# tui_repeat CHAR COUNT VAR
 tui_repeat() {
 	local s
 	printf -v s '%*s' "$2" ''
@@ -125,7 +91,6 @@ tui_measure() {
 	cols=${size#* }
 	[[ $cols =~ ^[0-9]+$ ]] || cols=80
 	lines=${size%% *}
-	# No size known: draw everything.
 	[[ $lines =~ ^[1-9][0-9]*$ ]] || lines=999
 	width=$((cols - 4))
 	((width > 72)) && width=72
@@ -137,7 +102,6 @@ tui_emit() {
 	out+="$lead$1$reset"$'\n'
 }
 
-# A row inside a box; $1 is exactly the inner width wide.
 tui_row() {
 	tui_emit "$fg_accent│$reset$1$fg_accent│"
 }
@@ -160,14 +124,12 @@ tui_blank() {
 	tui_row "$pad"
 }
 
-# tui_more ARROW COUNT: the blank row of a list, or how many rows are out of sight.
 tui_more() {
 	local text
 	if (($2 <= 0)); then
 		tui_blank
 		return
 	fi
-	# The arrow stays out of printf, which pads by bytes.
 	printf -v text '%-*s' "$((width - 6))" " $2 more"
 	tui_row "$fg_mute   $1$text"
 }
@@ -191,12 +153,10 @@ tui_flush() {
 	printf '%s' "$out"
 }
 
-# Sets key to up, down, space, enter, all, quit, resize or other.
 tui_readkey() {
 	local rest status
 	IFS= read -rsn1 ${tui_poll:+-t "$tui_poll"} key
 	status=$?
-	# 142 is read's own timeout; any other signal here is a resize.
 	if ((status == 142)); then
 		key=idle
 		return
@@ -223,7 +183,6 @@ tui_readkey() {
 	esac
 }
 
-# A screen with a message, until a key.
 tui_message() {
 	tui_enter
 	tui_measure
@@ -240,7 +199,6 @@ tui_wait() {
 	read -rsn1
 }
 
-# tui_info_box TITLE ROW...: a box of "tone|text" rows (ok, warn, bad, mute, or note for a line that goes with the row above).
 tui_info_box() {
 	local title=$1 row icon tone name text link inner=$((width - 2))
 	shift
@@ -260,7 +218,6 @@ tui_info_box() {
 			text=${text%%$'\t'*}
 		fi
 		printf -v name '%-*.*s' "$((inner - 4))" "$((inner - 4))" "$text"
-		# Padded and cut first: the escapes take no room on screen.
 		[[ -n $link ]] && name=$'\e]8;;'$link$'\e\\'$name$'\e]8;;\e\\'
 		tui_row " $tone$icon $fg_text$name "
 	done
@@ -276,10 +233,8 @@ tui_draw_select() {
 	for i in "${!labels[@]}"; do
 		((${#labels[i]} > labw)) && labw=${#labels[i]}
 	done
-	# A long name leaves at least 8 columns for the text beside it.
 	((labw > inner - 26)) && labw=$((inner - 26))
 	descw=$((inner - 18 - labw))
-	# A list taller than the terminal scrolls with the cursor; 12 is every other line drawn below.
 	room=$((lines - ${#banner[@]} - 12))
 	if ((${#sel_info[@]} && room - ${#sel_info[@]} - 3 >= (count < 5 ? count : 5))); then
 		info=1
@@ -321,7 +276,6 @@ tui_draw_select() {
 	tui_flush
 }
 
-# The checklist. Returns 0 to run what is ticked, 1 to quit.
 tui_select() {
 	local i any count=${#labels[@]}
 	note=
@@ -365,8 +319,6 @@ tui_select() {
 	done
 }
 
-# Runs what is ticked on the normal screen, one step at a time, because
-# steps ask questions. Fills res_label, res_ok, res_secs, failures.
 tui_run() {
 	local i n=0 k=0 start step_start rc rule stopped=0
 	res_label=()
@@ -479,7 +431,6 @@ tui_draw_results() {
 	tui_flush
 }
 
-# The results and what next. Sets chosen to the index picked; q picks the last.
 tui_results() {
 	local count=${#choices[@]}
 	tui_enter
@@ -497,7 +448,6 @@ tui_results() {
 	done
 }
 
-# tui_stamp VAR: the time now, for a log line.
 tui_stamp() {
 	printf -v "$1" '%(%Y-%m-%d %H:%M:%S)T' -1
 }

@@ -11,7 +11,6 @@ RowLayout {
     spacing: Theme.spacing.small
 
     Repeater {
-        // Special workspaces have negative ids.
         model: ScriptModel {
             values: [...Hyprland.workspaces.values].filter(w => w && w.id > 0)
         }
@@ -30,10 +29,8 @@ RowLayout {
             implicitHeight: targetHeight
             Layout.alignment: Qt.AlignVCenter
             radius: height / 2
-            // bgTray vanished against the bar; plain white shouted.
             color: focused ? Theme.accent : modelData?.urgent ? Theme.urgent : Qt.alpha(Theme.accentText, Theme.bar.workspaceIdle)
 
-            // Only once grown: a resizing layer rebuilds its blur every frame.
             layer.enabled: pill.focused && pill.implicitWidth === pill.targetWidth && pill.implicitHeight === pill.targetHeight
 
             layer.effect: MultiEffect {
@@ -92,14 +89,12 @@ RowLayout {
                 cursorShape: Qt.PointingHandCursor
             }
 
-            // Reaches past the dot, as its click does.
             HoverHandler {
                 id: hover
 
                 margin: Theme.hitSlop
             }
 
-            // The titles of the windows on it, like the other icons' labels.
             Tip {
                 anchorItem: pill
                 wanted: hover.hovered

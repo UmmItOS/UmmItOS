@@ -4,18 +4,15 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// Coding agents. Claude Code: what `claude-ds` and `claude-glm` run it with (services/ClaudeProfile.qml).
 ColumnLayout {
     id: page
 
-    // The provider whose file the fields below show: "ds" or "glm".
     property string provider: "ds"
     readonly property ClaudeProfile profile: page.provider === "glm" ? glm : deepseek
 
     spacing: Theme.spacing.large
     Layout.fillHeight: true
 
-    // One value of the config file: Enter saves, and the hint says why when it will not.
     component Field: SettingRow {
         id: field
 
@@ -29,7 +26,6 @@ ColumnLayout {
         warn: field.problem !== ""
         onSavedChanged: input.text = field.saved
 
-        // What was typed for one provider must not be saved into the other's file.
         Connections {
             target: page
 
@@ -88,12 +84,10 @@ ColumnLayout {
         }
     }
 
-    // A model setting, chosen from a list; raised while open so the list covers the rows below.
     component ModelRow: SettingRow {
         id: model
 
         required property var names
-        // A hand-made file may set only some of the names; the defaults show only before there is a file.
         readonly property string saved: model.names.map(n => page.profile.values[n]).find(v => v) ?? (page.profile.text === "" ? page.profile.defaults[model.names[0]] : "")
 
         z: select.open ? 1 : 0
@@ -223,12 +217,10 @@ ColumnLayout {
         about: I18n.t("Tokens in the conversation before Claude Code summarises it.")
     }
 
-    // Fills the page, so a press below the last row still lands here and closes an open list.
     Item {
         Layout.fillHeight: true
     }
 
-    // Names from each service's Claude Code docs; "[1m]" asks for the long context.
     ClaudeProfile {
         id: deepseek
 

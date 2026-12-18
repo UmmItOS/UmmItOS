@@ -6,13 +6,11 @@ import Quickshell.Hyprland
 import QtQuick
 import ".."
 
-// The bar's tidy button: the workspaces on this monitor with windows become 1, 2, 3 … in the order they had, and you land on the one you were on.
 Singleton {
     id: root
 
     property bool busy: false
     readonly property int activeId: Hyprland.focusedWorkspace?.id ?? 0
-    // What the button would do now, from what Hyprland reports.
     readonly property var preview: {
         const known = [...Hyprland.workspaces.values].filter(w => w && w.id > 0);
         const home = {};
@@ -36,12 +34,10 @@ Singleton {
     }
     readonly property bool needed: root.preview.needed && !root.busy
 
-    // Workspaces with windows take the lowest numbers no other monitor holds, in order: [{id, monitor, windows}], [{address, ws, monitor}], {ws, monitor, window}.
     function plan(workspaces: var, windows: var, active: var): var {
         const mine = workspaces.filter(w => w.monitor === active.monitor && w.id > 0);
         const taken = new Set(workspaces.filter(w => w.monitor !== active.monitor && w.id > 0).map(w => w.id));
         const used = mine.filter(w => w.windows > 0).map(w => w.id).sort((a, b) => a - b);
-        // Each target is at most its source, so going up never lands on a workspace not yet emptied.
         const target = {};
         let n = 0;
         for (const id of used) {
@@ -66,7 +62,6 @@ Singleton {
         if (target[active.ws] !== undefined) {
             focus = target[active.ws];
         } else if (used.length) {
-            // On an empty one: the nearest with windows, the lower first.
             const near = used.reduce((a, b) => Math.abs(b - active.ws) < Math.abs(a - active.ws) ? b : a);
             focus = target[near];
         }
@@ -77,13 +72,11 @@ Singleton {
         };
     }
 
-    // Quickshell may give the address without 0x; Hyprland wants it with.
     function whole(address: var): string {
         const a = String(address ?? "");
         return a === "" || a.startsWith("0x") ? a : "0x" + a;
     }
 
-    // Lua for Hyprland; an address or a number that is not plain cancels all of it, so the focus never moves alone.
     function lua(p: var, active: int): string {
         const ok = n => Number.isInteger(n) && n > 0 && n < 1000;
         if (!p.moves.every(m => /^0x[0-9a-f]{1,16}$/i.test(m.address) && ok(m.to)))

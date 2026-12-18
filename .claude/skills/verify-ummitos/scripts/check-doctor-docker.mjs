@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// check-doctor-docker.mjs: the health check's Docker part, on a stub docker, so no container is needed or touched.
-// Usage: node check-doctor-docker.mjs   (exit 0 = holds)
 import { spawnSync } from "node:child_process";
 import { chmodSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -10,7 +8,6 @@ const repo = fileURLToPath(new URL("../../../../", import.meta.url));
 let failures = 0;
 const eq = (what, want, got) => JSON.stringify(want) === JSON.stringify(got) || (failures++ < 10 && console.log(`FAIL ${what}\n     want ${JSON.stringify(want)}\n     got  ${JSON.stringify(got)}`));
 
-// containers: [[name, interval as docker prints it, or "" for none]]; null = no docker; "down" = docker without a daemon.
 function lines(containers) {
     const home = mkdtempSync(tmpdir() + "/doc-dk-"), bin = home + "/bin";
     mkdirSync(bin);
@@ -26,7 +23,6 @@ esac
 `);
         chmodSync(bin + "/docker", 0o755);
     }
-    // With no docker asked for, a real one on this machine is hidden behind an empty file.
     const hide = containers === null ? ["--dev-bind", "/", "/", "--ro-bind", "/dev/null", "/usr/bin/docker"] : [];
     const r = spawnSync(hide.length ? "bwrap" : "bash", hide.length ? [...hide, "bash", repo + "script/misc/doctor.sh"] : [repo + "script/misc/doctor.sh"], { env: { PATH: bin + ":" + process.env.PATH.split(":").filter(p => !/docker/.test(p)).join(":"), HOME: home, XDG_CONFIG_HOME: home + "/.config", XDG_STATE_HOME: home + "/state" }, encoding: "utf8", timeout: 90000 });
     rmSync(home, { recursive: true, force: true });

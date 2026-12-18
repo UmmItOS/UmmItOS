@@ -39,14 +39,12 @@ RowLayout {
         return node.properties["application.name"] || node.description || node.name;
     }
 
-    // Browsers name every tab stream alike, so number them.
     function numberedLabel(node: var): string {
         const name = labelFor(node);
         const same = streams.filter(n => labelFor(n) === name);
         return same.length > 1 ? name + " " + (same.indexOf(node) + 1) : name;
     }
 
-    // MPRIS is per app, not per stream.
     function titleFor(node: var): string {
         const name = labelFor(node).toLowerCase();
         const bin = (node.properties["application.process.binary"] || "").toLowerCase();
@@ -54,7 +52,6 @@ RowLayout {
         return p?.trackTitle ?? "";
     }
 
-    // PipeWire rarely sets application.icon-name.
     function iconFor(node: var): string {
         const props = node.properties;
         const name = props["application.icon-name"] || props["application.process.binary"] || props["application.name"] || "";
@@ -63,7 +60,6 @@ RowLayout {
 
     spacing: Theme.spacing.small
 
-    // Without a tracker the nodes' audio properties stay unbound and read empty.
     PwObjectTracker {
         objects: [...root.devices, ...root.streams]
     }
@@ -91,7 +87,6 @@ RowLayout {
         }
     }
 
-    // Click opens the flyout; the wheel still works without opening anything.
     TapHandler {
         onTapped: root.popupOpen = !root.popupOpen
     }
@@ -100,7 +95,6 @@ RowLayout {
         id: hover
     }
 
-    // The level, and which device it is for.
     Tip {
         anchorItem: root
         rows: [
@@ -184,7 +178,6 @@ RowLayout {
 
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignVCenter
-                // The whole track is the chosen limit, not 100%.
                 value: root.level / Audio.limit
                 fill: root.muted ? Theme.dim : Theme.accentText
             }
@@ -230,7 +223,6 @@ RowLayout {
             current: Audio.limit
         }
 
-        // Output devices. Only worth showing when there is a choice to make.
         Text {
             Layout.fillWidth: true
             Layout.topMargin: Theme.spacing.small
@@ -328,7 +320,6 @@ RowLayout {
         }
 
         Repeater {
-            // ScriptModel diffs, so surviving rows are kept, not rebuilt.
             model: ScriptModel {
                 values: root.streams
             }
@@ -346,7 +337,6 @@ RowLayout {
                 Layout.rightMargin: Theme.spacing.medium
                 spacing: Theme.spacing.medium
 
-                // Recoloured to the shell; only the silhouette identifies it.
                 Item {
                     id: streamIcon
 

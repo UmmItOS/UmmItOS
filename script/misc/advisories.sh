@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Security notices for the updater: the five newest Arch news items. Prints
-# one "tone|text" line per row, for the notice box in update.sh. With --notify
-# it sends each alarming one that was not seen before as a notice, once, while
-# it is a week old. Style: https://style.ysap.sh/
 
 dir=${BASH_SOURCE[0]%/*}
 [[ $dir == "${BASH_SOURCE[0]}" ]] && dir=.
@@ -22,8 +18,6 @@ ages=()
 
 get() { curl -fsSL --connect-timeout 3 -m 6 "$1" 2> /dev/null; }
 
-# add TONE ID HEAD TEXT LINK AGE. What arrives from the network goes to a terminal
-# and a notice, so control characters go and only https links stay.
 add() {
 	local link=$5
 	[[ $link =~ ^https://[[:graph:]]+$ ]] || link=
@@ -47,8 +41,6 @@ decode() {
 
 now=$(date +%s)
 
-# The feed is kept for half an hour, so a few runs in a row do not ask Arch each
-# time; an old copy still beats nothing when the network is down.
 if [[ -n $(find "$cache" -mmin -30 2> /dev/null) ]]; then
 	body=$(< "$cache")
 else
@@ -81,7 +73,6 @@ if [[ $1 == --notify ]]; then
 	mkdir -p "$state" && touch "$seen" || exit 0
 	for i in "${!ids[@]}"; do
 		[[ ${tones[i]} == mute ]] && continue
-		# Old news is in the updater's box, not worth a notice now.
 		((ages[i] > notify_days * 86400)) && continue
 		grep -qxF -- "${ids[i]}" "$seen" && continue
 		msg=${texts[i]}

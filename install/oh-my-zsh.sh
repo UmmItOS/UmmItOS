@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC1091
 
-# Get the directory where this script is located
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PARENT_DIR="$(dirname "$SCRIPT_DIR")"
 
-# Source library functions
 source "$PARENT_DIR/lib/common.sh"
 source "$PARENT_DIR/lib/display-utils.sh"
 
@@ -20,7 +18,6 @@ install_oh_my_zsh() {
     if [[ ! -d "$HOME/.oh-my-zsh" ]]; then
         echo "${COLOR_BLUE}:: Installing Oh My Zsh...${COLOR_RESET}"
         local installer
-        # Fetched first: sh -c "" succeeds, so a failed download would look like an install.
         if installer=$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh) &&
             [[ -n "$installer" ]] && sh -c "$installer" "" --unattended; then
             echo "${COLOR_GREEN}:: Oh My Zsh installed successfully.${COLOR_RESET}"
@@ -32,7 +29,6 @@ install_oh_my_zsh() {
         echo "${COLOR_GREEN}:: Oh My Zsh is already installed. Skipping.${COLOR_RESET}"
     fi
 
-    # Install zsh-autosuggestions
     local zsh_custom="${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}"
     if [[ ! -d "$zsh_custom/plugins/zsh-autosuggestions" ]]; then
         echo "${COLOR_BLUE}:: Installing zsh-autosuggestions...${COLOR_RESET}"

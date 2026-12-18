@@ -17,7 +17,6 @@ lock_and_wait() {
 locked && exit 0
 lock_and_wait && exit 0
 
-# Only when no shell runs: one that is reloading answers "Not ready" for a moment.
 if ! qs list -c ummitos 2> /dev/null | grep -q '^Instance'; then
 	qs -c ummitos -d > /dev/null 2>&1
 	for ((i = 0; i < 50; i++)); do

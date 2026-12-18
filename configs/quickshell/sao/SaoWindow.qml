@@ -9,8 +9,6 @@ import QtQuick.Effects
 import QtQuick.Shapes
 import ".."
 
-// The SAO menu: round buttons drop down the left side; Profile and Skills swing a card open beside them,
-// Logout flips down the anime's ○ / × dialog. Its look is Sword Art Online's, apart from the shell's on purpose.
 OverlayWindow {
     id: win
 
@@ -19,15 +17,12 @@ OverlayWindow {
     readonly property bool hasBattery: (battery?.isLaptopBattery ?? false) && (battery?.isPresent ?? false)
     readonly property real hp: hasBattery ? battery.percentage : 1
     readonly property real mp: SysInfo.memTotal > 0 ? 1 - SysInfo.memRatio : 0
-    // The last card shown, kept while it swings shut.
     property string shownCard: ""
 
-    // Latin in the anime's Rationale; anything past it (Chinese) in the CJK face.
     function family(text: string): string {
         return /[^\u0000-ɏ]/.test(text) ? Theme.fontCjk : rationale.name;
     }
 
-    // Enter acts once per press: a held key must never repeat into the dialog's ○.
     function enter(event: var): void {
         event.accepted = true;
         if (event.isAutoRepeat)
@@ -44,7 +39,6 @@ OverlayWindow {
     name: "sao"
     screen: Sao.screen
 
-    // A labelled bar in the anime's HP style: the fill scales, it is never resized.
     component Gauge: Column {
         id: gauge
 
@@ -52,7 +46,6 @@ OverlayWindow {
         property real ratio
         property color tint
         property string readout
-        // Off until the first sample, so the bar does not sweep down from an empty default.
         property bool ready: true
 
         width: parent.width
@@ -115,7 +108,6 @@ OverlayWindow {
         }
     }
 
-    // The dialog's round ○ / × buttons; the focused one wears a ring in its colour.
     component Choice: Item {
         id: choice
 
@@ -153,7 +145,6 @@ OverlayWindow {
             }
         }
 
-        // Movement, not entry: the dialog flips in under a resting pointer, which must not move the focus to ○.
         HoverHandler {
             onPointChanged: if (win.pointerMoved(choice, point.position.x, point.position.y))
                 choice.hovered()
@@ -174,7 +165,6 @@ OverlayWindow {
         source: Qt.resolvedUrl("Rationale-Regular.ttf")
     }
 
-    // Polling runs only while the Profile card shows the numbers.
     Binding {
         target: SysInfo
         property: "onProfile"
@@ -190,7 +180,6 @@ OverlayWindow {
         target: Sao
     }
 
-    // A click on nothing backs out one step.
     MouseArea {
         onClicked: {
             if (Sao.asking)
@@ -218,7 +207,6 @@ OverlayWindow {
                 Sao.card = "";
         }
 
-        // Right opens a card; it never runs an action the way Enter does.
         Keys.onRightPressed: {
             if (Sao.asking)
                 Sao.choice = 1;
@@ -260,7 +248,6 @@ OverlayWindow {
                     required property int index
                     readonly property bool active: Sao.selected === index
 
-                    // Falls into place one after another, like the anime; rises together on close.
                     property real drop: Sao.open ? 1 : 0
 
                     width: win.slot
@@ -274,7 +261,6 @@ OverlayWindow {
                     Behavior on drop {
                         id: falling
 
-                        // From the target, not Sao.open: which of two bindings updates first is not fixed.
                         SequentialAnimation {
                             PauseAnimation {
                                 duration: falling.targetValue > 0 ? button.index * Theme.sao.stagger : 0
@@ -295,7 +281,6 @@ OverlayWindow {
                         color: Theme.sao.shadow
                     }
 
-                    // The ring is the one border here: it is the anime's button.
                     Rectangle {
                         anchors.fill: parent
                         radius: width / 2
@@ -357,11 +342,9 @@ OverlayWindow {
             }
         }
 
-        // The orange ribbon naming the selected button; it slides to each one.
         Item {
             id: ribbon
 
-            // Through count: itemAt() in a binding runs once otherwise.
             readonly property real target: buttons.count > 0 ? (buttons.itemAt(Sao.selected)?.y ?? 0) : 0
             property real reveal: Sao.open ? 1 : 0
 
@@ -446,8 +429,6 @@ OverlayWindow {
             }
         }
 
-        // Profile and Skills: a paper card that swings open beside the ribbon, like a door.
-        // Padded by the shadow's reach, so the blur-in layer never cuts the shadow off.
         Item {
             id: card
 
@@ -505,7 +486,6 @@ OverlayWindow {
                 radius: Theme.rounding.extraSmall
                 color: Theme.sao.paper
 
-                // Clicks on the card stay on it.
                 MouseArea {
                     anchors.fill: parent
                 }
@@ -557,7 +537,6 @@ OverlayWindow {
                                 font.pixelSize: Theme.fontSize.extraLarge
                             }
 
-                            // The level on an orange chip: orange text on paper is under 2:1.
                             Rectangle {
                                 width: level.implicitWidth + Theme.spacing.medium * 2
                                 height: level.implicitHeight + Theme.spacing.small
@@ -569,7 +548,6 @@ OverlayWindow {
 
                                     anchors.centerIn: parent
                                     textFormat: Text.PlainText
-                                    // A level for every day the machine has been up.
                                     text: I18n.t("Lv. %1").arg(Math.floor(SysInfo.uptimeSeconds / 86400) + 1)
                                     color: Theme.sao.inkDeep
                                     font.family: win.family(text)
@@ -583,7 +561,6 @@ OverlayWindow {
                     Gauge {
                         title: "HP"
                         ratio: win.hp
-                        // A desktop's bar is neutral, so it never reads as a full battery.
                         tint: !win.hasBattery ? Theme.sao.ink : win.hp < Theme.sao.hpDanger ? Theme.sao.hpLow : win.hp < Theme.sao.hpWarn ? Theme.sao.hpMid : Theme.sao.hpHigh
                         readout: win.hasBattery ? I18n.t("%1 / 100").arg(Math.round(win.hp * 100)) : I18n.t("On mains")
                     }
@@ -597,7 +574,6 @@ OverlayWindow {
                     }
                 }
 
-                // Skills: the agent skills Claude Code has here; a click copies its command.
                 Item {
                     anchors.fill: parent
                     anchors.margins: Theme.spacing.extraLarge
@@ -628,7 +604,6 @@ OverlayWindow {
                     ListView {
                         id: skillList
 
-                        // Not dragging: the wheel and touchpad never set it; movementStarted comes from every scroll but code's own.
                         onMovementStarted: Sounds.play("sao-scroll")
 
                         anchors {
@@ -730,7 +705,6 @@ OverlayWindow {
                         }
                     }
 
-                    // Outside the list: inside it, an empty list's content has no height and clips this in half.
                     Column {
                         anchors.centerIn: skillList
                         visible: skillList.count === 0
@@ -756,7 +730,6 @@ OverlayWindow {
             }
         }
 
-        // Logout: the anime's dialog, flipping down from the top, with ○ to accept and × to decline.
         Item {
             id: dialog
 
@@ -838,7 +811,6 @@ OverlayWindow {
                         height: question.implicitHeight + Theme.spacing.extraLarge * 2
                         color: Theme.sao.paperDeep
 
-                        // The anime's inset shadow along the top and bottom of the well.
                         Rectangle {
                             anchors.fill: parent
 
@@ -893,7 +865,6 @@ OverlayWindow {
                             tint: Theme.sao.accept
                             focused: Sao.choice === 0
 
-                            // The anime's ○: a ring inside the disc.
                             Rectangle {
                                 anchors.centerIn: parent
                                 width: Theme.sao.choiceMark

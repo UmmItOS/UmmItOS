@@ -2,11 +2,9 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// The last minute of traffic on one scale: download as a filled line, upload as a line.
 ColumnLayout {
     id: root
 
-    // Idle chatter must not stretch the scale.
     readonly property real ceiling: Net.downHist.concat(Net.upHist).reduce((m, v) => Math.max(m, v), Theme.bar.busyAt)
 
     function peak(data: var): real {
@@ -33,7 +31,6 @@ ColumnLayout {
     Canvas {
         id: canvas
 
-        // Newest at the right edge; the line runs from the bottom up.
         function trace(ctx: var, data: var): void {
             const step = width / (Theme.bar.chartSamples - 1);
             const room = height - Theme.bar.chartLine;

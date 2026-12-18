@@ -1,6 +1,5 @@
 #version 440
 
-// Black outside a soft circle, the haze inside. Premultiplied.
 
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;

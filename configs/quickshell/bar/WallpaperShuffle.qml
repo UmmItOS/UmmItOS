@@ -5,12 +5,10 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// Click for a random wallpaper; right-click to choose the folder it is drawn from.
 BarButton {
     id: root
 
     property bool popupOpen: false
-    // Only a change of folder while open slides the pill, not the first placement.
     property bool settled: false
 
     onClicked: Wallpapers.setRandom()
@@ -29,7 +27,6 @@ BarButton {
     icon: "wallpaper"
     label: "Random wallpaper · right-click to choose a folder"
     rightClickable: true
-    // The shuffle is narrowed to one folder, without recolouring the button.
     badge: Wallpapers.filtered
     badgeReady: Wallpapers.ready
 
@@ -61,15 +58,12 @@ BarButton {
                 }
             ].concat(Wallpapers.folders)
 
-            // A chosen folder that is gone falls back to everything, so the pill does too.
             readonly property int chosen: Math.max(0, rows.findIndex(r => r.path === Wallpapers.folder && Wallpapers.filtered))
 
-            // ListView shifts currentIndex on inserts before it, so set it again after each change.
             onChosenChanged: Qt.callLater(() => currentIndex = chosen)
             Component.onCompleted: currentIndex = chosen
 
             Layout.fillWidth: true
-            // As tall as its rows; the flyout stops at the screen, and past that the list scrolls.
             Layout.fillHeight: true
             implicitHeight: contentHeight
             visible: Wallpapers.list.length > 0
@@ -79,13 +73,11 @@ BarButton {
             spacing: Theme.spacing.extraSmall
             highlightFollowsCurrentItem: false
 
-            // ScriptModel diffs by path, so a new scan keeps the rows that are still there.
             model: ScriptModel {
                 objectProp: "path"
                 values: list.rows
             }
 
-            // One accent pill that slides to the chosen folder.
             highlight: Rectangle {
                 width: list.width
                 height: Theme.control.row
@@ -113,7 +105,6 @@ BarButton {
 
                 width: list.width
                 active: Wallpapers.filtered ? row.modelData.path === Wallpapers.folder : row.all
-                // The pill is the fill; a row only shows its hover.
                 color: row.hovered && !row.active ? Theme.bgTray : "transparent"
                 scale: press.pressed ? Theme.pressScale : 1
 

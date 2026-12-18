@@ -1,4 +1,3 @@
--- Permission changes need a Hyprland restart; they are not applied on reload.
 hl.config({ ecosystem = { enforce_permissions = true } })
 
 local function allow(binary)
@@ -8,3 +7,4 @@ end
 allow("/usr/bin/grim")
 allow("/usr/bin/hyprpicker")
 allow("/usr/bin/woomer")
+allow("/usr/bin/quickshell")

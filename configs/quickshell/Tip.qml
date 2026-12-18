@@ -3,17 +3,13 @@ import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
 
-// A short label under an icon-only control, after the pointer rests on it.
 PopupWindow {
     id: root
 
     required property Item anchorItem
     property string text
-    // A list instead of a label: { text, glyph } or { text, image } per row, the icon before the words.
     property var rows: []
-    // Anything else, such as a chart, in place of the label or the list.
     property Component body: null
-    // The control is hovered; the tip follows after a pause.
     property bool wanted: false
     property bool showing: false
 
@@ -37,7 +33,6 @@ PopupWindow {
     implicitHeight: sheet.height + Theme.windowInset
     color: "transparent"
     visible: showing || sheet.opacity > 0
-    // Never takes the pointer, so it cannot cover what it describes or flicker under the cursor.
     mask: Region {}
 
     Timer {
@@ -54,7 +49,6 @@ PopupWindow {
         anchors.centerIn: parent
         readonly property bool custom: root.body !== null
         readonly property bool listed: !custom && root.rows.length > 0
-        // One line of any kind is a pill.
         readonly property bool single: !custom && root.rows.length <= 1 && label.lineCount <= 1
 
         width: (custom ? body.implicitWidth : listed ? list.implicitWidth : label.implicitWidth) + Theme.spacing.medium * 2
@@ -127,7 +121,6 @@ PopupWindow {
             }
         }
 
-        // Built only while the tip shows, so a chart paints nothing in the dark.
         Loader {
             id: body
 

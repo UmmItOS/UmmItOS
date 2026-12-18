@@ -29,7 +29,6 @@ Variants {
 
         color: "black"
 
-        // Where the right-click landed, for the menu to hang from.
         Item {
             id: spot
 
@@ -53,7 +52,6 @@ Variants {
             anchorItem: spot
         }
 
-        // Crossfade adapted from caelestia-dots/shell (GPL-3.0).
         Item {
             id: fader
 
@@ -87,7 +85,6 @@ Variants {
             }
 
             TapHandler {
-                // A Flyout centres on its anchor, so aim half a menu right of the pointer to put its edge there.
                 onTapped: point => {
                     spot.x = point.position.x + Theme.control.menu / 2;
                     spot.y = point.position.y - Theme.spacing.small;
@@ -138,7 +135,6 @@ Variants {
                 }
             }
 
-            // awww-style transitions; the image stays still while the shape moves.
             Component {
                 id: revealComp
 
@@ -154,7 +150,6 @@ Variants {
                     readonly property bool round: mode === "grow" || mode === "center"
                     readonly property real originX: mode === "center" ? fader.width / 2 : fader.width * Theme.wallpaper.originX
                     readonly property real originY: mode === "center" ? fader.height / 2 : fader.height * (1 - Theme.wallpaper.originY)
-                    // Far enough to reach the farthest corner.
                     readonly property real reach: Math.hypot(Math.max(originX, fader.width - originX), Math.max(originY, fader.height - originY))
 
                     width: round ? reach * 2 * progress : mode === "wipe" ? fader.width * progress : fader.width

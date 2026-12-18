@@ -5,19 +5,16 @@ import Quickshell.Io
 import QtQuick
 import ".."
 
-// Checks that this machine runs what the repo holds (script/misc/doctor.sh), line by line like a package install.
 Singleton {
     id: root
 
     property bool open: false
     property bool running: false
-    // {status: ok|warn|fail, group, title, detail}, in the order the script reports them.
     property var lines: []
     property int good: 0
     property int warned: 0
     property int failed: 0
     property bool finished: false
-    // The script found its own copies in ~/script stale or missing, which Fix scripts repairs.
     readonly property bool fixable: lines.some(l => l.group === "Scripts" && l.status !== "ok")
 
     function scriptCommand(args: var): var {
@@ -41,7 +38,6 @@ Singleton {
             run();
     }
 
-    // Copies the repo's scripts over ~/script, then checks again.
     function fixScripts(): void {
         if (running)
             return;
@@ -84,7 +80,6 @@ Singleton {
         onExited: root.run()
     }
 
-    // Once after start, quietly: a problem is a notice, a clean bill of health is not.
     Process {
         id: startup
 

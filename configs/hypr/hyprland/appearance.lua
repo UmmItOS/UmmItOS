@@ -1,7 +1,3 @@
--- The shell's surfaces all use namespaces starting "ummitos-", so this one
--- rule blurs every one of them. The shell animates its own surfaces; a
--- compositor animation on top would double the entrance and leave a ghost
--- of the old frame on exit.
 hl.layer_rule({
     name = "ummitos-shell",
     match = { namespace = "ummitos-.*" },

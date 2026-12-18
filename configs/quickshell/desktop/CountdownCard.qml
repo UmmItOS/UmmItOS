@@ -4,12 +4,10 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// The next thing coming up (an exam, a deadline from Settings), with arrows when there are several.
 Rectangle {
     id: card
 
     readonly property bool wanted: Settings.countdownShow
-    // Kept so the text stays while the card fades out after the last item passes.
     property var held: Countdown.current
     readonly property int count: Countdown.upcoming.length
 
@@ -18,7 +16,6 @@ Rectangle {
     radius: Theme.rounding.extraLarge
     color: Theme.scrim(Theme.panelTint)
 
-    // Its window maps when the card has something to say, so this runs on each appearance; once faded it leaves the column.
     visible: opacity > 0
     opacity: card.wanted && Countdown.current !== null ? 1 : 0
     layer.enabled: opacity < 1
@@ -171,6 +168,28 @@ Rectangle {
                 color: Theme.dim
                 font.family: Theme.font
                 font.pixelSize: Theme.fontSize.smaller
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Theme.spacing.small
+                visible: (card.held?.venue ?? "") !== ""
+
+                MaterialIcon {
+                    text: "place"
+                    color: Theme.dim
+                    size: Theme.icon.small
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    textFormat: Text.PlainText
+                    text: card.held?.venue ?? ""
+                    elide: Text.ElideRight
+                    color: Theme.dim
+                    font.family: Theme.font
+                    font.pixelSize: Theme.fontSize.smaller
+                }
             }
         }
 

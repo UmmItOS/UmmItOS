@@ -1,19 +1,14 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC1091
 
-# Get the directory where this script is located
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PARENT_DIR="$(dirname "$SCRIPT_DIR")"
 
-# Source library functions
 source "$PARENT_DIR/lib/common.sh"
 source "$PARENT_DIR/lib/display-utils.sh"
 
-# Default config directory
 config_dir="$HOME/.config"
 
-# Function to safely copy configuration with existence check
-# A directory's contents merge into dest; a file is copied over it.
 copy_any() {
     local src="$1" dest="$2"
     if [[ -d "$src" ]]; then
@@ -33,12 +28,18 @@ safe_copy() {
     
     echo "${COLOR_BLUE}[$current/$total] Processing $name configuration...${COLOR_RESET}"
     
-    # Ensure the parent directory exists
     mkdir -p "$(dirname "$dest")"
     
     if [[ -d "$dest" ]] || [[ -f "$dest" ]]; then
         echo "${COLOR_YELLOW}:: $name already exists at $dest${COLOR_RESET}"
-        if prompt_yna ":: Do you want to overwrite existing $name configuration?"; then
+        local replace=0
+        if [[ -n ${UMMITOS_UNATTENDED:-} ]]; then
+            backup_file "$dest" || true
+            replace=1
+        elif prompt_yna ":: Do you want to overwrite existing $name configuration?" n; then
+            replace=1
+        fi
+        if ((replace)); then
             echo "${COLOR_GREEN}:: [$current/$total] Overwriting $name configuration...${COLOR_RESET}"
             copy_any "$src" "$dest"
             pause_and_continue
@@ -52,21 +53,36 @@ safe_copy() {
     fi
 }
 
-# Record where this repo lives so script/misc/first-run.sh can find post-install.sh
+prefetch_nvim_plugins() {
+    # only our own copy: a config the person kept is not ours to sync
+    [[ -f $config_dir/nvim/lua/chadrc.lua ]] && command -v nvim >/dev/null || return 0
+    local log="${XDG_CACHE_HOME:-$HOME/.cache}/ummitos-nvim-sync.log"
+    echo "${COLOR_BLUE}:: Downloading the Neovim plugins (needs the network)...${COLOR_RESET}"
+    mkdir -p "$(dirname "$log")"
+    # nvim exits 0 even when the download failed, so look for what it should have fetched
+    timeout 600 nvim --headless "+Lazy! sync" +qa >"$log" 2>&1
+    if [[ -d ${XDG_DATA_HOME:-$HOME/.local/share}/nvim/lazy/NvChad ]]; then
+        echo "${COLOR_GREEN}:: Neovim plugins installed.${COLOR_RESET}"
+    else
+        echo "${COLOR_YELLOW}:: Could not download them; nvim will do it on its first launch (log: $log)${COLOR_RESET}"
+    fi
+}
+
 record_repo_path() {
     local state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/ummitos"
     mkdir -p "$state_dir"
     echo "$PARENT_DIR" > "$state_dir/repo-path"
 }
 
-# Function to set zsh as default shell
 set_zsh_default() {
     if [[ "$SHELL" == "/usr/bin/zsh" ]]; then
         echo "${COLOR_GREEN}:: We're detected that ZSH is already set as default shell!${COLOR_RESET}"
         return 0
     else
         echo "${COLOR_YELLOW}:: Setting zsh as default shell...${COLOR_RESET}"
-        if chsh -s /usr/bin/zsh; then
+        local chsh_cmd=(chsh)
+        [[ -n $UMMITOS_UNATTENDED ]] && chsh_cmd=(sudo chsh)
+        if "${chsh_cmd[@]}" -s /usr/bin/zsh ${UMMITOS_UNATTENDED:+"$USER"}; then
             echo "${COLOR_GREEN}:: zsh set as default shell.${COLOR_RESET}"
             return 0
         else
@@ -77,19 +93,18 @@ set_zsh_default() {
     fi
 }
 
-# Function to copy all configuration files
 copy_all_configs() {
     if prompt_yna ":: Copy configuration files?"; then
-        # src|dest|name; the step counter is derived from this list
         local steps=(
             "$PARENT_DIR/configs/hypr|$config_dir/hypr|Hyprland"
             "$PARENT_DIR/configs/kitty|$config_dir/kitty|Kitty"
             "$PARENT_DIR/configs/fastfetch|$config_dir/fastfetch|Fastfetch"
             "$PARENT_DIR/configs/mpv|$config_dir/mpv|MPV"
             "$PARENT_DIR/configs/yazi|$config_dir/yazi|Yazi"
+            "$PARENT_DIR/configs/nvim|$config_dir/nvim|Neovim"
             "$PARENT_DIR/configs/quickshell|$config_dir/quickshell/ummitos|Quickshell"
             "$PARENT_DIR/script|$HOME/script|Scripts"
-            "$PARENT_DIR/.wallpaper|$HOME/.wallpaper|Wallpapers"
+            "$PARENT_DIR/iso/wallpaper|$HOME/.wallpaper|Wallpapers"
             "$PARENT_DIR/configs/.zshrc|$HOME/.zshrc|zsh"
             "$PARENT_DIR/configs/starship.toml|$config_dir/starship.toml|Starship"
             "$PARENT_DIR/configs/brave-flags.conf|$config_dir/brave-flags.conf|Brave flags"
@@ -97,7 +112,6 @@ copy_all_configs() {
         local i src dest name
         for i in "${!steps[@]}"; do
             IFS='|' read -r src dest name <<< "${steps[$i]}"
-            # Switch the login shell right before .zshrc is copied
             if [[ $name == zsh ]]; then
                 echo "${COLOR_GREEN}:: Basic Configuration files copied successfully.${COLOR_RESET}"
                 echo "${COLOR_GREEN}:: Now setting zsh as default shell...${COLOR_RESET}"
@@ -105,6 +119,7 @@ copy_all_configs() {
             fi
             safe_copy "$src" "$dest" "$name" "$((i + 1))" "${#steps[@]}"
         done
+        prefetch_nvim_plugins
         record_repo_path
 
         echo "${COLOR_GREEN}:: All the files copied successfully.${COLOR_RESET}"

@@ -4,13 +4,10 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// A medium macOS-style weather widget: place, temperature, today's range, the next hours.
 Rectangle {
     id: card
 
-    // The desktop follows its Settings switch; the lock screen always shows it.
     property bool wanted: Settings.weatherShow
-    // Off where something else drives the opacity frame by frame (the lock's fade), or the fade chases it and lags.
     property bool fadeSelf: true
 
     implicitWidth: Theme.widgetWidth
@@ -18,7 +15,6 @@ Rectangle {
     radius: Theme.rounding.extraLarge
     color: Theme.scrim(Theme.panelTint)
 
-    // Its window maps when the forecast arrives, so this runs on each appearance; once faded it leaves the column.
     visible: opacity > 0
     opacity: Weather.ready && card.wanted ? 1 : 0
     layer.enabled: opacity < 1
@@ -93,7 +89,6 @@ Rectangle {
             font.pixelSize: Theme.fontSize.smaller
         }
 
-        // Equal columns, however wide each time reads.
         Row {
             Layout.fillWidth: true
             Layout.topMargin: Theme.spacing.medium

@@ -12,7 +12,6 @@ OverlayWindow {
 
     readonly property int inset: Theme.spacing.small
     readonly property int maxHeight: (screen?.height ?? Theme.fallbackScreen.height) - Theme.barHeight - inset * 2
-    // What the list may take once the header has had its share.
     readonly property int listRoom: maxHeight - inset * 2 - Theme.spacing.large * 2 - header.implicitHeight - Theme.spacing.medium
 
     shown: Notifs.panelOpen
@@ -23,15 +22,12 @@ OverlayWindow {
     anchors.left: false
     margins.top: Theme.barHeight
     implicitWidth: Theme.notification.width
-    // Add back the margins, or the panel clips them.
     implicitHeight: Math.min(shell.implicitHeight + (Theme.spacing.large + inset) * 2, maxHeight)
     color: "transparent"
 
-    // Same dismissal as the bar's flyouts: a click outside closes it.
     HyprlandFocusGrab {
         id: grab
 
-        // The screenshot overlay takes the keyboard, which clears the grab; the panel stays for the picture.
         onCleared: if (!Screenshot.holding)
             Notifs.panelOpen = false
 
@@ -39,7 +35,6 @@ OverlayWindow {
         active: Notifs.panelOpen
     }
 
-    // A cleared grab stays off; arm it again once the screenshot is done, so an outside click still closes.
     Connections {
         function onHoldingChanged(): void {
             if (!Screenshot.holding && Notifs.panelOpen)
@@ -58,11 +53,9 @@ OverlayWindow {
         }
 
         radius: Theme.rounding.extraExtraLarge
-        // Glass, like the toasts: the blur behind should show.
         tone: Theme.scrim(Theme.panelTint)
         lift: Theme.lift.sheet
 
-        // Translate, not `x`: the anchors own x.
         opacity: Math.min(1, win.reveal)
 
         transform: Translate {
@@ -112,7 +105,6 @@ OverlayWindow {
                     }
                 }
 
-                // Left of both buttons, so they stay side by side.
                 Text {
                     id: clearLabel
 
@@ -149,7 +141,6 @@ OverlayWindow {
                     }
                 }
 
-                // Do not disturb still records; it only stops the toast.
                 Rectangle {
                     implicitWidth: Theme.control.button
                     implicitHeight: Theme.control.button
@@ -190,7 +181,6 @@ OverlayWindow {
                     }
                 }
 
-                // Two steps: the first click arms it, the second clears.
                 ConfirmButton {
                     id: clear
 
@@ -226,7 +216,6 @@ OverlayWindow {
 
             SlideList {
                 Layout.fillWidth: true
-                // Not fillHeight: it stretched an empty list to the bottom.
                 Layout.preferredHeight: Math.min(contentHeight, win.listRoom)
                 visible: Notifs.history.count > 0
                 clip: true
@@ -303,14 +292,11 @@ OverlayWindow {
                 delegate: Item {
                     id: card
 
-                    // Read with fallbacks: a delegate outlives its row while removed.
                     required property var model
 
-                    // Collapsed groups show their newest card only.
                     readonly property bool shownInGroup: (Notifs.expanded[card.model.appName ?? ""] ?? false) || card.ListView.previousSection !== card.ListView.section
 
                     width: ListView.view.width
-                    // Height snaps: animating it re-blurred the window every frame.
                     implicitHeight: shownInGroup ? surface.implicitHeight + Theme.spacing.small : 0
                     visible: shownInGroup
                     opacity: shownInGroup ? 1 : 0
@@ -434,7 +420,6 @@ OverlayWindow {
                             Text {
                                 id: bodyText
 
-                                // Collapsed until the body is clicked; the Binding restores "no cap".
                                 property bool open: false
                                 readonly property bool togglable: truncated || open
 
@@ -473,7 +458,6 @@ OverlayWindow {
                                 }
                             }
 
-                            // Only once loaded: the server's temporary path can be gone.
                             ClippingRectangle {
                                 Layout.topMargin: Theme.spacing.small
                                 implicitWidth: Theme.control.thumbWidth

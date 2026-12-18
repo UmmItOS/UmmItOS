@@ -11,7 +11,6 @@ ColumnLayout {
 
     required property date now
 
-    // The month on show, as months since year 0, so stepping is one add.
     property int shown: thisMonth
     readonly property int thisMonth: now.getFullYear() * 12 + now.getMonth()
     readonly property int year: Math.floor(shown / 12)
@@ -43,7 +42,6 @@ ColumnLayout {
             }
         }
 
-        // Only there when it would go somewhere.
         BarButton {
             onClicked: root.shown = root.thisMonth
 
@@ -100,13 +98,11 @@ ColumnLayout {
             id: cell
 
             required property var model
-            // model.today only refreshes when the month changes, so it sticks to the day the shell started.
             readonly property bool isToday: model.day === root.now.getDate() && model.month === root.now.getMonth() && model.year === root.now.getFullYear()
 
             implicitWidth: Theme.control.field
             implicitHeight: Theme.control.field
 
-            // Today is a filled accent disc; everything else is just type.
             Rectangle {
                 anchors.centerIn: parent
                 width: Theme.control.field

@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2016,SC2015 # Stub bodies expand later; ok and no never fail, so A && ok || no is safe.
-# check-claude-ds.sh: what script/misc/claude-ds.sh does with its config file. claude is a stub that writes down
-# what it was given. Usage: check-claude-ds.sh   (exit 0 = holds)
+# shellcheck disable=SC2016,SC2015
 
 repo=$(cd "$(dirname "$0")/../../../.." && pwd)
 script=$repo/script/misc/claude-ds.sh
@@ -58,7 +56,6 @@ for bad in 'ANTHROPIC_BASE_URL=https://api.example.test' 'ANTHROPIC_AUTH_TOKEN=t
 	run; is "refused (${bad//$'\n'/, }): exit 1" 1 $?
 	[[ ! -e $work/env ]] && ok '  and claude is not run' || no '  and claude is not run' ran
 done
-# claude-glm: the same script, its own file, so one provider's key never reaches the other.
 glm=$repo/script/misc/claude-glm.sh
 gconf=$work/ummitos/claude-glm.conf
 runglm() {
@@ -81,13 +78,11 @@ rm -f "$work/env"
 env -i PATH="$work/bin:/usr/bin:/bin" HOME="$work" XDG_CONFIG_HOME="$work" CLAUDE_PROVIDER=../x "$script" > "$work/out" 2>&1
 is 'an unknown provider: exit 1' 1 $?
 [[ ! -e $work/env ]] && ok '  and claude is not run' || no '  and claude is not run' ran
-# A real Anthropic key in the shell must not travel to the other service.
 write "$good"
 rm -f "$work/env"
 env -i PATH="$work/bin:/usr/bin:/bin" HOME="$work" XDG_CONFIG_HOME="$work" ANTHROPIC_API_KEY=real-anthropic-key "$script" > "$work/out" 2>&1
 [[ -z $(got ANTHROPIC_API_KEY) && $(got ANTHROPIC_AUTH_TOKEN) == tok-123 ]] && ok 'an exported ANTHROPIC_API_KEY is not passed on' || no 'an exported ANTHROPIC_API_KEY is not passed on' passed
 
-# A new install has both commands.
 for name in claude-ds claude-glm; do
 	grep -qxF "$name() { ~/script/misc/$name.sh \"\$@\"; }" "$repo/configs/.zshrc" && ok "configs/.zshrc defines $name" || no "configs/.zshrc defines $name" missing
 done

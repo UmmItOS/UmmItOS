@@ -3,13 +3,11 @@ import Quickshell.Io
 import QtQuick
 import ".."
 
-// Once the last full upgrade (from pacman.log) is a week old, nags every half hour; transient (-e).
 Scope {
     id: root
 
     readonly property int staleDays: 7
     readonly property int every: 30 * 60 * 1000
-    // Not straight away: a shell reload should not nag.
     readonly property int firstCheck: 2 * 60 * 1000
 
     Process {
@@ -19,7 +17,6 @@ Scope {
 
         stdout: StdioCollector {
             onStreamFinished: {
-                // [2026-09-07T23:52:40+0800] → 2026-09-07T23:52:40+08:00
                 const m = text.match(/^\[([^\]]+)([+-]\d\d)(\d\d)\]/);
                 if (!m)
                     return;

@@ -2,13 +2,11 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// A round icon button that needs two clicks: the first arms it (and shows the hint), the second confirms.
 Rectangle {
     id: root
 
     property bool armed: false
     property string icon: "delete_sweep"
-    // Said to screen readers, and shown beside the button while armed when set.
     property string label
     property string hint
 

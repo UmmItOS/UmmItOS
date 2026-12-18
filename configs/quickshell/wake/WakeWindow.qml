@@ -5,7 +5,6 @@ import Quickshell.Wayland
 import QtQuick
 import ".."
 
-// Outside the ummitos-.* rule, whose blur cut off at alpha 0.1.
 Variants {
     model: Quickshell.screens
 

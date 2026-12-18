@@ -5,15 +5,11 @@ MaterialIcon {
     id: root
 
     required property string icon
-    // What it does, for screen readers and the hover tip; English, looked up in I18n.
     property string label
     property color baseColor: Theme.fg
     property color hoverColor: Theme.accent2
-    // Only a button that handles rightClicked takes the right button, so others do not press for nothing.
     property bool rightClickable: false
-    // A small dot on the corner: something here wants a look.
     property bool badge: false
-    // False while the first value is still arriving, so the dot does not animate in at login.
     property bool badgeReady: true
 
     signal clicked
@@ -40,7 +36,6 @@ MaterialIcon {
         }
     }
 
-    // The dot springs in and out; leaving is quicker.
     Rectangle {
         anchors {
             top: parent.top
@@ -73,7 +68,6 @@ MaterialIcon {
         }
     }
 
-    // Its own icon first, so the tip reads like the button.
     Tip {
         anchorItem: root
         text: I18n.t(root.label)

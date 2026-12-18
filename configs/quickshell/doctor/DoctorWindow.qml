@@ -98,7 +98,6 @@ OverlayWindow {
                 font.pixelSize: Theme.fontSize.small
             }
 
-            // One line per check, appearing as the script reports it, the way a package install prints.
             ListView {
                 id: list
 
@@ -112,7 +111,6 @@ OverlayWindow {
                     values: Doctor.lines
                 }
 
-                // Follow the newest line while it is being written.
                 onCountChanged: if (Doctor.running)
                     positionViewAtEnd()
 

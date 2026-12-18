@@ -8,7 +8,7 @@ A card in the desktop widget column (top right, under the weather card and above
 
 - `media-show`: the card is visible only while a player is playing and `Settings.mediaShow` is on; otherwise it is at opacity 0 and the surface unmaps once every card has faded.
 - `media-switch`: the right-click menu's "Now playing card" switch sets `media=` in `desktop.conf` and the card fades out and in.
-- `media-title`: a title wider than its lane pauses, scrolls to its end, pauses and scrolls back, at 40 px/s, only while playing and visible.
+- `media-title`: a title wider than its lane pauses, scrolls to its end, pauses and scrolls back (40 px/s on average — the duration is overflow ÷ speed with an InOutSine ease, not a constant speed), only while playing, visible and not in calm mode (reduced motion or power saving stops the scroll too).
 - `media-fade`: a scrolling title fades at its edges instead of being cut. The left edge is crisp at rest and the right edge soft; at the far end the reverse; mid-scroll both are soft. A title that fits has no fade (`desktop/fade.frag`, applied as the title lane's `layer.effect`).
 - `media-cover`: the cover swells with the beat and has no halo or frame around it; nothing is drawn outside its rounded square.
 - `media-artist`: the artist is dim and elided on the right, and hidden when empty.

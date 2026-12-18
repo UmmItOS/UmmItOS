@@ -7,16 +7,13 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// What this system is, and where UmmItOS lives.
 ColumnLayout {
     id: page
 
-    // Label, value, label, value…, filled from the system once.
     property var facts: []
 
     spacing: Theme.spacing.large
 
-    // Once, the first time Settings opens, not at every shell load.
     Process {
         running: Settings.open && page.facts.length === 0
         command: ["sh", "-c", ". /etc/os-release; echo \"$PRETTY_NAME\"; uname -r; hyprctl version | head -n 1 | cut -d ' ' -f 2; qs --version | cut -d ' ' -f 2; cat /etc/hostname"]

@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// check-claude.mjs: ClaudeUsage.view(), what the card shows from stored readings, on fixed and random input.
-// Usage: node check-claude.mjs [file]   (exit 0 = holds)
 import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lift } from "./lift.mjs";
@@ -23,7 +21,6 @@ eq("no rows", { five: null, week: null }, view([], 1000));
 eq("one window", { five: e(23.5, 5000, 900, false), week: null }, view([r("five", 23.5, 5000, 900)], 1000));
 eq("newest wins, whatever the order", e(30, 5000, 950, false), view([r("five", 30, 5000, 950), r("five", 20, 5000, 900)], 1000).five);
 eq("same second: the later row wins", e(31, 5000, 950, false), view([r("five", 30, 5000, 950), r("five", 31, 5000, 950)], 1000).five);
-// Seen on a real account: usage cannot fall inside a window, so a lower number is a window with old news.
 eq("a lower number in the same window is stale", e(90, 5000, 960, false), view([r("five", 90, 5000, 950), r("five", 2, 5000, 960)], 1000).five);
 eq("a new window starts over", e(3, 23000, 960, false), view([r("five", 90, 5000, 950), r("five", 3, 23000, 960)], 1000).five);
 eq("a late report of an old window is ignored", e(3, 23000, 950, false), view([r("five", 3, 23000, 950), r("five", 90, 5000, 960)], 1000).five);
@@ -40,7 +37,6 @@ eq("over 100 is capped", 100, view([r("five", 140, 5000, 900)], 1000).five.pct);
 eq("junk rows are ignored", { five: null, week: null },
     view([r("year", 5, 5000, 900), r("five", NaN, 5000, 900), r("five", 5, null, 900), r("week", "7", 5000, 900), r("week", -1, 5000, 900), null], 1000));
 
-// Which face the card wears: (looked yet, Claude Code here, newest reply without limits, setup problem, newest number).
 eq("before it has looked, say nothing yet", "wait", face(false, false, 0, "", 0));
 eq("nor with old numbers", "wait", face(false, false, 950, "", 900));
 eq("no Claude Code: say so", "absent", face(true, false, 0, "", 0));
@@ -58,12 +54,10 @@ eq("the newest one", 950, noneAt([r("none", 9, 0, 950), r("none", 4, 0, 900)], 1
 eq("one from the future is ignored", 900, noneAt([r("none", 9, 0, 900), r("none", 4, 0, 2000), null], 1000));
 eq("such a reply is no number", { five: null, week: null }, view([r("none", 9, 0, 900)], 1000));
 
-// Random: against a plain reference.
 let seed = 11;
 const below = n => (seed = (seed * 48271) % 2147483647) % n;
 for (let i = 0; i < 20000; i++) {
     const now = 100000 + below(1000);
-    // Few reset times, so rows often share a window.
     const rows = Array.from({ length: below(8) }, () => r(["five", "week"][below(2)], below(130), now - 200 + 150 * below(4), now - 400 + below(600)));
     const want = {};
     for (const win of ["five", "week"]) {

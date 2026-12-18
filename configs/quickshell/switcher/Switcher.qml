@@ -11,27 +11,50 @@ Singleton {
 
     property bool open: false
     property int index: 0
-    // Pinned: the Alt release no longer closes it.
     property bool pinned: false
     property bool overviewing: false
 
-    // Entries go null while workspaces are created and destroyed.
     readonly property var workspaces: [...Hyprland.workspaces.values].filter(w => w && w.id > 0).sort((a, b) => a.id - b.id)
 
-    // The selection follows its workspace when others come and go.
     property int selectedId: -1
+    property int currentId: -1
 
     readonly property string shotPath: Quickshell.env("XDG_RUNTIME_DIR") + "/ummitos-overview/screen.ppm"
     property bool shotReady: false
     property int shotCount: 0
     readonly property string shotUrl: "file://" + shotPath + "?" + shotCount
-    // The workspace the overview opened on: the picture only matches it.
     property int startId: -1
     readonly property int startIndex: workspaces.findIndex(w => w.id === startId)
-    // Captures and decode happen here, off the zoom's first frames.
     property bool warming: false
-    // The hot corner fired; the window ripples the corner.
     signal cornerHit
+
+    function act(key: int, modifiers: int, pinned: bool, columns: int): var {
+        const op = (name, by) => ({
+                step: by,
+                op: name
+            });
+        if (key === Qt.Key_Escape)
+            return op("cancel", 0);
+        if (key === Qt.Key_Return || key === Qt.Key_Enter)
+            return op("commit", 0);
+        if ([Qt.Key_Shift, Qt.Key_Control, Qt.Key_Meta, Qt.Key_Alt, Qt.Key_AltGr, Qt.Key_CapsLock].includes(key))
+            return op("", 0);
+        if (!pinned && !(modifiers & Qt.AltModifier))
+            return op("release", 0);
+        if (key === Qt.Key_Tab)
+            return op("", modifiers & Qt.ShiftModifier ? -1 : 1);
+        if (key === Qt.Key_Backtab || key === Qt.Key_Left)
+            return op("", -1);
+        if (key === Qt.Key_Right)
+            return op("", 1);
+        if (key === Qt.Key_Down)
+            return op("", columns);
+        if (key === Qt.Key_Up)
+            return op("", -columns);
+        if (key === Qt.Key_P || key === Qt.Key_Space)
+            return op("pin", 0);
+        return op("", 0);
+    }
 
     function step(delta: int): void {
         const count = workspaces.length;
@@ -40,23 +63,20 @@ Singleton {
 
         if (!open) {
             open = true;
-            // Not a `focused` scan: that flag is per monitor.
-            const here = workspaces.indexOf(Hyprland.focusedWorkspace);
+            pinned = true;
+            const here = workspaces.findIndex(w => w.id === currentId);
             index = here < 0 ? 0 : here;
         }
         index = (index + delta + count) % count;
     }
 
-    // The compositor's release bind would otherwise ignore the pin.
     function release(): void {
         if (pinned)
             return;
         commit();
     }
 
-    // The overview flag outlives its close by the exit.
     function cycle(delta: int): void {
-        // Alt+Tab right after the hot corner is Alt+Tab, not a pinned overview.
         warming = false;
         warmLimit.stop();
         if (!open)
@@ -70,8 +90,10 @@ Singleton {
         open = false;
         pinned = false;
         const target = workspaces[index];
-        if (target && target !== Hyprland.focusedWorkspace)
+        if (target && target.id !== currentId) {
+            currentId = target.id;
             target.activate();
+        }
     }
 
     function cancel(): void {
@@ -87,7 +109,6 @@ Singleton {
         if (grab.running || warming)
             return;
         warming = true;
-        // Full-resolution picture for the zoom to start from (~25ms, PPM).
         shotReady = false;
         grab.command = ["sh", "-c", 'mkdir -p -m 700 "$(dirname "$1")" && grim -t ppm -o "$2" "$1"', "sh", shotPath, Hyprland.focusedMonitor?.name ?? ""];
         grab.running = true;
@@ -105,6 +126,16 @@ Singleton {
 
     onIndexChanged: selectedId = workspaces[index]?.id ?? -1
 
+    Component.onCompleted: currentId = Hyprland.focusedWorkspace?.id ?? -1
+
+    Connections {
+        function onFocusedWorkspaceChanged() {
+            root.currentId = Hyprland.focusedWorkspace?.id ?? root.currentId;
+        }
+
+        target: Hyprland
+    }
+
     onWorkspacesChanged: {
         const i = workspaces.findIndex(w => w.id === selectedId);
         index = i >= 0 ? i : Math.max(0, Math.min(index, workspaces.length - 1));
@@ -112,7 +143,6 @@ Singleton {
     }
 
     onOpenChanged: {
-        // Cleared after the exit has had time to play.
         if (!open)
             overviewDone.restart();
         else
@@ -142,7 +172,6 @@ Singleton {
     Timer {
         id: overviewDone
 
-        // The picture is let go too, not kept decoded until the next overview.
         onTriggered: {
             root.overviewing = false;
             root.shotReady = false;
@@ -159,9 +188,9 @@ Singleton {
         description: "Cycle workspaces forward"
     }
 
-    // Hyprland's bind layer eats the Alt release; its release bind wins.
     GlobalShortcut {
         onPressed: root.release()
+        onReleased: root.release()
 
         appid: "quickshell"
         name: "switcherCommit"

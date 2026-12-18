@@ -7,16 +7,13 @@ import QtQuick.Layouts
 import ".."
 import "../bar"
 
-// The codes found on the screen, each washed and labelled, and everything about the picked one beside them.
 OverlayWindow {
     id: win
 
-    // The code the panel describes; Tab, the arrows or a label click move it.
     property int current: 0
     readonly property int count: Scan.codes.length
     readonly property var code: Scan.codes[current] ?? null
 
-    // The side holding fewer codes, or the one away from the picked code on a tie.
     readonly property bool panelLeft: {
         const mid = c => c.x + c.w / 2 < width / 2;
         const left = Scan.codes.filter(mid).length, right = count - left;
@@ -26,7 +23,6 @@ OverlayWindow {
     }
 
     property bool revealed: false
-    // A hidden Wi-Fi password stays hidden in the raw text too.
     readonly property bool hiding: code?.kind === "wifi" && code.password !== "" && !revealed
 
     function step(by: int): void {
@@ -58,7 +54,6 @@ OverlayWindow {
             })[kind] ?? "Copy";
     }
 
-    // What each symbology is, only for the ones zbar reports; others show just their name.
     function about(format: string): string {
         if (format === "QR-Code")
             return I18n.t("A square 2D code that cameras read. It can hold a link, text, a Wi-Fi login, a phone number or a place.");
@@ -69,7 +64,6 @@ OverlayWindow {
         return "";
     }
 
-    // UTF-8 bytes, as a string of byte-valued characters.
     function utf8(text: string): string {
         return unescape(encodeURIComponent(text));
     }
@@ -132,13 +126,11 @@ OverlayWindow {
         font.pixelSize: Theme.fontSize.larger
     }
 
-    // A label over its value; the value can be selected and copied.
     component Field: ColumnLayout {
         id: field
 
         property string label
         property string value
-        // Raw keys (a link's query) read as data, not as titles.
         property bool code: false
 
         Layout.fillWidth: true
@@ -172,7 +164,6 @@ OverlayWindow {
         anchors.fill: parent
     }
 
-    // Keys live here, above the codes and the panel, so a click into the text keeps them working.
     Item {
         id: stage
 
@@ -201,10 +192,8 @@ OverlayWindow {
                 readonly property bool picked: win.current === found.index
 
                 anchors.fill: parent
-                // The picked code and its label stay above the panel.
                 z: found.picked ? 2 : 0
 
-                // Hyprland blurs the screen behind, so the label and the panel identify the code.
                 Rectangle {
                     id: wash
 
@@ -221,7 +210,6 @@ OverlayWindow {
                     }
                 }
 
-                // The code itself, cut from the scan's picture: sharp through the blur.
                 ClippingRectangle {
                     x: found.modelData.x
                     y: found.modelData.y
@@ -245,7 +233,6 @@ OverlayWindow {
                     readonly property real below: wash.y + wash.height + Theme.spacing.small
 
                     x: Math.max(Theme.spacing.large, Math.min(wash.x + wash.width / 2 - width / 2, win.width - width - Theme.spacing.large))
-                    // Below the code, above it when the screen ends first.
                     y: below + height > win.height - Theme.spacing.large ? Math.max(Theme.spacing.large, wash.y - height - Theme.spacing.small) : below
                     width: Math.min(Theme.scan.card, row.implicitWidth + Theme.spacing.large * 2)
                     height: Theme.control.field
@@ -310,14 +297,12 @@ OverlayWindow {
             x: win.panelLeft ? Theme.spacing.large : win.width - width - Theme.spacing.large
             z: 1
             width: Theme.scan.panel
-            // The screen's height; the details scroll when they are longer.
             height: room
             radius: Theme.rounding.extraLarge
             tone: Theme.scrim(Theme.panelTint)
             lift: Theme.lift.panel
             visible: win.code !== null
 
-            // Only once shown, so a new scan does not slide the panel in from the last side.
             Behavior on x {
                 enabled: win.shown && win.reveal >= 1
 
@@ -328,7 +313,6 @@ OverlayWindow {
                 }
             }
 
-            // Swallow clicks so they do not reach the dismiss handler.
             MouseArea {
                 anchors.fill: parent
             }
@@ -390,7 +374,6 @@ OverlayWindow {
                     }
                 }
 
-                // A plain clip: the panel's padding keeps it clear of the rounded corners.
                 Flickable {
                     id: details
 
@@ -421,7 +404,6 @@ OverlayWindow {
                             id: lift
                         }
 
-                        // Faded and lifted in whenever the picked code changes.
                         ParallelAnimation {
                             id: swap
 
@@ -462,7 +444,6 @@ OverlayWindow {
                             }
                         }
 
-                        // A scanned password is the one field worth not showing until asked.
                         RowLayout {
                             Layout.fillWidth: true
                             visible: win.code?.kind === "wifi" && win.code.password !== ""
@@ -531,7 +512,6 @@ OverlayWindow {
                                 })
                         }
 
-                        // The code as it was on screen, cut from the scan's own picture.
                         ClippingRectangle {
                             Layout.alignment: Qt.AlignHCenter
                             implicitWidth: picture.width

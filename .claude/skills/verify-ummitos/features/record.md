@@ -4,7 +4,7 @@ Super+Shift+R runs `script/misc/screen-record.sh`. With no recording running, it
 
 ## Sub-features
 
-- `rec-dialog`: `record open` shows "Screen recording" with "System sound" (ticked by default) and "Microphone", and S and M toggle them. Its layer is `ummitos-record`.
+- `rec-dialog`: `record open` shows "Screen recording" with "System sound" (ticked by default only on first run; the previous choice is saved to `record.json` and overrides the defaults on later opens) and "Microphone", and S and M toggle them. Its layer is `ummitos-record`.
 - `rec-settings`: Settings → Record writes `quality=`, `fps=`, `codec=` and `cursor=` to `recording.conf`.
 - `rec-run`: the portal picker, the recording, the bar pill and the saved file. **Not reachable in this stack**: the portal's screencast needs PipeWire, and the stack has none (gsr stops at `CreateSession`). Prove it on the live session: Super+Shift+R, Start, pick the screen, stop after a few seconds, and check the file with `ffprobe`.
 
@@ -25,5 +25,5 @@ Steps (proven 2026-11-18):
 
 ## Gotchas
 
-- Do not press Start in the stack: the script calls the real `gpu-screen-recorder`, and with no PipeWire the portal never answers.
-- The bar pill starts when gpu-screen-recorder creates the file, which it does only after the portal picker is answered. Cancelling the picker gives a "Recording did not start" notice.
+- Do not press Start in the stack: `Recorder` execs `$HOME/script/misc/screen-record.sh`, and the stack's fake HOME has no `~/script` seeded except `proc-hogs.sh`, so Start cannot reach the real recorder here; with no PipeWire the portal never answers either.
+- The bar pill starts when gpu-screen-recorder creates the file, which it does only after the portal picker is answered (shell-restart recovery can also restore it from a live pid plus the pre-written state file). Cancelling the picker gives a "Recording did not start" notice.

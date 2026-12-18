@@ -2,18 +2,15 @@ import QtQuick
 import QtQuick.Shapes
 import ".."
 
-// Circular gauge: a full ring in the dim colour with the filled arc on top.
 Item {
     id: root
 
-    property real value: 0          // 0-1
-    // Snap to the first reading, or every open sweeps up from zero.
+    property real value: 0
     property bool animated: false
     property string primary: ""
     property string label: ""
 
     readonly property real ring: Theme.dashboard.gaugeRing
-    // Clamped: a negative radius crashes the shell.
     readonly property real radius: Math.max(1, Math.min(width, height) / 2 - ring / 2)
 
     onValueChanged: {

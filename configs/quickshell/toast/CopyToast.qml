@@ -7,7 +7,6 @@ import Quickshell.Wayland
 import QtQuick
 import ".."
 
-// Clipboard "Copied" pills, bottom-right.
 Scope {
     id: root
 
@@ -16,14 +15,12 @@ Scope {
 
     function show(kind: string): void {
         const image = kind === "image";
-        // A copy that has its own sound (the colour picker's notice) stays quiet here.
         if (!root.muted) {
             if (!image)
                 Sounds.play("text-copied");
             else if (Date.now() - Screenshot.delivered > Theme.duration.shotCopy)
                 Sounds.play("image-copied");
         }
-        // Newest at index 0, which the bottom-to-top list draws lowest.
         pills.insert(0, {
             key: ++serial,
             label: image ? "Image copied" : "Text copied",
@@ -40,7 +37,6 @@ Scope {
         }
     }
 
-    // Safety: a script that dies before unmuting must not silence copies for good.
     Timer {
         id: safety
 
@@ -56,7 +52,6 @@ Scope {
     PanelWindow {
         id: win
 
-        // Always mapped: an unmapped view skips its add transition.
         visible: true
         screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
         WlrLayershell.namespace: "ummitos-copy-toast"
@@ -78,7 +73,6 @@ Scope {
 
             anchors {
                 fill: parent
-                // Inside the window border, not on top of it.
                 rightMargin: Theme.windowInset + Theme.spacing.medium
                 bottomMargin: Theme.windowInset + Theme.spacing.medium
             }
@@ -107,7 +101,6 @@ Scope {
                 Timer {
                     onTriggered: root.drop(slot.key)
 
-                    // Held while a screenshot is being taken, so the pill can be in it.
                     running: !Screenshot.holding
                     interval: Theme.duration.copyHold
                 }
@@ -171,7 +164,6 @@ Scope {
                     easing.bezierCurve: Theme.curve.standard
                 }
 
-                // Finish an entrance that the push interrupted.
                 NumberAnimation {
                     property: "x"
                     to: 0

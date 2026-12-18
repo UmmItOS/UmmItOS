@@ -5,11 +5,9 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// The Wi-Fi networks this computer remembers: signal now, how often joined, how long the current one is up.
 ColumnLayout {
     id: page
 
-    // Ticks the current connection's time while the page shows.
     property real now: Date.now()
 
     readonly property var rows: {
@@ -98,7 +96,6 @@ ColumnLayout {
 
         spacing: Theme.spacing.small
 
-        // Keyed by name, so a signal change updates a row instead of rebuilding it.
         model: ScriptModel {
             values: page.rows
             objectProp: "name"

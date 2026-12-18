@@ -6,7 +6,6 @@ import Quickshell.Networking
 import QtQuick
 import ".."
 
-// One sampler however many bars, idle under the lock; the first sample is only a baseline.
 Singleton {
     id: root
 
@@ -17,13 +16,11 @@ Singleton {
 
     property real downRate: 0
     property real upRate: 0
-    // The last chartSamples seconds, oldest first, for the bar's hover chart.
     property var downHist: []
     property var upHist: []
     property real lastRx: -1
     property real lastTx: -1
 
-    // One decimal below ten keeps the string length steady.
     function human(bytes: real): string {
         if (bytes >= 1048576) {
             const m = bytes / 1048576;
@@ -36,7 +33,6 @@ Singleton {
         return Math.round(bytes) + " B";
     }
 
-    // Reset the baseline on a new interface.
     onDeviceChanged: {
         downHist = [];
         upHist = [];

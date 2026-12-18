@@ -1,5 +1,3 @@
--- Startup applications. The quickshell config in configs/quickshell is the
--- bar, notifications, wallpaper, launcher, session menu, OSD and lock screen.
 hl.on("hyprland.start", function()
     hl.exec_cmd("qs -c ummitos")
     hl.exec_cmd("wl-paste --watch $HOME/script/cliphist/clip-store.sh")

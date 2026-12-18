@@ -4,12 +4,10 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// A process that keeps the CPU or GPU busy: warning glyph, its name, the kind and the share. Fades when it calms.
 Item {
     id: root
 
     readonly property var hog: ProcWatch.top
-    // Keeps the last words on screen while the label fades out.
     property string words: ""
 
     onHogChanged: if (hog)

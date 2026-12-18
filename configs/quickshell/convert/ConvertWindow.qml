@@ -7,7 +7,6 @@ import QtQuick.Effects
 import QtQuick.Shapes
 import ".."
 
-// GTA V's weapon wheel with formats for weapons: drop pictures on it, point at a slot, click. Then the mission banner.
 OverlayWindow {
     id: win
 
@@ -15,12 +14,9 @@ OverlayWindow {
     readonly property real centre: Theme.gta.outer
     readonly property real middle: (Theme.gta.outer + Theme.gta.inner) / 2
     readonly property string current: Convert.files[Convert.index] ?? ""
-    // A drag hovering the wheel.
     property bool dragging: false
-    // Kept through the banner's fade-out, after the singleton has cleared it.
     property string outcome: "passed"
 
-    // The slot under a point of the wheel, clockwise from the top, or -1 in the hub.
     function slotAt(x: real, y: real): int {
         const dx = x - centre, dy = y - centre;
         if (Math.hypot(dx, dy) < Theme.gta.inner || Math.hypot(dx, dy) > Theme.gta.outer)
@@ -29,14 +25,12 @@ OverlayWindow {
         return Math.floor(angle / step);
     }
 
-    // A local path as a URL; a path can hold # or ?, which would end it early.
     function source(item: string): string {
         if (item === "" || /^https?:\/\//i.test(item))
             return item;
         return "file://" + item.split("/").map(encodeURIComponent).join("/");
     }
 
-    // The gap between slots is the same width at both edges of the ring, so it is a different angle at each.
     function gapAngle(radius: real): real {
         return Math.asin(Theme.gta.gap / 2 / radius) * 180 / Math.PI;
     }
@@ -45,9 +39,7 @@ OverlayWindow {
 
     shown: Convert.shown
     name: "convert"
-    // Not Exclusive: Hyprland lets no other surface start a drag while a layer holds the keyboard.
     focusMode: Convert.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-    // Only the wheel takes the pointer, so a picture can still be dragged from the windows around it.
     mask: Convert.open ? wheelRegion : noRegion
 
     Connections {
@@ -92,7 +84,6 @@ OverlayWindow {
                 Convert.flip(1);
         }
 
-        // The wheel.
         Item {
             id: wheel
 
@@ -168,7 +159,6 @@ OverlayWindow {
                     required property int index
                     required property var modelData
                     readonly property bool lit: slot.index === Convert.choice
-                    // The slot's middle, in degrees clockwise from the top.
                     readonly property real angle: slot.index * win.step
                     readonly property real outerGap: win.gapAngle(Theme.gta.outer)
                     readonly property real innerGap: win.gapAngle(Theme.gta.inner)
@@ -189,7 +179,6 @@ OverlayWindow {
                                 FastColor {}
                             }
 
-                            // Qt's angles run clockwise from three o'clock.
                             PathAngleArc {
                                 centerX: win.centre
                                 centerY: win.centre
@@ -211,7 +200,6 @@ OverlayWindow {
                         }
                     }
 
-                    // The weapon: the format's glyph, its name, and a word where the ammo count would be.
                     Column {
                         x: win.centre + win.middle * Math.sin(slot.angle * Math.PI / 180) - width / 2
                         y: win.centre - win.middle * Math.cos(slot.angle * Math.PI / 180) - height / 2
@@ -266,7 +254,6 @@ OverlayWindow {
                 color: Theme.gta.hub
             }
 
-            // The hub: what is loaded and what the picked slot does, or where to drop.
             Column {
                 anchors.centerIn: parent
                 width: Theme.gta.inner * 2 - Theme.spacing.extraLarge * 2
@@ -320,7 +307,6 @@ OverlayWindow {
                     font.weight: Theme.weight.bold
                 }
 
-                // GTA's ‹ 4 / 5 ›, flipping through the dropped pictures.
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter
                     visible: Convert.files.length > 1 && !Convert.busy
@@ -407,7 +393,6 @@ OverlayWindow {
             }
         }
 
-        // The mission banner.
         Item {
             id: banner
 
@@ -450,7 +435,6 @@ OverlayWindow {
                 anchors.centerIn: band
                 spacing: Theme.spacing.small
 
-                // The title is fixed artwork made with Pricedown: its licence allows shipping a picture, not the font.
                 Item {
                     id: title
 
@@ -488,7 +472,6 @@ OverlayWindow {
                         mipmap: true
                     }
 
-                    // The artwork is white, so the colours stay Theme tokens.
                     MultiEffect {
                         anchors.fill: art
                         source: art

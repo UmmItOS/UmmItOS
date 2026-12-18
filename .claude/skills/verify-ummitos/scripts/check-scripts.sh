@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2016,SC2329 # Stub bodies expand later, and verify calls the checks by name.
-# check-scripts.sh: properties that past fixes of the scripts restored. Each must hold now and fail on the code
-# just before its fix. Everything runs in a scratch folder: ffmpeg and pactl are stubs, magick is real.
-# Usage: check-scripts.sh   (exit 0 = all hold now and all fail on the old code)
+# shellcheck disable=SC2016,SC2329
 
 repo=$(cd "$(dirname "$0")/../../../.." && pwd)
 work=$(mktemp -d) || exit 2
@@ -10,8 +7,7 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/bin" "$work/user/Downloads"
 failed=0
 
-# Each check prints the first input that breaks the property, or nothing. $1 is the script to test.
-verify() { # <fix> <name> <check> <script now> <script before>
+verify() {
 	local now before
 	now=$("$3" "$4")
 	before=$("$3" "$5")
@@ -23,7 +19,7 @@ verify() { # <fix> <name> <check> <script now> <script before>
 	fi
 }
 
-old() { # <revision> <file>: that version's path
+old() {
 	local path=$work/${1%^}-${2##*/}
 	git -C "$repo" show "$1:$2" > "$path" || exit 2
 	echo "$path"
@@ -51,7 +47,6 @@ mic() {
 1|x max_volume: -20.0 dB\n
 CASES
 }
-# The check was a function inside the recording script then.
 before_mic=$work/before-mic.sh
 {
 	git -C "$repo" show 5d547ed^:script/misc/screen-record.sh | sed -n '/^mic_dead() {/,/^}/p'
@@ -59,7 +54,6 @@ before_mic=$work/before-mic.sh
 } > "$before_mic"
 verify 5d547ed "a microphone passes only when it was read and is not stuck" mic "$repo/script/misc/mic-check.sh" "$before_mic"
 
-# Runs the lock's own siren command on stubs, stops it as the shell does, and looks for anything left running.
 siren() {
 	local dir=$work/siren cmd pid before after
 	rm -rf "$dir"
@@ -80,7 +74,6 @@ siren() {
 	after=$(wc -l < "$dir/unmutes")
 	((before == after)) || echo "the unmute loop outlives the siren"
 	kill "$(cat "$dir/player")" 2> /dev/null && echo "the sound outlives the siren"
-	# The stub records its caller, so a loop the old code leaves can be ended by pid.
 	[[ ! -s $dir/loop ]] || kill "$(cat "$dir/loop")" 2> /dev/null
 	return 0
 }
@@ -90,7 +83,6 @@ verify v1.9.1 "stopping the siren stops its sound and its unmute loop" siren "$r
 convert() { HOME="$work/user" bash "$1" "${@:2}" 2> /dev/null; }
 state() { find "$work/pics" -type f -exec sha256sum {} + | sort; }
 
-# Converting any name adds one new picture, of that source, and leaves every other file alone.
 names() {
 	local name fmt pics=$work/pics line out colour
 	for name in 'plain' 'shot%d' 'shot%03d' '100%' '%%' '%o' 'a b' 'a[0]' 'a[1-2]' 'a*' 'a?' 'png:x' '-flag' '@list' '{a,b}' 'é中' 'a\b' "it's"; do
@@ -100,7 +92,6 @@ names() {
 			magick -size 8x8 xc:red "PNG:$work/red.png"
 			magick -size 8x8 xc:blue "PNG:$work/blue.png"
 			cp "$work/red.png" "$pics/$name.png"
-			# Names the source's own could be expanded to, and the plain output name.
 			for decoy in shot0 shot000 shot1 100 % a a0 ab x list b it; do
 				[[ $decoy == "$name" ]] || cp "$work/blue.png" "$pics/$decoy.png"
 				[[ $fmt == png ]] || cp "$work/blue.png" "$pics/$decoy.$fmt"
@@ -136,8 +127,6 @@ dangling() {
 }
 verify 619b64f "a conversion never writes through a dangling link" dangling "$repo/$img" "$(old 619b64f^ $img)"
 
-# The stub recorder writes its file once "picked" exists, as the real one does once a screen is shared. It is
-# Python because bash cannot catch the SIGINT that a background job starts out ignoring.
 cat > "$work/bin/gpu-screen-recorder" <<'STUB'
 #!/usr/bin/env python3
 import os, signal, sys, time
@@ -153,7 +142,7 @@ printf '#!/bin/bash\necho "$3" >> "$REC/notices"\n' > "$work/bin/notify-send"
 printf '#!/bin/bash\necho %s\n' "'[{\"focused\":true,\"name\":\"X\",\"refreshRate\":60}]'" > "$work/bin/hyprctl"
 chmod +x "$work/bin/"*
 
-recorder() { # <script> <picked|waiting> <second call's arguments>: recorder state, notices, last shell call
+recorder() {
 	local rec=$work/rec pid first
 	rm -rf "$rec"
 	mkdir -p "$rec/run" "$rec/user/script/misc"
@@ -186,11 +175,10 @@ recording() {
 rec=script/misc/screen-record.sh
 verify c66324e "a second start never stops a recording, and only a real file is reported saved" recording "$repo/$rec" "$(old c66324e $rec)"
 
-# A copy of clip-store.sh runs beside a stub expiry script: the real one would stop the user's own timer.
 printf '#!/bin/bash\ncat >> "$REC/stored"\n' > "$work/bin/cliphist"
 printf '#!/bin/bash\necho "$OFFERED"\n' > "$work/bin/wl-paste"
 chmod +x "$work/bin/"*
-clip() { # <script> <clipboard state> <offered type> <privacy.conf>: what was stored, what was announced
+clip() {
 	local clip=$work/clip
 	rm -rf "$clip"
 	mkdir -p "$clip/ummitos"
@@ -226,7 +214,6 @@ announced() {
 }
 verify 911ca2c "only ordinary copies are announced, once, as text or image" announced "$repo/$store" "$(old 911ca2c^ $store)"
 
-# Sourcing copy-config.sh would run its main, so its functions are cut out.
 copies() {
 	local dir=$work/copy have dest name
 	{
@@ -253,7 +240,6 @@ copies() {
 copy=install/copy-config.sh
 verify 338177b "a config copy lands exactly at its destination and keeps other files" copies "$repo/$copy" "$(old 338177b^ $copy)"
 
-# doctor.sh on a scratch HOME whose shell is linked to a scratch repo, as on a machine that updates with git pull.
 pull() {
 	local home=$work/linked repo=$work/linked/repo out
 	rm -rf "$home"
@@ -271,7 +257,6 @@ pull() {
 	[[ $(cat "$home/script/misc/tool.sh") == two ]] || { echo "a pull left the old script"; return; }
 	[[ $(cat "$home/script/misc/mine.log") == mine ]] || { echo "the user's own file changed"; return; }
 	[[ $(doctor "$1" | grep -cP '^(warn|fail)\tScripts\t') == 0 ]] || { echo "still reported after the fix"; return; }
-	# An install that is not linked keeps copies, so its scripts match its copied shell.
 	rm "$home/.config/quickshell/ummitos" "$home/script/misc/tool.sh"
 	mkdir -p "$home/.config/quickshell/ummitos" "$home/state/ummitos"
 	echo "$repo" > "$home/state/ummitos/repo-path"

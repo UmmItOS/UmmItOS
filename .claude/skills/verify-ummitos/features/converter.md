@@ -4,14 +4,14 @@ Super+I opens a GTA-style wheel. Pictures dropped on it can be converted to one 
 
 ## Sub-features
 
-- `conv-open`: the wheel (`ummitos-convert`) shows eight slots clockwise from the top: PNG, JPG, WEBP, AVIF, GIF, BMP, TIFF, ICO. The hub reads "Drop pictures here" over "From a browser or a file manager"; while a drag hovers it reads "Let go to load", and with a file loaded the subtitle is the format's own line.
-- `conv-pick`: Right, Down and Tab move the lit slot clockwise; Left, Up and Backtab move it back. PageUp and PageDown too. Hovering a slot and the scroll wheel move it as well, but both are ignored while a conversion runs.
+- `conv-open`: the wheel (`ummitos-convert`) shows eight slots clockwise from the top: PNG, JPG, WEBP, AVIF, GIF, BMP, TIFF, ICO. The hub reads "Drop pictures here" over "From a browser or a file manager"; while a drag hovers it reads "Let go to load" (only when not busy and no file is loaded; busy/loaded text takes priority), and with a file loaded the subtitle is the format's own line.
+- `conv-pick`: Right, Down and Tab move the lit slot clockwise; Left, Up and Backtab move it back. PageUp and PageDown do not move the slot; they flip files (`Convert.flip`). Hovering a slot and the scroll wheel move it as well, but both are ignored while a conversion runs.
 - `conv-drop`: a dropped file, or a web link (fetched into Downloads), fills the hub with its name; several files flip with PageUp and PageDown.
 - `conv-run`: clicking a slot (which picks it, and converts at once when a picture is loaded), or pressing Return, Enter or Space after a drop, converts ("Converting 1 of N") and shows the banner for 4.5 s.
 
 ## How to get to it (user POV)
 
-- Super+I, which calls `convert toggle`. Escape (same as `toggle`), or `convert close`, closes it, except while a conversion runs.
+- Super+I, which calls `convert toggle`. Escape (same as `toggle`), or `convert close`, closes it, except while a conversion runs. In the result banner, `close` only hides the wheel (`shown` stays true via the result) and `toggle` clears the result and reopens the wheel instead of closing; Escape after that closes (see Gotchas).
 
 ## Driving it with verify-ummitos
 

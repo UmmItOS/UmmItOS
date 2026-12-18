@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// One choice of several: the accent pill slides to the picked one.
 Item {
     id: root
 
@@ -10,7 +9,6 @@ Item {
     required property var labels
     required property var current
 
-    // Only a change of choice slides the pill; the width arriving on first open must not.
     property bool settled: false
 
     readonly property real cell: width / values.length

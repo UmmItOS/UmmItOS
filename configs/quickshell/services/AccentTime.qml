@@ -5,19 +5,14 @@ import Quickshell.Io
 import QtQuick
 import ".."
 
-// How long each accent has been on screen, so the picker can offer the colours actually lived with.
 Singleton {
     id: root
 
-    // "#rrggbb" to seconds, counted only while the desktop is shown and unlocked.
     property var seconds: ({})
-    // False until the saved times are read, and forever if they cannot be: never write over history.
     property bool loaded: false
     readonly property bool counting: loaded && !Lock.locked
-    // Longest first.
     readonly property var ranked: Object.keys(seconds).sort((a, b) => seconds[b] - seconds[a])
 
-    // The colour being timed and since when; credited on every change, so a colour tried for a moment gets only that moment.
     property string current: ""
     property real since: 0
 
@@ -33,7 +28,6 @@ Singleton {
     function credit(): void {
         const now = Date.now();
         if (current !== "" && since > 0) {
-            // Capped, so a sleep that skipped the lock is not counted as use.
             const elapsed = Math.min(now - since, Theme.duration.accentTick * 2) / 1000;
             const next = Object.assign({}, seconds);
             next[current] = (next[current] ?? 0) + elapsed;
@@ -55,7 +49,6 @@ Singleton {
         target: Theme
     }
 
-    // Saves once a minute, so a crash or reload loses at most that.
     Timer {
         onTriggered: root.credit()
 

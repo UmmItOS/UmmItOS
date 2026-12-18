@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2015 # ok and no never fail, so A && ok || no is safe.
-# check-claude-quiet.sh: what the Claude usage card runs on its own, measured with strace on the verify stack.
-# Nothing may repeat: it reads when the status line has written, and never runs claude or looks for processes.
-# Usage: check-claude-quiet.sh   (exit 0 = holds; takes about 3 minutes; needs strace, bwrap, jq)
+# shellcheck disable=SC2015
 
 V=$(cd "$(dirname "$0")" && pwd)
 failed=0
@@ -22,7 +19,6 @@ mkdir -p "$home/.config/ummitos" "$home/.local/bin"
 printf '#!/bin/sh\nexit 0\n' > "$home/.local/bin/claude"
 chmod +x "$home/.local/bin/claude"
 
-# <card 0|1> <seconds to settle>: a machine where nothing of the card exists yet.
 start() {
 	"$V/stop.sh" qs KILL > /dev/null
 	sleep 1
@@ -37,7 +33,6 @@ script_runs() { grep -c 'execve("[^"]*claude-statusline.sh", \[' "$log"; }
 reads() { grep 'execve("[^"]*sqlite3", ' "$log" | grep claude-usage.db | grep -c ' = 0'; }
 looks() { grep 'execve("[^"]*pgrep", ' "$log" | grep '"claude"' | grep -c ' = 0'; }
 claude_runs() { grep 'execve("[^"]*/claude", ' "$log" | grep -c ' = 0'; }
-# What Claude Code hands its status line after a reply: <five percent>
 reply() {
 	local n
 	n=$(date +%s)

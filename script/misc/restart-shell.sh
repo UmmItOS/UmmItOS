@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Restart the UmmItOS shell: stop the running one, wait until it is gone, start one, wait until it answers.
-# Usage: restart-shell.sh [config], default ummitos. Never start a second `qs -c ummitos` by hand: it takes the first one down.
 
 cfg=${1:-ummitos}
 log="$HOME/script/misc/restart-shell.log"
@@ -20,7 +18,6 @@ if [[ -z ${WAYLAND_DISPLAY:-} || -z ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
 	exit 2
 fi
 
-# A shell that dies while locked leaves an empty lock screen that only a TTY can recover.
 if [[ $(qs -c "$cfg" ipc call lock isLocked 2> /dev/null) == true ]]; then
 	say "The screen is locked; unlock first, then restart."
 	exit 1

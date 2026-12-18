@@ -5,22 +5,17 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// The desktop "now playing" card: a cover that swells with the beat, live bars, a title that scrolls when it is too long, a progress line, and the controls on hover. Same width as the weather card, so they stack in one column.
 Rectangle {
     id: card
 
-    // The desktop follows its Settings switch; the lock screen always shows it.
     property bool wanted: Settings.mediaShow
-    // Off where something else drives the opacity frame by frame (the lock's fade), or the fade chases it and lags.
     property bool fadeSelf: true
     readonly property var player: Players.active
     readonly property bool playing: (player?.isPlaying ?? false) && card.wanted
     readonly property bool timed: (player?.lengthSupported ?? false) && (player?.length ?? 0) > 0
-    // The low bands, which carry the beat.
     readonly property real beat: ((Cava.levels[0] ?? 0) + (Cava.levels[1] ?? 0) + (Cava.levels[2] ?? 0)) / 3
     property bool counted: false
 
-    // Counts itself while it shows, so Cava and the position tick only then.
     function sync(): void {
         const want = card.visible && card.playing;
         if (want === card.counted)
@@ -86,7 +81,6 @@ Rectangle {
             Layout.fillWidth: true
             spacing: Theme.spacing.medium
 
-            // The cover, swelling with the beat.
             Item {
                 Layout.alignment: Qt.AlignVCenter
                 implicitWidth: Theme.media.art
@@ -139,7 +133,6 @@ Rectangle {
                 Layout.alignment: Qt.AlignVCenter
                 spacing: 0
 
-                // A new track rises into place.
                 transform: Translate {
                     id: rise
                 }
@@ -155,11 +148,9 @@ Rectangle {
                     font.letterSpacing: Theme.tracking.wide
                 }
 
-                // A title too long for the card scrolls to its end and back, pausing at each.
                 Item {
                     id: lane
 
-                    // How much of each soft edge shows: only on a side that has text running on past it.
                     readonly property real fadeLeft: Math.min(1, Math.max(0, -title.x / Theme.media.fade))
                     readonly property real fadeRight: Math.min(1, Math.max(0, (title.overflow + title.x) / Theme.media.fade))
 
@@ -260,7 +251,6 @@ Rectangle {
                 }
             }
 
-            // Live bars from the music; the controls take their place under the pointer.
             Item {
                 Layout.alignment: Qt.AlignVCenter
                 implicitWidth: controls.implicitWidth
@@ -283,7 +273,6 @@ Rectangle {
 
                             anchors.bottom: parent.bottom
                             width: Theme.media.barWidth
-                            // A square root lifts the quiet passages, so the bars never sit flat.
                             height: Theme.media.barMin + Math.sqrt(Cava.levels[Math.round(index * (Cava.bars - 1) / (Theme.media.bars - 1))] ?? 0) * (Theme.media.barMax - Theme.media.barMin)
                             radius: width / 2
                             color: Theme.accentText
@@ -374,7 +363,6 @@ Rectangle {
             }
         }
 
-        // How far into the track, when the player says how long it is.
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: Theme.media.progress

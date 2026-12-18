@@ -6,20 +6,15 @@ import Quickshell.Io
 import QtQuick
 import ".."
 
-// The SAO menu: a column of round buttons pulled down from the left edge, as in Sword Art Online.
 Singleton {
     id: root
 
     property bool open: false
-    // The screen it opened on: the one pulled from, or the focused one.
     property var screen: null
     property int selected: 0
-    // The card beside the column ("profile" or "skills"), or "".
     property string card: ""
-    // The Logout dialog is up; `choice` is its focused button, 0 for ○ and 1 for ×. × by default, so Enter never logs out by itself.
     property bool asking: false
     property int choice: 1
-    // The agent skills, each {name, about}; read when the Skills card first opens.
     property var skills: []
     property bool scanning: false
     property bool scanFailed: false
@@ -64,11 +59,9 @@ Singleton {
 
     property string pendingCard: ""
 
-    // The menu leaves first, so the next surface (and the overview's picture) never shows it.
     property string next: ""
 
     function show(on: var): void {
-        // Only while closed, so an open menu never jumps screens.
         if (!open)
             screen = on ?? Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0];
         open = true;
@@ -81,7 +74,6 @@ Singleton {
             show(null);
     }
 
-    // Hovering a different button plays the tap sound, same as clicking one.
     function select(index: int): void {
         if (index === selected)
             return;
@@ -104,7 +96,6 @@ Singleton {
             if (card === id) {
                 card = "";
             } else if (card !== "") {
-                // One card swings shut before the other opens, rather than swapping in a frame.
                 pendingCard = id;
                 card = "";
                 swap.restart();
@@ -120,7 +111,6 @@ Singleton {
         }
     }
 
-    // ○ logs out, × goes back.
     function answer(): void {
         if (choice === 0)
             logout();
@@ -140,7 +130,6 @@ Singleton {
         Quickshell.execDetached(Session.actions.find(a => a.id === "logout").command);
     }
 
-    // Copies "/name", ready to paste into Claude Code; the clipboard watcher shows the copy pill.
     function copySkill(name: string): void {
         Quickshell.execDetached(["wl-copy", "--", "/" + name]);
     }
@@ -150,7 +139,6 @@ Singleton {
         pendingCard = "";
         asking = false;
         if (open) {
-            // A reopen must not let the last choice's surface open over the menu.
             after.stop();
             next = "";
             selected = 0;

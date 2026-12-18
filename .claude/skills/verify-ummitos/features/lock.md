@@ -7,14 +7,14 @@ Super+L locks the session with an ext-session-lock surface on every screen. Only
 - `lock-preview`: `lock preview` shows the lock content in an ordinary window, and calling it again, or Escape on an empty field, closes it. Its layer is `ummitos-lock-preview`.
 - `lock-engage`: `lock lock` takes a grim capture of the screen (or reuses the Wake curtain's earlier picture) and then locks. `isLocked` prints `true`.
 - `lock-wrong`: a wrong password turns the field red, shakes it and shows "Wrong password · attempt 1" (the text shows only while the field is empty; seen 2026-11-25).
-- `lock-spectrum`: while music plays, Cava's bands rise behind the clock (`lock/LockSpectrum.qml`), mirrored from the middle and coloured from the accent; with nothing playing, or with reduced motion on, the clock stands alone. **Not reachable in this stack**: Cava needs PipeWire (`pactl info` fails in the stack) and a playing MPRIS player. Prove it on the live session with `qs -c ummitos ipc call lock preview` while music plays, taking two `grim` shots apart to see the bars move.
+- `lock-spectrum`: while music plays, Cava's bands rise behind the clock (`lock/LockSpectrum.qml`), mirrored from the middle and coloured from the accent; with nothing playing, or with reduced motion / power saving (calm) on, the clock stands alone. **Not reachable in this stack**: Cava needs PipeWire (`pactl info` fails in the stack) and a playing MPRIS player. Prove it on the live session with `qs -c ummitos ipc call lock preview` while music plays, taking two `grim` shots apart to see the bars move.
 - `lock-alarm`: the second wrong password starts the intruder alarm: overlay, siren, a live webcam and a 30 s clip. While the siren plays it unmutes the default sink every second and holds its volume at `Theme.lock.sirenVolume` (0.6) or above, because the mute and volume keys still work on the lock. **Never drive this sub-feature**; `ipc.sh lock alarm` is refused. The siren command can be proven on its own (see Steps).
-- `lock-script`: `script/hypr/lock/lock.sh` is hypridle's `lock_cmd` and what `detect_vm.sh` calls. It locks through IPC and waits for `isLocked`; when no shell is running it starts `qs -c ummitos -d` first, so a dead shell no longer leaves the desktop open.
+- `lock-script`: `script/hypr/lock/lock.sh` is hypridle's `lock_cmd` and what `detect_vm.sh` calls. It locks through IPC and waits for `isLocked`; only if that fails and no shell instance is running does it start `qs -c ummitos -d` and retry, so a dead shell no longer leaves the desktop open.
 
 ## How to get to it (user POV)
 
 - Super+L, which calls `lock lock`.
-- hypridle: `lock_cmd` (`bash ~/script/hypr/lock/lock.sh`), and before sleep through `loginctl lock-session`. The idle listener runs `detect_vm.sh`, which also calls `lock.sh`.
+- hypridle: `lock_cmd` (`bash ~/script/hypr/lock/lock.sh`), and before sleep through `loginctl lock-session`. The idle listener runs `detect_vm.sh`, which also calls `lock.sh` — unless a QEMU VM is running, when it only notifies and does not lock.
 
 ## Driving it with verify-ummitos
 
@@ -34,6 +34,8 @@ Steps:
 - **Siren command** (proven 2026-11-18, outside the shell). Copy the `sh -c` string from the `siren` Process in `lock/Lock.qml` and run it with stub `wpctl` (logs its arguments, answers `Volume: 0.20 [MUTED]`) and `pw-play` (sleeps 2.5 s) first on `PATH`: expect `set-mute … 0` and `set-volume … 0.6` each second, nothing left running after pw-play ends, and no `set-volume` when the stub answers `0.80`.
 
 ## Gotchas
+
+- The lock's clock is a Quickshell `SystemClock`, whose timer is monotonic and stands still in sleep, so after a suspend it showed the old minute until its next tick (up to a minute, with the lock up the whole time). `LockContent.qml` turns it off and on when `Wake.woke` fires (hypridle's `after_sleep_cmd` calls `wake play`). Proven by reading `core/clock.cpp`; a real suspend was not driven. `check-lock-clock.mjs` holds the wiring, and `ipc.sh wake play` on a lock preview must leave the right time and no log errors (proven 2026-12-10).
 
 - Never type or ask for the user's real password. Unlocking cannot be proven in this stack.
 - **Never send a second wrong password, and never call `lock alarm`.** Either one sets `intruder`, and that loads a Qt `Camera` inside the test shell itself (`Lock.qml`). `ipc.sh` refuses `lock alarm`; the second wrong password is only covered by `up.sh` masking `/dev/video*` and `/dev/media*` with `/dev/null` for the test `qs` (via `bwrap`), which is unproven against a real camera node. The clip from `script/misc/intruder.sh` lands in the fake HOME and dies with `down.sh`.

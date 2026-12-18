@@ -7,24 +7,19 @@ import QtQuick.Layouts
 import ".."
 import "../bar"
 
-// The mouse-first wallpaper chooser from the desktop menu; Alt+W keeps the carousel.
 OverlayWindow {
     id: browser
 
-    // The open folder, relative to the wallpaper dir; "" is All.
     property string here: ""
-    // The picture under the pointer, once the pointer really moved.
     property string hoverPath: ""
 
     readonly property var pictures: {
-        // The whole subtree, as Shuffle draws from it, so the grid, the count and Shuffle agree.
         const base = Wallpapers.dir + "/" + browser.here + "/";
         const all = browser.here === "" ? Wallpapers.list : Wallpapers.list.filter(p => p.startsWith(base));
         return [...all].sort((a, b) => a.localeCompare(b, undefined, {
                 numeric: true
             }));
     }
-    // The folder at the top of the selection's path; its children get the second row.
     readonly property string rootFolder: browser.here.split("/")[0]
     readonly property var rail: [
         {
@@ -45,10 +40,8 @@ OverlayWindow {
             panel.subKept = browser.subList;
     }
 
-    // On the flag, not on unmapping, so it does not wait for the exit.
     onShownChanged: {
         if (!browser.shown) {
-            // A preview still pending would land after the restore and stick.
             previewDebounce.stop();
             browser.hoverPath = "";
             Wallpapers.clearPreview();
@@ -79,11 +72,8 @@ OverlayWindow {
         Surface {
             id: panel
 
-            // Eased apart from reveal, whose opening curve overshoots.
             property real slide: browser.shown ? 1 : 0
-            // 1 while the second chip row is out.
             property real subShift: browser.subList.length > 0 ? 1 : 0
-            // The last non-empty row, so it can fade out with its chips still there.
             property var subKept: []
 
             anchors {
@@ -118,7 +108,6 @@ OverlayWindow {
                 }
             }
 
-            // Swallows clicks, so only the empty desktop beside the drawer closes it.
             MouseArea {
                 anchors.fill: parent
             }

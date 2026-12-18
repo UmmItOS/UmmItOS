@@ -21,7 +21,6 @@ ColumnLayout {
         Layout.fillHeight: true
         spacing: Theme.spacing.medium
 
-        // Clock
         Rectangle {
             Layout.fillHeight: true
             implicitWidth: Theme.dashboard.clock
@@ -69,7 +68,6 @@ ColumnLayout {
             }
         }
 
-        // The month the date sits in, a card of its own.
         Rectangle {
             Layout.fillHeight: true
             implicitWidth: calendar.implicitWidth + Theme.spacing.large * 2

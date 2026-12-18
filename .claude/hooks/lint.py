@@ -19,7 +19,7 @@ import sys
 ALLOW = re.compile(r"lint-allow\((\w[\w-]*)\):[^;]+;\s*until (\d{4}-\d{2}-\d{2});\s*approved by \S")
 STYLE = re.compile(r"^\s*(?:font\.pixelSize|radius|spacing|duration|(?:left|right|top|bottom)?[mM]argins?|implicitWidth|implicitHeight)\s*:\s*(-?\d+(?:\.\d+)?)\s*(?://.*)?$")
 I18N = re.compile(r'I18n\.t\(\s*"((?:[^"\\]|\\.)*)"')
-KILL = re.compile(r"\bp(?:kill|grep)\s+-[A-Za-z]*f\b")
+KILL = re.compile(r"\bp(?:kill|grep)\b[^;&|\n]*\s(?:-[A-Za-z]*f\b|--full\b)")
 
 
 def git(root, *args):
@@ -60,7 +60,6 @@ def check(root, base):
     rel = lambda p: os.path.relpath(p, root)
     qml = sorted(glob.glob(os.path.join(root, "configs/quickshell/**/*.qml"), recursive=True))
 
-    # One short line per comment (DOCS/CHECKLIST.md); 17 older blocks exist, so only new lines fail.
     for path, lines in added_lines(root, base).items():
         if not path.endswith(".qml"):
             continue
@@ -74,7 +73,6 @@ def check(root, base):
             if is_comment(i) and (is_comment(i - 1) or is_comment(i + 1)) and not allowed(text[i], "comments", problems, f"{path}:{n}"):
                 problems.append(f"{path}:{n}: a comment is one short line, only for a why the code cannot show (DOCS/CHECKLIST.md); fold this block into one line or delete it")
 
-    # Every literal I18n.t() key is in every language file (.claude/rules/shell.md).
     langs = {os.path.basename(p)[:-5]: json.load(open(p)) for p in sorted(glob.glob(os.path.join(root, "configs/quickshell/i18n/*.json")))}
     for path in qml:
         for n, line in enumerate(open(path, errors="replace"), 1):
@@ -86,7 +84,6 @@ def check(root, base):
                     if key not in table and not allowed(line, "i18n", problems, f"{rel(path)}:{n}"):
                         problems.append(f'{rel(path)}:{n}: "{key}" is missing from configs/quickshell/i18n/{lang}.json; add the key to every language file')
 
-    # Every design value is a Theme token (.claude/rules/shell.md, Design system).
     for path in qml:
         if path.endswith("/Theme.qml"):
             continue
@@ -95,7 +92,6 @@ def check(root, base):
             if m and float(m.group(1)) not in (0, 1) and not allowed(line, "tokens", problems, f"{rel(path)}:{n}"):
                 problems.append(f"{rel(path)}:{n}: {line.strip()} is a magic number; use a Theme token (configs/quickshell/Theme.qml), or add one")
 
-    # No recipe kills by a command-line pattern: it can match the agent's own shell.
     docs = glob.glob(os.path.join(root, ".claude/**/*.md"), recursive=True) + glob.glob(os.path.join(root, "DOCS/*.md")) + [os.path.join(root, "CLAUDE.md")]
     for path in sorted(docs):
         if not os.path.exists(path):
@@ -149,6 +145,18 @@ def zsh_trap(command):
     return None
 
 
+KILL_RUN = re.compile(r"(?:^|[;&|(`\n]|\$\(|\b(?:if|then|do|while|until|xargs|sudo|exec|time)\s)\s*p(?:kill|grep)\b[^;&|\n]*\s(?:-[A-Za-z]*f\b|--full\b)")
+
+
+def kill_trap(command):
+    """A message when the command kills by a command-line pattern, which matched the agent's own shell three times; else None."""
+    if KILL_RUN.search(literal_free(command)):
+        return ("lint: pkill/pgrep with -f matches the whole command line, including your own shell's. Stop the verify stack by name with "
+                ".claude/skills/verify-ummitos/scripts/stop.sh <name>, the test VM and its servers with vm.sh down, "
+                "or find one pid by its port (ss -ltnp 'sport = :PORT') and kill that pid.")
+    return None
+
+
 def main():
     args = sys.argv[1:]
     here = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -158,7 +166,7 @@ def main():
         payload = json.load(sys.stdin)
         command = payload.get("tool_input", {}).get("command", "")
         if payload.get("tool_name") == "Bash":
-            trap = zsh_trap(command)
+            trap = zsh_trap(command) or kill_trap(command)
             if trap:
                 print(trap, file=sys.stderr)
                 return 2
@@ -171,7 +179,6 @@ def main():
         if os.path.realpath(top) != os.path.realpath(root):
             return 0
         branch = git(cwd, "rev-parse", "--abbrev-ref", "HEAD").strip()
-        # Only the push's own arguments count: `gh pr create --base master` in the same command is fine.
         pushes = re.findall(r"git\s+(?:-C\s+\S+\s+)?push\b([^;&|\n]*)", command)
         to_master = any(re.search(r"(^|[\s:+])(refs/heads/)?(master|main)(\s|$)", seg) for seg in pushes)
         if branch in ("master", "main") or to_master:

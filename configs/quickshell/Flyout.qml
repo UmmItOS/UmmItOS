@@ -4,7 +4,6 @@ import Quickshell
 import QtQuick
 import QtQuick.Layouts
 
-// The bar's dropdown, shared by Wi-Fi, Bluetooth, Volume and the tray.
 PopupWindow {
     id: root
 
@@ -15,11 +14,9 @@ PopupWindow {
     property bool busy: false
     property bool checked: false
     property bool toggleVisible: true
-    // Size to the content; a scrolling list wants the fixed height.
     property bool hug: false
     property var keyboardRows: []
     property bool keyboardNavigation: false
-    // Never taller than the screen; long content scrolls inside.
     readonly property real maxHeight: (root.screen?.height ?? Theme.fallbackScreen.height) - Theme.barHeight - Theme.spacing.small * 2
 
     signal toggled
@@ -56,7 +53,6 @@ PopupWindow {
     function focusStop(item: Item): void {
         root.keyboardNavigation = true;
         item.forceActiveFocus(Qt.TabFocusReason);
-        // Tray menus use a Flickable instead of a ListView.
         for (let parent = item.parent; parent; parent = parent.parent) {
             if (!(parent instanceof Flickable))
                 continue;
@@ -71,7 +67,6 @@ PopupWindow {
 
     function focusListRow(view: ListView, start: int, direction: int): bool {
         for (let index = start; index >= 0 && index < view.count; index += direction) {
-            // Instantiate offscreen delegates before looking for their keyboard stop.
             view.positionViewAtIndex(index, ListView.Contain);
             view.forceLayout();
             const row = view.itemAtIndex(index);
@@ -118,7 +113,6 @@ PopupWindow {
     function handleKey(event: var): void {
         const focused = sheet.Window.window?.activeFocusItem;
         const tab = event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab;
-        // Editing keys belong to the field, including Space and unhandled arrows.
         if (!tab && (focused instanceof TextInput || focused instanceof TextEdit))
             return;
         if (tab || event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
@@ -136,19 +130,16 @@ PopupWindow {
             Notifs.flyout = null;
     }
 
-    // Same path as an outside click: users reset the flag their visible binds to; a plain visible is cleared after.
     function dismiss(): void {
         root.closeRequested();
         if (root.visible)
             root.visible = false;
     }
 
-    // The grab closes the window itself, so hand the state back.
     onVisibleChanged: {
         root.keyboardNavigation = false;
         if (root.visible) {
             entrance.restart();
-            // Kept on screen, as the compositor would slide it.
             const screenWidth = root.anchorItem.Window.width;
             const centre = root.anchorItem.mapToItem(null, root.anchorItem.width / 2, 0).x;
             const left = Math.max(0, Math.min(centre - root.implicitWidth / 2, screenWidth - root.implicitWidth));
@@ -163,7 +154,6 @@ PopupWindow {
         }
     }
 
-    // A dropdown destroyed while open (its screen unplugged) lets go too.
     Component.onDestruction: release()
 
     anchor {
@@ -177,7 +167,6 @@ PopupWindow {
     implicitHeight: root.hug ? Math.min(column.implicitHeight + Theme.spacing.large * 2, root.maxHeight) : Theme.control.flyoutHeight
     color: "transparent"
 
-    // Not HyprlandFocusGrab: it only owns layer surfaces, not popups.
     grabFocus: true
 
     Surface {
@@ -186,7 +175,6 @@ PopupWindow {
         Keys.onEscapePressed: root.dismiss()
         Keys.onPressed: event => root.handleKey(event)
 
-        // Focus here, not on a sibling: a text field's unhandled Escape bubbles up to this item.
         focus: true
         layer.enabled: opacity < 1
 
@@ -197,7 +185,6 @@ PopupWindow {
         anchors.fill: parent
         radius: Theme.rounding.extraLarge
 
-        // Opening only: an outside click unmaps the popup at once.
         transformOrigin: Item.Top
         tone: Theme.bg
         lift: Theme.lift.panel
@@ -239,7 +226,6 @@ PopupWindow {
                 spacing: Theme.spacing.medium
 
                 Text {
-                    // Not fillWidth: sharing with the spinner cut short long tray titles.
                     Layout.minimumWidth: 0
                     elide: Text.ElideRight
                     textFormat: Text.PlainText
@@ -284,7 +270,6 @@ PopupWindow {
         }
 
         Connections {
-            // A removed or disabled row can return focus to the window, outside the sheet.
             function onActiveFocusItemChanged(): void {
                 if (root.visible && sheet.Window.window.activeFocusItem === sheet.Window.window.contentItem)
                     sheet.forceActiveFocus();

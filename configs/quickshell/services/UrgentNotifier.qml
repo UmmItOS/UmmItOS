@@ -4,28 +4,22 @@ import Quickshell.Io
 import QtQuick
 import ".."
 
-// A window asking for attention on a workspace nobody is looking at gets a notice, not only a red dot.
 Scope {
     id: root
 
-    // Address → when it last got a notice; Hyprland sends a burst of urgent events for one request.
     property var told: ({})
-    // Addresses waiting for the client list to be read.
     property var pending: []
 
-    // An event that came while the last read was finishing.
     function readAgain(): void {
         if (root.pending.length > 0)
             clients.running = true;
     }
 
-    // An app that has just sent its own notification (a chat message) needs no second one.
     function spokeLately(cls: string, app: string): bool {
         const since = Date.now() - Theme.duration.urgentQuiet;
         for (let i = 0; i < Notifs.history.count; i++) {
             const entry = Notifs.history.get(i);
             const name = (entry.appName ?? "").toLowerCase();
-            // This watcher's own notices are filed under the app too.
             if (entry.summary === I18n.t("%1 wants your attention").arg(app))
                 continue;
             if (Number(entry.key.split("-")[0]) >= since && name !== "" && (name.includes(cls) || cls.includes(name) || name === app.toLowerCase()))
@@ -37,7 +31,6 @@ Scope {
     function tell(client: var, shown: var): void {
         if (!client)
             return;
-        // Already on some screen: the window itself is where the user will look.
         if (client.focusHistoryID === 0 || shown.includes(client.workspace?.id))
             return;
         const now = Date.now();
@@ -67,7 +60,6 @@ Scope {
         target: Hyprland
     }
 
-    // Straight from Hyprland: Quickshell's class and workspace can be empty, and it has no shown special workspace.
     Process {
         id: clients
 

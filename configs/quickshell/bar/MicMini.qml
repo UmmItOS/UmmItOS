@@ -43,7 +43,6 @@ Item {
             id: bar
 
             required property int index
-            // Right half runs top to bottom, the left half mirrors it back, like the music disc.
             readonly property int slot: index < root.count / 2 ? index : root.count - 1 - index
             readonly property real level: MicCava.levels[Math.round(slot * (MicCava.bars - 1) / (root.count / 2 - 1))] ?? 0
 
@@ -76,7 +75,6 @@ Item {
 
         MaterialIcon {
             anchors.centerIn: parent
-            // No microphone: a different glyph, dimmed; muted: struck through and red.
             text: !MicCava.present ? "mic_external_off" : MicCava.muted ? "mic_off" : "mic"
             color: !MicCava.present ? Theme.dim : MicCava.muted ? Theme.urgent : Theme.fg
             size: Theme.icon.small

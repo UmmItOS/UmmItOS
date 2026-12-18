@@ -4,23 +4,16 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 
-// The battery screen: what used the battery and why, read from the logger's SQLite table.
 Singleton {
     id: root
 
     property bool open: false
-    // "unplug", "day", "week" or "all".
     property string range: "unplug"
     property bool loading: false
-    // [{app, cpu, wh, est}], by Wh then CPU.
     property var apps: []
-    // {batt_min, ac_min, bright, cpu, wifi_min, bt_min, batt_wh, batt_w}
     property var why: ({})
-    // {n, wh, secs}
     property var sleep: ({})
-    // [{profile, mins}]
     property var profiles: []
-    // [{t, wh}], downsampled.
     property var curve: []
 
     readonly property string db: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/ummitos/battery.db"
@@ -36,9 +29,7 @@ Singleton {
 
     function refresh(): void {
         const now = Math.floor(Date.now() / 1000);
-        // "Since unplug" is the last battery stretch: from the last plugged-in minute before the latest battery one.
         const from = range === "unplug" ? "(SELECT coalesce(max(t), 0) FROM samples WHERE plugged = 1 AND t < (SELECT coalesce(max(t), 0) FROM samples WHERE plugged = 0))" : range === "day" ? String(now - 86400) : range === "week" ? String(now - 7 * 86400) : "0";
-        // Plugged-in minutes have no measured draw, so a fit of the battery minutes (watts = a + b * cpu) estimates them, once there is an hour of it.
         const sql = `CREATE TEMP VIEW f AS SELECT count(*) n, avg(watts) aw, avg(cpu) ac,
   coalesce((avg(watts * cpu) - avg(watts) * avg(cpu)) / nullif(avg(cpu * cpu) - avg(cpu) * avg(cpu), 0), 0) b
   FROM samples WHERE plugged = 0 AND watts > 0 AND cpu IS NOT NULL;
@@ -65,7 +56,6 @@ SELECT min(t) t, round(avg(energy_wh), 3) wh FROM samples WHERE t >= ${from}
         query.running = true;
     }
 
-    // On stdin, not as an argument: since sqlite 3.54 a dot command (.print) inside an argument is a syntax error, which emptied every part after the first.
     Process {
         id: query
 

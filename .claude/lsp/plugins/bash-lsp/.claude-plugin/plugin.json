@@ -1,0 +1,5 @@
+{
+  "name": "bash-lsp",
+  "description": "Bash language server (bash-language-server) for code intelligence and diagnostics",
+  "version": "1.0.0"
+}

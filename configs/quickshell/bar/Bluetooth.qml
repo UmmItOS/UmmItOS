@@ -5,7 +5,6 @@ import QtQuick.Layouts
 import Quickshell.Bluetooth as Bluez
 import ".."
 
-// Imported as Bluez: this file's name shadows the module.
 RowLayout {
     id: root
 
@@ -14,12 +13,10 @@ RowLayout {
     readonly property bool searching: root.on && (root.adapter?.discovering ?? false)
     readonly property var connectedDevice: [...Bluez.Bluetooth.devices.values].find(d => d.connected) ?? null
 
-    // Connected first, then the ones already paired, then by name.
     readonly property var devices: [...Bluez.Bluetooth.devices.values].sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired) || (a.name ?? "").localeCompare(b.name ?? ""))
 
     property bool popupOpen: false
 
-    // BlueZ reports a freedesktop icon class; the bar speaks Material.
     function glyph(device: var): string {
         switch (device.icon ?? "") {
         case "audio-headset":
@@ -66,7 +63,6 @@ RowLayout {
         id: hover
     }
 
-    // Every connected device, or why there is none.
     Tip {
         anchorItem: root
         rows: {
@@ -97,7 +93,6 @@ RowLayout {
         checked: root.on
         toggleVisible: root.adapter !== null
 
-        // Only while this flyout is open, so other screens' scans survive.
         Binding {
             target: root.adapter
             property: "discovering"
@@ -105,7 +100,6 @@ RowLayout {
             when: root.adapter !== null && root.popupOpen
         }
 
-        // Every empty case says which one it is.
         FlyoutEmpty {
             visible: !root.adapter || !root.on || root.devices.length === 0
             searching: root.searching
@@ -167,7 +161,6 @@ RowLayout {
                         }
                     }
 
-                    // Headphones report their own charge over BlueZ.
                     Text {
                         visible: row.modelData.connected && row.modelData.batteryAvailable
                         text: Math.round(row.modelData.battery * 100) + " %"
@@ -185,7 +178,6 @@ RowLayout {
 
                     Text {
                         visible: row.modelData.connected && !row.busy
-                        // Says what a click does.
                         text: row.hovered ? I18n.t("Disconnect") : I18n.t("Connected")
                         color: row.ink
 
@@ -214,7 +206,6 @@ RowLayout {
                 }
 
                 MouseArea {
-                    // BlueZ will not connect a device it has not bonded with.
                     onClicked: {
                         if (row.modelData.connected)
                             row.modelData.disconnect();
@@ -224,7 +215,6 @@ RowLayout {
                             row.modelData.pair();
                     }
 
-                    // Under the content, so the forget button gets its own click.
                     z: -1
                     anchors.fill: parent
                     enabled: !row.busy

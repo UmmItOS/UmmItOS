@@ -2,7 +2,6 @@ import Quickshell
 import QtQuick
 import QtQuick.Layouts
 
-// A flyout's scrolling device list: rows diff in place and the view stays on top while the list reorders.
 ListView {
     id: list
 
@@ -10,7 +9,6 @@ ListView {
     property bool searching: false
     property string searchText
 
-    // Rows moving to the top (the connected one) otherwise scroll it out of view.
     property bool atTop: true
 
     onMovementEnded: atTop = atYBeginning
@@ -27,12 +25,10 @@ ListView {
     spacing: Theme.spacing.extraSmall
     boundsBehavior: Flickable.StopAtBounds
 
-    // ScriptModel diffs, so surviving rows are kept, not rebuilt.
     model: ScriptModel {
         values: list.values
     }
 
-    // Discovery takes seconds; until then only known entries show.
     footer: FlyoutSearching {
         width: list.width
         searching: list.searching

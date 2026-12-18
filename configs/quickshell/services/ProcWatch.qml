@@ -5,8 +5,6 @@ import Quickshell.Io
 import QtQuick
 import ".."
 
-// Warns about one process that keeps the CPU or GPU busy; never kills it. Polls always (a monitor),
-// unlike SysInfo, which polls only while something on screen shows it.
 Singleton {
     id: root
 
@@ -15,9 +13,7 @@ Singleton {
     property var hogs: []
     readonly property var top: hogs[0] ?? null
 
-    // pid -> { streak }
     property var seen: ({})
-    // The sampler would not start (~/script lacks it); the health check reports that, so stop retrying.
     property bool missing: false
 
     function update(lines: var): void {
@@ -62,7 +58,6 @@ Singleton {
     }
 
     Timer {
-        // Not gated on the sampler: a running flag that drops and rises would fire triggeredOnStart back to back.
         onTriggered: if (!sampler.running)
             sampler.running = true
 
@@ -75,7 +70,6 @@ Singleton {
     Process {
         id: sampler
 
-        // A failed start never emits started or exited, only running going false.
         property bool began: false
 
         onStarted: began = true

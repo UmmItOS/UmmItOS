@@ -5,7 +5,7 @@ Super+Return opens a full-screen search over installed apps; Enter launches the 
 ## Sub-features
 
 - `launch-open`: the launcher (`ummitos-launcher`) opens with focus in its search field.
-- `launch-search`: typing filters the list, ranking name prefix, then word start, then substring, then keywords.
+- `launch-search`: typing filters the list, ranking name prefix, then word start (a literal `" " + query` in the name), then substring, then generic name plus keywords; ties sort by launch count, then name.
 - `launch-run`: Enter starts the top match and closes the launcher.
 - `launch-clipboard`: the clipboard view (`ummitos-clipboard`) lists the cliphist entries.
 
@@ -32,7 +32,7 @@ Steps (all proven 2026-10-29):
 
 ## Gotchas
 
-- Desktop entries come from `/usr/share/applications`. The fake HOME has none of its own.
+- Desktop entries come from `DesktopEntries.applications` (the stack sets `XDG_DATA_DIRS=/usr/local/share:/usr/share`). The fake HOME has none of its own.
 - kitty runs zsh, which shows its new-user wizard in the fake HOME. Close kitty with the steps above; a plain close leaves a confirmation prompt open, and that window then shrinks later screens, which made the QR scan fail.
 - Launch counts go to the fake HOME's state path, not to the real `~`.
 - With no cliphist database, the clipboard view shows "Clipboard is empty". If clipboard history is turned off, it reads "Clipboard history is off" instead.

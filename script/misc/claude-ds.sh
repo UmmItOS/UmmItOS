@@ -1,10 +1,5 @@
 #!/usr/bin/env bash
-# Claude Code on another provider (DeepSeek), set up from one file that Settings → Agent writes.
-# Usage: claude-ds.sh [claude's arguments]
-# In ~/.zshrc: claude-ds() { ~/script/misc/claude-ds.sh "$@"; }
-# Style: https://style.ysap.sh/
 
-# ds (DeepSeek) or glm (claude-glm.sh): each has its own file, so a key only goes to its own service.
 provider=${CLAUDE_PROVIDER:-ds}
 [[ $provider == @(ds|glm) ]] || { echo "claude-ds: unknown provider" >&2; exit 1; }
 unset CLAUDE_PROVIDER
@@ -17,7 +12,6 @@ die() {
 
 [[ -r $conf ]] || die 'not set up yet'
 
-# Read as data, never sourced: only these names, each value taken as it is written.
 base=
 token=
 while IFS= read -r line || [[ -n $line ]]; do
@@ -38,10 +32,8 @@ while IFS= read -r line || [[ -n $line ]]; do
 	[[ -n $value ]] && export "$name=$value"
 done < "$conf"
 
-# The token goes to this address, so nothing but https.
 [[ $base == https://?* ]] || die 'the address must start with https://'
 [[ -n $token ]] || die 'no key saved'
 
-# A real Anthropic key from the shell would otherwise go to the other service.
 unset ANTHROPIC_API_KEY
 exec claude "$@"

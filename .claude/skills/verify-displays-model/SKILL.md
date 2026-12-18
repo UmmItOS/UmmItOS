@@ -34,11 +34,11 @@ Covered, with the line numbers the model's comments cite:
 - `configs/quickshell/displays/DisplaysWindow.qml`: Escape and the outside click set `Displays.open = false` (97, 105), which reverts; Revert and Keep buttons (474, 484); card clicks and keys call `Displays.apply` (116, 189, 286).
 - `configs/quickshell/background/Background.qml:46` opens the panel.
 
-**Sync commit: `d236e01`.** At that commit the model describes the files above. Move it forward only after you have read every change to them since this commit and confirmed the model still describes them.
+**Sync commit: `086e2a1`** (read through the changes since `d236e01` on 2026-12-10). At that commit the model describes the files above. Move it forward only after you have read every change to them since this commit and confirmed the model still describes them.
 
 How the model maps the code:
 
-- Each action is one QML handler taken whole (QML runs one at a time). `Tick` is one second: the Timer's count-down, the file's age, and each watchdog's `sleep`.
+- Each action is one QML handler taken whole (QML runs one at a time). `Tick` is one second: the Timer's count-down (`Theme.duration.second`, fixed 1000 ms; before `df27706` it was `extraLarge`, which is 0 when reduce-motion or power saving is on, so the countdown ran at once and `seconds` divided by zero; the model's assumption now holds in every mode), the file's age, and each watchdog's `sleep`.
 - `layout` is what Hyprland really has; `seen` is `root.outputs`, the shell's cached read. `snapLayout` is what `root.snapshot` holds. `fileContent` is what the revert file restores. `"orig"` is the layout before the first change, `"chg"` any changed one.
 - `running` and `queued` are the runner Process and `root.queued` (the latest queued command wins, as in `run()`). `revorig` and `revchg` are restores to those two layouts.
 - `wd` holds one entry per detached `rescue()`; a fired one restores only if the file exists and is at least `Seconds` old. At shell start `rescue(0, 0)` restores any file at once (`Restart`).

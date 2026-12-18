@@ -2,14 +2,14 @@
 
 ## What it is
 
-The first card in the desktop widget column (top right, under the bar): the place, the temperature, today's range and the next hours from wttr.in. The column holds the weather, Now playing and DeepSeek cards, and closes up around whichever are hidden.
+The first card in the desktop widget column (top right, under the bar): the place, the temperature, today's range and the next hours from wttr.in. The column holds the weather, Now playing, DeepSeek, Countdown and Claude usage cards, in that order, and closes up around whichever are hidden.
 
 ## Sub-features
 
 - `weather-show`: with a place set, the card shows the place, the temperature, the condition with high and low, and five hourly slots. With no place, it is hidden.
 - `weather-switch`: the right-click menu's "Weather card" switch sets `weather=` in `desktop.conf`.
 - `column-collapse`: a hidden card leaves the column, so the cards under it move up into its place; a card that fades out slides the others up (`desktop/Widgets.qml`, `move` transition).
-- `column-dodge`: the column steps below a notification toast at the top right.
+- `column-dodge`: the column steps below a notification toast at the top right, and left for a bar dropdown or the open notification panel. Windows cover the column (Bottom layer): shoot on an empty workspace, or the card looks missing.
 
 ## How to get to it (user POV)
 
@@ -27,5 +27,5 @@ Steps (proven 2026-11-27). Read each card's top and bottom by pixels down the co
 
 ## Gotchas
 
-- The start-up health-check toast sits at the top right, and the column steps below it; dismiss it with `ipc.sh notifications clear` after it arrives, or count it as the first span.
+- The start-up health-check toast sits at the top right, and the column steps below it; click it closed, or count it as the first span (`notifications clear` empties history only; it does not dismiss live critical toasts).
 - wttr.in can be slow or refuse; the card stays hidden until an answer arrives.

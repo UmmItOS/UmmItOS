@@ -5,25 +5,18 @@
  * @source https://github.com/CapnKitten/BetterDiscord/blob/master/Themes/Material-Discord
  */
 
-/* ===== Base: latest Material Discord (live upstream) =====
-   Material You addon intentionally NOT imported — it desaturates the whole
-   palette to a washed grey-purple. We drive colours explicitly below. */
 @import url("https://capnkitten.github.io/BetterDiscord/Themes/Material-Discord/css/source.css");
 
 :root {
-    /* APP FONT */
     --app-font: "Google Sans Flex";
     --app-font-width: 100;
     --app-font-roundness: 100;
 
-    /* Full saturation (the Material You addon used to set this) */
     --saturation-factor: 1;
 
-    /* Title bar wordmark: first part bold, second regular (Material Discord draws "MaterialDiscord") */
     --app-watermark-one: "UmmIt";
     --app-watermark-two: "OS";
 
-    /* ACCENT → UmmItOS purple (#a78bfa ≈ hsl(255,92%,76%)) */
     --accent-hue: 255;
     --accent-saturation: 88%;
     --accent-lightness: 73%;
@@ -58,12 +51,7 @@
     --scrollbar-thin-width: 6px;
 }
 
-/* ============================================================
-   UmmItOS surfaces — SOLID violet-tinted near-black (readable).
-   Overrides Material You so the palette is consistent.
-   ============================================================ */
 .theme-dark {
-    /* Backgrounds — deep, solid, layered (darkest rail → lighter panels) */
     --main-alt: hsl(260,18%,4%);
     --main-color: hsl(260,15%,6%);
     --chat-color: hsl(260,15%,6%);
@@ -98,7 +86,6 @@
 
     --separator-color: hsl(255,30%,80%,0.09);
 
-    /* Text — high contrast for readability (neutral, not purple-tinted) */
     --header-primary: hsl(0,0%,100%);
     --header-secondary: hsl(0,0%,80%);
     --text-normal: hsl(0,0%,94%);
@@ -111,10 +98,6 @@
     --channel-text-area-placeholder: hsl(0,0%,58%);
 }
 
-/* ============================================================
-   Tasteful blur on floating overlays only (always readable —
-   they sit over the app with a dark translucent backing).
-   ============================================================ */
 [class*="menu_"],
 [class*="submenu"],
 [class*="colorPickerCustom"],
@@ -127,16 +110,12 @@
     border: 1px solid hsl(255,35%,80%,0.08) !important;
 }
 
-/* The elegant blur: frost the scrim behind modals (Settings, pickers,
-   image viewer). Content sits on an opaque card above, so readability
-   is untouched — this is the premium "glass backdrop" effect. */
 [class*="backdrop_"] {
     background-color: hsl(260,24%,3%,0.55) !important;
     backdrop-filter: blur(14px) saturate(1.2) !important;
     -webkit-backdrop-filter: blur(14px) saturate(1.2) !important;
 }
 
-/* Purple selection / mention polish */
 [class*="selected_"] [class*="link_"],
 [class*="mention"] {
     color: hsl(255,82%,80%);

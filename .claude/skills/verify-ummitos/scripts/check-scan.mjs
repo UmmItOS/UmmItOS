@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// check-scan.mjs: the QR panel must name the host a browser opens. Runs Scan.qml's own describe()
-// on tricky links and compares its Host field with WHATWG URL parsing (what Firefox and Chromium use).
-// Usage: node .claude/skills/verify-ummitos/scripts/check-scan.mjs   (exit 0 = all agree)
 import { lift } from "./lift.mjs";
 
 const describe = lift("configs/quickshell/scan/Scan.qml", ["decode", "pairs", "describe"]);

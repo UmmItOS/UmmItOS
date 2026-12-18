@@ -5,7 +5,7 @@
 
 UmmItOS is an Arch Linux + Hyprland desktop, packaged as a terminal installer and a dotfiles bundle. Its desktop shell is written in QML on Quickshell: the bar, notifications, launcher, lock screen, settings and more, in English, written Cantonese and Taiwanese Mandarin.
 
-**Latest release:** [v1.12.1](https://github.com/UmmItOS/UmmItOS/releases/tag/v1.12.1). Every version is on the [releases page](https://github.com/UmmItOS/UmmItOS/releases).
+**Latest release:** [v1.13.0](https://github.com/UmmItOS/UmmItOS/releases/tag/v1.13.0). Every version is on the [releases page](https://github.com/UmmItOS/UmmItOS/releases).
 
 ## Documentation
 
@@ -23,4 +23,4 @@ If you like these dotfiles, please leave a star — it keeps me motivated to mai
 
 ## License
 
-GPLv3. See [LICENSE](./LICENSE).
+AGPLv3. See [LICENSE](./LICENSE).

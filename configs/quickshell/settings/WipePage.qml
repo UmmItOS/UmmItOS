@@ -8,7 +8,6 @@ import ".."
 ColumnLayout {
     id: page
 
-    // What is ticked to be wiped, and how many times it is overwritten.
     property var picks: ({
             ocr: true,
             battery: true,
@@ -95,7 +94,6 @@ ColumnLayout {
 
     readonly property var chosen: kinds.filter(k => picks[k.key]).map(k => k.key)
 
-    // File systems that write a changed block somewhere new, so the old one lives on.
     readonly property bool copyOnWrite: ["btrfs", "zfs", "f2fs", "bcachefs", "nilfs2"].includes(Settings.traceFs)
 
     function pick(key: string, on: bool): void {

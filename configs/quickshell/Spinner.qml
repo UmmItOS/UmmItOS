@@ -1,6 +1,5 @@
 import QtQuick
 
-// Separate from the icon: RotationAnimation leaves `rotation` tilted.
 MaterialIcon {
     id: root
 

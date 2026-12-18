@@ -1,6 +1,5 @@
 #version 440
 
-// The source with its left and right edges faded to nothing; `showLeft` and `showRight` say how much of each fade shows, `edge` is its width as a share of the whole. Premultiplied.
 
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;

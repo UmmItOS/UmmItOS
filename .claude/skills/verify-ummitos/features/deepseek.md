@@ -2,13 +2,13 @@
 
 ## What it is
 
-A card in the desktop widget column (top right, under the weather card) with the DeepSeek account balance. It is off until its switch is turned on, in the desktop right-click menu or on Settings → Misc. The key is pasted on Settings → Misc, and the same page picks CNY or USD.
+A card in the desktop widget column (top right, below the weather and Now playing cards) with the DeepSeek account balance. It is off until its switch is turned on, in the desktop right-click menu or on Settings → Misc. The key is pasted on Settings → Misc, and the same page picks CNY or USD.
 
 ## Sub-features
 
 - `ds-switch`: the "DeepSeek balance" row of the right-click menu, or the same row on Settings → Misc, flips `deepseek=` in `desktop.conf` between `0` (the default) and `1`.
 - `ds-nokey`: with the switch on and no key file, the card shows "DeepSeek" and "Add your DeepSeek API key in Settings, Misc."
-- `ds-bad-key`: a pasted key with anything but letters, digits, `.`, `_` or `-` (or under 8 characters) is refused: the hint turns red, "That does not look like a key.", and no file is written.
+- `ds-bad-key`: a pasted key with anything but letters, digits, `.`, `_` or `-`, under 8 characters or over 200 is refused: the hint turns red, "That does not look like a key.", and no file is written.
 - `ds-key-save`: a good key plus Enter writes `deepseek.key` with mode `600`, clears the field (it never shows a saved key), changes the hint to "A key is saved…" and shows "Remove the key".
 - `ds-ok`: with a key and a good answer, the card shows the total ("¥110.00") and "Granted 10.00 · Topped up 100.00".
 - `ds-interval`: the "Read the balance every" row (15 s, 30 s, 1 min, 5 min, 10 min; saved as `deepseeksec=`, 60 s by default) sets how often the card reads the balance while it shows.
@@ -51,7 +51,7 @@ Steps (proven 2026-11-27, at 1920×1080):
 
 `C` is the stack's own config folder: `C=$(.claude/skills/verify-ummitos/scripts/run.sh sh -c 'echo "$HOME"')/.config/ummitos`.
 
-- **Open the page.** `ipc.sh settings toggle`, then `ipc.sh settings page 10` (Misc). Click with `hyprctl dispatch 'hl.dsp.cursor.move({ x = X, y = Y })'` and `run.sh wlrctl pointer click left`. Positions: the card switch (893, 367), the key field (755, 431), "Remove the key" (850, 488, only with a key saved). With no key saved, "15 s" is at (628, 487) and USD at (835, 552); a saved key adds the Remove row, so they move to (628, 537) and (835, 602).
+- **Open the page.** `ipc.sh settings toggle`, then `ipc.sh settings page 10` (Misc). Click with `hyprctl dispatch 'hl.dsp.cursor.move({ x = X, y = Y })'` and `run.sh wlrctl pointer click left`. Positions (re-measured 2026-12-10): the card switch (893, 699). After the click, scroll the page with the pointer over it (`run.sh wlrctl pointer scroll 600 0`); then the key field is at (755, 760). With no key saved, "15 s" is at (628, 818) and USD at (833, 885); a saved key adds the "Remove the key" row, so they move to (628, 868) and (833, 933).
 - **Switch and no key.** Click the switch: `grep deepseek $C/desktop.conf` shows `deepseek=1`, and within about 2 s the card shows the hint (`shot.sh`).
 - **Bad key.** Click the key field, `run.sh wtype 'bad"key-12345'`, `run.sh wtype -k Return`: the red hint shows and `$C/deepseek.key` does not exist.
 - **Good key.** `run.sh wtype -M ctrl a -m ctrl`, `-k BackSpace`, `run.sh wtype 'sk-TESTKEY-1234567890'`, `-k Return`, wait 3.5 s. `stat -c %a` on the file says `600` and it holds that line. The card shows "¥110.00".
@@ -66,6 +66,6 @@ Steps (proven 2026-11-27, at 1920×1080):
 ## Gotchas
 
 - The start-up health-check toast sits top right and pushes the column down, so crop below it when reading a screenshot.
-- In the right-click menu, seven Down presses land on "Claude Code usage", not on the DeepSeek row; it takes eight.
+- In the right-click menu, seven Down presses land on "Claude Code usage" and eight on "Antigravity usage"; the DeepSeek row takes nine.
 - `desktop.conf` is read once at start and the stack does not reload on `touch`, so set the switch through the UI, not by writing the file.
 - Never put a real key in the stack: the fake HOME is deleted by `down.sh`, but the request would still leave the machine.

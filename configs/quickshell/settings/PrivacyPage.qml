@@ -4,7 +4,6 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-// What clipboard history remembers, and when it forgets.
 ColumnLayout {
     id: page
 

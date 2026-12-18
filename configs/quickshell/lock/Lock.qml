@@ -8,12 +8,10 @@ import QtQuick
 import QtMultimedia
 import ".."
 
-// The lock's state and its password check. The surfaces only draw it.
 Singleton {
     id: root
 
     property bool locked: false
-    // The lock in an ordinary window, to work on its look.
     property bool previewing: false
     readonly property bool shown: locked || previewing
 
@@ -22,29 +20,21 @@ Singleton {
     property bool checking: false
     property bool failed: false
     property int attempts: 0
-    // After the second wrong password: a live camera view of whoever is there, and when.
     property bool intruder: false
-    // The view on the screen in use; the camera draws straight into it, with no delay.
     property var cameraView: null
     readonly property bool recording: camera.item?.recorder.recorderState === MediaRecorder.RecordingState
-    // From record() until the clip is written; keeps the camera loaded that long.
     property bool filming: false
-    // The alarm loops while the warning is up; set by hand, since the loop's restart would break a binding.
     readonly property bool sirenOn: intruder && shown
     property string intruderAt: ""
-    // Held only until PAM asks for it.
     property string pending: ""
     property bool checkLocked: false
 
-    // ~/.face when there is one, the bundled picture otherwise.
     property bool hasFace: false
     readonly property url face: hasFace ? "file://" + Quickshell.env("HOME") + "/.face" : Qt.resolvedUrl("avatar.webp")
 
-    // PPM, not PNG: PNG took ~0.6s a screen and read as lag.
     readonly property string shotDir: Quickshell.env("XDG_RUNTIME_DIR") + "/ummitos-lock"
     property int shot: 0
     property bool preparing: false
-    // Gates the preload, or the last lock's deleted files count as loaded.
     property bool captured: false
 
     signal wrong
@@ -53,19 +43,16 @@ Singleton {
         return "file://" + shotDir + "/" + screenName + ".ppm?" + shot;
     }
 
-    // Photograph every screen, then run `then`.
     function capture(then: var): void {
         preparing = true;
         captured = false;
         grab.then = then;
-        // The wake's black curtain is already up: reuse the picture it took before it.
         const pic = Wake.dark > 0 && Wake.shot > 0 ? 'cp "' + Wake.shotDir + '/$o.ppm"' : 'timeout 2 grim -t ppm -o "$o"';
         grab.command = ["sh", "-c", 'mkdir -p -m 700 "$1" && d="$1" && shift && ok=0 && for o; do ' + pic + ' "$d/$o.ppm" || ok=1; done; exit $ok', "sh", shotDir, ...Quickshell.screens.map(s => s.name)];
         grab.running = true;
     }
 
     function lock(): void {
-        // Mid-unlock (the lid closing right after the password): stay locked.
         if (locked && unlocking) {
             release.stop();
             unlocking = false;
@@ -135,7 +122,6 @@ Singleton {
         failed = true;
         attempts++;
         wrong();
-        // The second wrong password: an alarm, a webcam clip of them kept on this machine, and the screen turns to a warning.
         if (attempts === 2) {
             intruder = true;
             intruderAt = Qt.formatDateTime(new Date(), "HH:mm:ss");
@@ -163,7 +149,6 @@ Singleton {
 
         property var then: null
 
-        // Lock even if the picture failed, over the plain wallpaper.
         onExited: code => {
             if (code !== 0) {
                 root.shot = 0;
@@ -176,7 +161,6 @@ Singleton {
         }
     }
 
-    // Decoded before the lock shows, or it opens on the plain wallpaper.
     Instantiator {
         id: preload
 
@@ -188,13 +172,11 @@ Singleton {
             onStatusChanged: root.readyCheck()
 
             asynchronous: true
-            // Fills the cache LockContent reads; released after unlocking.
             cache: true
             source: root.captured && root.shot > 0 && (root.locked || root.preparing) ? root.shotOf(modelData.name) : ""
         }
     }
 
-    // Never keeps the lock waiting on a picture for long.
     Timer {
         id: waitLimit
 
@@ -222,7 +204,6 @@ Singleton {
         interval: Theme.duration.expressiveDefaultSpatial
     }
 
-    // A private PAM stack: no /etc/pam.d file needed.
     PamContext {
         id: pam
 
@@ -247,7 +228,6 @@ Singleton {
             release.restart();
         }
 
-        // A no-op after completed(); kept so an error with no completed() cannot leave it checking.
         onError: root.fail()
 
         configDirectory: Quickshell.shellDir + "/lock/pam"
@@ -267,7 +247,6 @@ Singleton {
             root.preview();
         }
 
-        // The intruder alarm in the preview, to see and hear it, with a real clip kept in memory only.
         function alarm(): void {
             if (root.locked)
                 return;
@@ -288,14 +267,12 @@ Singleton {
         onExited: if (root.sirenOn)
             Qt.callLater(() => siren.running = root.sirenOn)
 
-        // Stopping this ends only its own process, so that becomes the player ($$) and the loop ends with it.
         command: ["sh", "-c", 'while kill -0 $$ 2>/dev/null; do wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; v=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ | cut -d" " -f2); awk -v v="$v" -v f="$2" "BEGIN { exit !(v < f) }" && wpctl set-volume @DEFAULT_AUDIO_SINK@ "$2"; sleep 1; done & exec pw-play "$1"', "sh", Sounds.dir + "/intruder", String(Theme.lock.sirenVolume)]
     }
 
     Process {
         id: intruderShot
 
-        // A preview's clip stays in memory; a real one is kept.
         property bool preview: false
 
         command: ["sh", "-c", 'd=$(readlink -f "$1"); for s in "$d/../../script/misc/intruder.sh" "$HOME/script/misc/intruder.sh"; do [ -x "$s" ] && exec "$s" "$2"; done', "sh", Quickshell.shellDir, preview ? "--preview" : ""]
@@ -313,7 +290,6 @@ Singleton {
         }
     }
 
-    // Loaded only while needed: Qt holds the device open for as long as a Camera exists.
     Loader {
         id: camera
 
@@ -329,7 +305,6 @@ Singleton {
                     if (recorderState !== MediaRecorder.StoppedState)
                         return;
                     root.filming = false;
-                    // The preview's clip was only to look at.
                     if (intruderShot.preview)
                         Quickshell.execDetached(["rm", "-rf", Quickshell.env("XDG_RUNTIME_DIR") + "/ummitos-intruder-preview"]);
                 }

@@ -3,23 +3,17 @@ import Quickshell.Io
 import QtQuick
 import ".."
 
-// One provider's file, which claude-ds or claude-glm reads (script/misc/), as Settings → Agent shows and changes it.
 Scope {
     id: root
 
-    // "ds" or "glm": the file's and the command's name. Fixed for each instance, so a key cannot land in the other file.
     required property string name
-    // The models offered, and what a new file starts from.
     required property var models
     required property var defaults
     readonly property string file: (Quickshell.env("XDG_CONFIG_HOME") || Settings.home + "/.config") + "/ummitos/claude-" + root.name + ".conf"
-    // The file's text; it holds the key, which no field shows again.
     property string text: ""
     readonly property var values: root.parse(root.text)
-    // The last write failed, so what the page shows is not in the file.
     property bool failed: false
     readonly property bool tokenSaved: (root.values.ANTHROPIC_AUTH_TOKEN ?? "") !== ""
-    // NAME=value lines; a later line wins, one pair of quotes comes off. The same rules as the script.
     function parse(text: string): var {
         const out = {};
         for (const line of text.split("\n")) {
@@ -35,12 +29,10 @@ Scope {
         return out;
     }
 
-    // The known choices, and the saved one when it was typed into the file by hand.
     function choices(known: var, current: string): var {
         return current === "" || known.indexOf(current) >= 0 ? known : known.concat([current]);
     }
 
-    // The text with `changes` made: lines replaced where they are, new ones at the end, "" removes. The rest is kept.
     function compose(text: string, changes: var): string {
         const done = {};
         const out = [];
@@ -64,7 +56,6 @@ Scope {
         return out.length ? out.join("\n") + "\n" : "";
     }
 
-    // Why a value cannot be saved, in English for I18n.t, or "".
     function problem(name: string, value: string): string {
         if (name === "ANTHROPIC_BASE_URL")
             return /^https:\/\/[^\s"'\/]+[^\s"']*$/.test(value) ? "" : "The address must start with https://.";
@@ -75,7 +66,6 @@ Scope {
         return /^[^\s"'\x00-\x1f]{1,100}$/.test(value) ? "" : "Use one word, without spaces or quotes.";
     }
 
-    // Saves one value under every name given. Returns why not, or "".
     function set(names: var, value: string): string {
         const v = value.trim();
         const why = root.problem(names[0], v);
@@ -118,7 +108,6 @@ Scope {
         }
     }
 
-    // Through stdin so no process list shows the key, readable by this user only, and whole or not at all.
     Process {
         id: saver
 
@@ -140,7 +129,6 @@ Scope {
             if (pending)
                 save();
             else if (root.failed)
-                // Show what the file really holds again.
                 view.reload();
         }
     }
