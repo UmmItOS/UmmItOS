@@ -40,6 +40,13 @@ Singleton {
             command: ["hyprctl", "dispatch", "exit", "1"]
         },
         {
+            id: "soft-reboot",
+            icon: "autorenew",
+            label: "Soft reboot",
+            key: "f",
+            command: ["systemctl", "soft-reboot"]
+        },
+        {
             id: "reboot",
             icon: "restart_alt",
             label: "Reboot",
