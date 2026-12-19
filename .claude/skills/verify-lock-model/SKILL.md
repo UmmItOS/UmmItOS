@@ -29,12 +29,12 @@ It needs `java` (any recent JRE). The first run downloads TLC (`tla2tools.jar` v
 
 ## Coverage
 
-Covered, with the line numbers the model's comments cite:
+Covered, with the current line numbers (comments in `LockModel.tla` were stripped by `b0622a3`):
 
-- `configs/quickshell/lock/Lock.qml`: `lock()` (67) and its `take` callback, `capture()` (57), `preview()` (90), `readyCheck()` (100), `release2()` (112), `submit()` (119), `fail()` (130), grab `onExited` (167), `waitLimit` (199), the `release` Timer (213), PAM `onCompleted`/`onError` (236, 251), `checkLocked`, the `lock` IpcHandler.
-- `configs/quickshell/lock/LockContent.qml`: the password field's Return calls `Lock.submit()` whenever the lock or the preview shows; nothing disables it while `unlocking`.
+- `configs/quickshell/lock/Lock.qml`: `lock()` (55) and its `take` callback, `capture()` (46), `preview()` (77), `readyCheck()` (87), `release2()` (99), `submit()` (106), `fail()` (117), grab `onExited` (152), `waitLimit` (181), the `release` Timer (194), PAM `onCompleted`/`onError` (217, 231), `checkLocked` (30), the `lock` IpcHandler (237).
+- `configs/quickshell/lock/LockContent.qml`: the password field's Return calls `Lock.submit()` (366) whenever the lock or the preview shows; nothing disables it while `unlocking`.
 
-**Sync commit: `086e2a1`** (read through the changes since `d236e01` on 2026-12-10: the clock re-read on waking and the spectrum opacity in `LockContent.qml` and `LockSpectrum.qml` touch none of the guarded state). At that commit the model describes the files above. Move it forward only after you have read every change to them since this commit and confirmed the model still describes them.
+**Sync commit: `54d43e8`** (read through the changes since `086e2a1` on 2026-12-19: `b0622a3` removed comments only, no code line changed in the covered files, and `tla2tools.jar` `v1.8.0` digest was updated after matching GitHub's 2026-12-16 upload). At that commit the model describes the files above. Move it forward only after you have read every change to them since this commit and confirmed the model still describes them.
 
 How the model maps the code:
 

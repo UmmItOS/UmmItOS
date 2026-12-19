@@ -28,13 +28,13 @@ Bounds: 2 picks, 1 shell death per run, `Seconds` = 2 ticks (the code uses 15; o
 
 ## Coverage
 
-Covered, with the line numbers the model's comments cite:
+Covered, with the current line numbers (comments in `DisplaysModel.tla` were stripped by `b0622a3`):
 
-- `configs/quickshell/displays/Displays.qml`: `refresh()` (44), `run()` (51), `rescue()` (139), `sweep()` (144), `forget()` (148), `apply()` (152), `keep()` (166), `revert()` (173), `Component.onCompleted` (189), `onOpenChanged` (196), the Timer (206), `runner.onExited` (229), and the hardware-changed revert in `reader` (293).
-- `configs/quickshell/displays/DisplaysWindow.qml`: Escape and the outside click set `Displays.open = false` (97, 105), which reverts; Revert and Keep buttons (474, 484); card clicks and keys call `Displays.apply` (116, 189, 286).
-- `configs/quickshell/background/Background.qml:46` opens the panel.
+- `configs/quickshell/displays/Displays.qml`: `refresh()` (34), `run()` (41), `rescue()` (122), `sweep()` (126), `forget()` (130), `apply()` (134), `keep()` (145), `revert()` (151), `Component.onCompleted` (165), `onOpenChanged` (171), the Timer (180), `runner.onExited` (203), and the hardware-changed revert in `reader` (264).
+- `configs/quickshell/displays/DisplaysWindow.qml`: Escape and the outside click set `Displays.open = false` (90, 98), which reverts; Revert and Keep buttons (461, 471); card clicks and keys call `Displays.apply` (109, 178, 275).
+- `configs/quickshell/background/Background.qml:45` opens the panel.
 
-**Sync commit: `086e2a1`** (read through the changes since `d236e01` on 2026-12-10). At that commit the model describes the files above. Move it forward only after you have read every change to them since this commit and confirmed the model still describes them.
+**Sync commit: `54d43e8`** (read through the changes since `086e2a1` on 2026-12-19: `b0622a3` removed comments only, no code line changed in the covered files, and `tla2tools.jar` `v1.8.0` digest was updated after matching GitHub's 2026-12-16 upload). At that commit the model describes the files above. Move it forward only after you have read every change to them since this commit and confirmed the model still describes them.
 
 How the model maps the code:
 
