@@ -4,7 +4,7 @@ set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 spec=${1:-$here/LockModel.tla}
 version=v1.8.0
-sum=fdffef247f563ef6edbfd44958d2a82db79e7564e07cb673262d896353fa6713
+sum=b6cd3c359d6b9f5ee8af6699fb8e0e87606cbbff644954fbe79fd8f4b68da6f7
 jar=${XDG_CACHE_HOME:-$HOME/.cache}/ummitos-tla/tla2tools-$version.jar
 properties=(NoUnauthenticatedUnlock NoUnlockWhileLockPending LockRequestHonoured)
 
