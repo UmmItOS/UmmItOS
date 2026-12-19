@@ -21,7 +21,7 @@ RowLayout {
         };
         const rows = NetIfaces.list.map(i => ({
                     glyph: glyphs[i.kind],
-                    text: [i.kind, i.device, i.name === i.device ? "" : i.name].filter(p => p !== "").join(" · ")
+                    text: [i.kind, i.device, i.name === i.device ? "" : Settings.veil(i.name)].filter(p => p !== "").join(" · ")
                 }));
         for (const d of root.paired)
             rows.push({
@@ -56,7 +56,7 @@ RowLayout {
         Layout.alignment: Qt.AlignVCenter
         Layout.maximumWidth: Theme.bar.netName
         textFormat: Text.PlainText
-        text: NetIfaces.main ? (NetIfaces.main.kind === "LAN" ? I18n.t("LAN") : NetIfaces.main.name) : I18n.t("No network")
+        text: NetIfaces.main ? (NetIfaces.main.kind === "LAN" ? I18n.t("LAN") : Settings.veil(NetIfaces.main.name)) : I18n.t("No network")
         color: NetIfaces.main ? Theme.fg : Theme.urgent
         elide: Text.ElideRight
         font.family: Theme.font

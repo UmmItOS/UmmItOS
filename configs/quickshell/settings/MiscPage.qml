@@ -85,6 +85,19 @@ ColumnLayout {
     }
 
     SettingRow {
+        title: I18n.t("Mask mode")
+        hint: I18n.t("Hides your Wi-Fi name, user name and computer name in the bar, notices, lock screen, SAO menu and Settings, for a screenshot or a screen share.")
+
+        Toggle {
+            onToggled: Settings.setMask(!Settings.mask)
+
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            checked: Settings.mask
+        }
+    }
+
+    SettingRow {
         title: I18n.t("Power saving")
         hint: I18n.t("Below this battery level and not charging: no animations, no frame counter, no audio spectrum, no blur. They come back 5 points higher, or when you plug in.")
 

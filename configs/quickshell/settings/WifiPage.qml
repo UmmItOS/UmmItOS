@@ -137,7 +137,7 @@ ColumnLayout {
                     Text {
                         Layout.fillWidth: true
                         textFormat: Text.PlainText
-                        text: card.modelData.name
+                        text: Settings.veil(card.modelData.name)
                         elide: Text.ElideRight
                         color: Theme.fg
                         font.family: Theme.font

@@ -106,7 +106,7 @@ OverlayWindow {
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
-                text: win.bt ? BtAsk.name : WifiAsk.name
+                text: win.bt ? BtAsk.name : Settings.veil(WifiAsk.name)
                 color: Theme.fg
 
                 font {
