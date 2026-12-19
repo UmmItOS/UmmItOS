@@ -52,6 +52,7 @@ node $V/check-switcher.mjs         # Alt+Tab: its key table (never stays open on
 node $V/check-cheatsheet.mjs      # The cheat sheet: release binds hidden, the ring in Hyprland's border colours, neutral titles
 node $V/check-archinstall-config.mjs  # The archinstall config: only keys archinstall 4.5 reads, nothing private (disk, user, password)
 node $V/check-lock-clock.mjs        # The lock's clock is read again on waking (a suspend leaves it showing the old minute)
+node $V/check-wake-cursor.mjs       # After waking, the pointer is placed again where it is (a stale cursor plane is cleared)
 node $V/check-workspace-tidy.mjs   # The bar's tidy-workspaces button: its renumbering plan, its Lua, and that it has no hotkey
 node $V/check-doctor-docker.mjs  # The health check warns about a Docker health check every few seconds, on a stub docker
 node $V/check-powersave.mjs     # Power saving: when it turns on (battery, heat), what it stops, and no wait, division or loop breaks at 0

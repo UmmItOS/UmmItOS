@@ -544,6 +544,7 @@ Singleton {
         readonly property int wakeTrial: 400
         readonly property int micDebounce: 200
         readonly property int shotSettle: 400
+        readonly property int cursorSettle: 1500
         readonly property int spin: 900
         readonly property int glow: 1800
         readonly property int wake: 2400
