@@ -17,6 +17,7 @@ The package list is generated: `iso/packages.base` (releng without its installer
 - Every way to install: `archinstall`, `arch-install-scripts`, the cloning and bootloader tools, `install-menu.sh`, `setup.sh`, `install/`. To install, boot the official Arch ISO and run `archinstall --config-url https://raw.githubusercontent.com/UmmItOS/UmmItOS/master/install/archinstall/config.json`.
 - The login screen (`greetd`, `cage`), `base-devel`, `sudo`, `openssh`, speech support, and the first-run and `post-install.sh` flow (its marker is pre-set).
 - NVIDIA drivers. GPU support is `mesa`, `vulkan-radeon` and `vulkan-intel`.
+- SF Pro, Apple's font. The installer downloads it from Apple; the image does not, because the image would then carry Apple's font. The live desktop uses the fallback font, so its text looks different from an installed system.
 - The owner's wallpapers (about 258 MB). The image carries the pictures drawn for it, `iso/wallpaper/*.png`, copied to `~/.wallpaper` via `iso/copy-list`.
 
 The user is `ummitos`, logged in on tty1 without a password prompt, which starts Hyprland once. Its password is also `ummitos`, which the lock screen asks for. root cannot log in.
