@@ -34,7 +34,12 @@ echo "$SHA256  SF-Pro.dmg" | sha256sum -c --quiet - \
 mapfile -t fonts < <(find . -path '*/Library/Fonts/*' -type f \( -name '*.otf' -o -name '*.ttf' \))
 ((${#fonts[@]})) || { echo ':: No fonts found in the disk image.' >&2; exit 1; }
 
-sudo install -d -m 755 "$DEST"
-sudo install -m 644 "${fonts[@]}" "$DEST"/
+# Stage first, then move the folder into place: an interrupted copy never looks installed.
+stage=$DEST.new
+sudo rm -rf "$stage"
+sudo install -d -m 755 "$stage"
+sudo install -m 644 "${fonts[@]}" "$stage"/
+sudo rm -rf "$DEST"
+sudo mv "$stage" "$DEST"
 sudo fc-cache -f "$DEST"
 echo ":: Installed ${#fonts[@]} SF Pro files to $DEST."
