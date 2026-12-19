@@ -531,7 +531,7 @@ OverlayWindow {
                                 width: parent.width
                                 elide: Text.ElideRight
                                 textFormat: Text.PlainText
-                                text: Quickshell.env("USER")
+                                text: Settings.veil(Quickshell.env("USER"))
                                 color: Theme.sao.inkDeep
                                 font.family: win.family(text)
                                 font.pixelSize: Theme.fontSize.extraLarge

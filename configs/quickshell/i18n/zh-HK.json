@@ -664,6 +664,8 @@
     "%1, %2 pictures": "%1，%2 張圖",
     "Warn about heavy processes": "有程序食晒資源就提醒我",
     "When one process keeps the CPU above %1% or the GPU above %2% for %3 seconds, the bar says so. It never kills anything.": "當有個程序連續 %3 秒食晒超過 %1% CPU 或者 %2% GPU，列會話你知。唔會殺任何程序。",
+    "Mask mode": "遮蔽模式",
+    "Hides your Wi-Fi name, user name and computer name in the bar, notices, lock screen, SAO menu and Settings, for a screenshot or a screen share.": "喺列、通知、鎖定畫面、SAO 選單同設定入面遮住你嘅 Wi-Fi 名、用戶名同電腦名，截圖或者分享畫面時用。",
     "Heavy process": "重負載程序",
     "Used today %1": "今日用咗 %1",
     "DeepSeek balance history": "DeepSeek 餘額紀錄",

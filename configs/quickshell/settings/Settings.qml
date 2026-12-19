@@ -101,6 +101,7 @@ Singleton {
     property bool rulesReady: true
     readonly property string rulesFile: (Quickshell.env("XDG_CONFIG_HOME") || home + "/.config") + "/hypr/hyprland/windowrules.lua"
     property bool hogWarn: true
+    property bool mask: false
     property bool micListen: true
 
     property string shotFolder: ""
@@ -156,6 +157,15 @@ Singleton {
         writeDesktop();
     }
 
+    function setMask(on: bool): void {
+        mask = on;
+        writeDesktop();
+    }
+
+    function veil(text: string): string {
+        return mask && text !== "" ? "••••••" : text;
+    }
+
     function setFolder(path: string): bool {
         const p = path.trim().replace(/^~(?=\/|$)/, home).replace(/\/+$/, "");
         if (!p.startsWith("/"))
@@ -165,7 +175,7 @@ Singleton {
     }
 
     function writeDesktop(): void {
-        desktopConf.setText("activate=" + (activateShow ? 1 : 0) + "\nweather=" + (weatherShow ? 1 : 0) + "\nmic=" + (micListen ? 1 : 0) + "\nmedia=" + (mediaShow ? 1 : 0) + "\nfps=" + (fpsShow ? 1 : 0) + "\nhog=" + (hogWarn ? 1 : 0) + "\ndeepseek=" + (deepseekShow ? 1 : 0) + "\ndeepseekcur=" + deepseekCurrency + "\ndeepseeksec=" + deepseekSeconds + "\ncountdown=" + (countdownShow ? 1 : 0) + "\nclaude=" + (claudeShow ? 1 : 0) + "\nagy=" + (agyShow ? 1 : 0) + "\npowersave=" + powerSaveBelow + "\npowerhot=" + powerSaveHot + "\nperworkspace=" + (perWorkspace ? 1 : 0) + "\n");
+        desktopConf.setText("activate=" + (activateShow ? 1 : 0) + "\nweather=" + (weatherShow ? 1 : 0) + "\nmic=" + (micListen ? 1 : 0) + "\nmedia=" + (mediaShow ? 1 : 0) + "\nfps=" + (fpsShow ? 1 : 0) + "\nhog=" + (hogWarn ? 1 : 0) + "\ndeepseek=" + (deepseekShow ? 1 : 0) + "\ndeepseekcur=" + deepseekCurrency + "\ndeepseeksec=" + deepseekSeconds + "\ncountdown=" + (countdownShow ? 1 : 0) + "\nclaude=" + (claudeShow ? 1 : 0) + "\nagy=" + (agyShow ? 1 : 0) + "\npowersave=" + powerSaveBelow + "\npowerhot=" + powerSaveHot + "\nperworkspace=" + (perWorkspace ? 1 : 0) + "\nmask=" + (mask ? 1 : 0) + "\n");
     }
 
     function setActivate(on: bool): void {
@@ -486,6 +496,8 @@ Singleton {
                     root.fpsShow = line.slice(4) === "1";
                 else if (line.startsWith("hog="))
                     root.hogWarn = line.slice(4) !== "0";
+                else if (line.startsWith("mask="))
+                    root.mask = line.slice(5) === "1";
                 else if (line.startsWith("deepseek="))
                     root.deepseekShow = line.slice(9) === "1";
                 else if (line.startsWith("deepseekcur="))
@@ -623,6 +635,10 @@ Singleton {
     IpcHandler {
         function toggle(): void {
             root.toggle();
+        }
+
+        function masked(on: bool): void {
+            root.setMask(on);
         }
 
         function page(index: int): void {

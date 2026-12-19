@@ -29,9 +29,9 @@ Scope {
         }
         if (root.network !== root.lastNetwork) {
             if (root.network !== "")
-                Notifs.say("Wi-Fi", I18n.t("Wi-Fi connected"), root.network);
+                Notifs.say("Wi-Fi", I18n.t("Wi-Fi connected"), Settings.veil(root.network));
             else
-                Notifs.say("Wi-Fi", I18n.t("Wi-Fi disconnected"), root.lastNetwork);
+                Notifs.say("Wi-Fi", I18n.t("Wi-Fi disconnected"), Settings.veil(root.lastNetwork));
             root.lastNetwork = root.network;
         }
         const now = root.devices ? root.devices.split("\n") : [];

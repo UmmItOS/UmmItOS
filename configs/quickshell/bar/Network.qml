@@ -132,7 +132,7 @@ RowLayout {
         rows: [
             {
                 glyph: glyph.text,
-                text: root.plugged ? I18n.t("Wired network") : !root.wifi ? I18n.t("No Wi-Fi adapter") : !Networking.wifiEnabled ? I18n.t("Wi-Fi is off") : root.active ? I18n.t("Wi-Fi · %1").arg(root.active.name) : I18n.t("Wi-Fi · not connected")
+                text: root.plugged ? I18n.t("Wired network") : !root.wifi ? I18n.t("No Wi-Fi adapter") : !Networking.wifiEnabled ? I18n.t("Wi-Fi is off") : root.active ? I18n.t("Wi-Fi · %1").arg(Settings.veil(root.active.name)) : I18n.t("Wi-Fi · not connected")
             }
         ]
         wanted: hover.hovered && !root.popupOpen && !root.menuOpen
@@ -305,7 +305,7 @@ RowLayout {
                         Text {
                             Layout.fillWidth: true
                             textFormat: Text.PlainText
-                            text: row.modelData.name
+                            text: Settings.veil(row.modelData.name)
                             color: row.ink
                             elide: Text.ElideRight
 
