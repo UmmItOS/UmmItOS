@@ -13,7 +13,7 @@ if [[ -f $DEST/SF-Pro-Text-Regular.otf ]]; then
 fi
 
 for tool in curl 7z sha256sum fc-cache; do
-	command -v "$tool" > /dev/null || { echo "missing: $tool (install it with paru -S $tool)" >&2; exit 1; }
+	command -v "$tool" > /dev/null || { echo "missing: $tool (install its package: 7z comes from 7zip, fc-cache from fontconfig)" >&2; exit 1; }
 done
 
 work=$(mktemp -d)
