@@ -40,6 +40,10 @@ step_laptop() {
 	install_laptop_packages
 }
 
+step_font() {
+	bash ./install/sf-pro.sh
+}
+
 step_omz() {
 	bash ./install/oh-my-zsh.sh
 }
@@ -53,18 +57,19 @@ step_dm() {
 }
 
 define_steps() {
-	labels=('Main packages' 'GPU packages' 'Laptop packages' 'oh-my-zsh' 'Dotfiles' 'Login screen')
-	steps=(step_main step_gpu step_laptop step_omz step_dots step_dm)
+	labels=('Main packages' 'GPU packages' 'Laptop packages' 'SF Pro font' 'oh-my-zsh' 'Dotfiles' 'Login screen')
+	steps=(step_main step_gpu step_laptop step_font step_omz step_dots step_dm)
 	descs=(
 		'Hyprland, Quickshell, the apps'
 		'AMD graphics drivers'
 		'Brightness keys (brightnessctl)'
+		'Apple SF Pro, downloaded from Apple'
 		'zsh framework and plugins'
 		'Configs and scripts, asks first'
 		'greetd and the UmmItOS greeter'
 	)
-	picked=(1 1 1 1 1 1)
-	tags=('' '' '' '' '' '')
+	picked=(1 1 1 1 1 1 1)
+	tags=('' '' '' '' '' '' '')
 	if ! has_amdgpu; then
 		picked[1]=0
 		tags[1]='n/a'
