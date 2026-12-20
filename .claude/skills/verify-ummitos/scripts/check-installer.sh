@@ -127,8 +127,13 @@ stub sudo 'exit 0'
 stub git 'echo "$2" >> "$MK_LOG"; mkdir -p "${@: -1}"'
 stub makepkg 'echo "$*" >> "$MK_LOG"'
 rm -f "$work/mk.log"
-un "cd $work/cfg && export MK_LOG=$work/mk.log && source $src/lib/common.sh && command_exists() { return 1; } && check_paru" > /dev/null
+mkdir -p "$work/paru-tmp"
+un "cd $work/cfg && export MK_LOG=$work/mk.log TMPDIR=$work/paru-tmp && source $src/lib/common.sh && command_exists() { return 1; } && check_paru" > /dev/null
 check "unattended: paru comes from paru-bin, built with --noconfirm" "https://aur.archlinux.org/paru-bin.git 1f8f309d0a77ce6ff76d39900a0bc0a8b564cd71 -si --noconfirm" "$(paste -sd' ' "$work/mk.log" 2> /dev/null)"
+check "paru: no build folder is left behind after a good build" 0 "$(find "$work/paru-tmp" -mindepth 1 | wc -l)"
+stub makepkg 'exit 1'
+un "cd $work/cfg && export MK_LOG=$work/mk.log TMPDIR=$work/paru-tmp && source $src/lib/common.sh && command_exists() { return 1; } && check_paru" > /dev/null
+check "paru: no build folder is left behind after a failed build" 0 "$(find "$work/paru-tmp" -mindepth 1 | wc -l)"
 
 mkdir -p "$work/cfg/dest"
 echo stock > "$work/cfg/zshrc"
