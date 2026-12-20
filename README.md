@@ -9,7 +9,7 @@ UmmItOS is an Arch Linux + Hyprland desktop, packaged as a terminal installer an
 
 ## Documentation
 
-Everything you need to install, update and use UmmItOS is in this README. For the design, read [CLAUDE.md](./CLAUDE.md).
+How to install, update and use UmmItOS is at [docs.ummit.dev](https://docs.ummit.dev). For the design, read [CLAUDE.md](./CLAUDE.md).
 
 ## Contributing
 
