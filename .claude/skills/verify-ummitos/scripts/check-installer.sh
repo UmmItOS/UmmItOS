@@ -87,6 +87,41 @@ rm -f "$work/paru.log"
 un "export PARU_LOG=$work/paru.log; source $src/install/install-packages.sh; p=(a b); install_packages_with_paru p test" > /dev/null
 check "unattended: paru gets --noconfirm" "-S --needed --noconfirm a b" "$(cat "$work/paru.log" 2> /dev/null)"
 
+for module in i915 xe; do
+	stub lsmod "printf 'Module Size Used by\n$module 1 0\n'"
+	check "gpu: the $module module is an Intel GPU" 0 "$(PATH="$work/bin:$PATH" bash -c "source $src/lib/common.sh; has_intelgpu; echo \$?")"
+done
+stub lsmod "printf 'Module Size Used by\namdgpu 1 0\nxe_fake 1 0\n'"
+check "gpu: amdgpu is not an Intel GPU" 1 "$(PATH="$work/bin:$PATH" bash -c "source $src/lib/common.sh; has_intelgpu; echo \$?")"
+
+# the packages paru is asked for; arguments are exit statuses: amd intel nvidia multilib (0 means yes)
+gpu() {
+	rm -f "$work/paru.log"
+	un "export PARU_LOG=$work/paru.log; source $src/install/install-packages.sh; cd $src
+		has_amdgpu() { return $1; }; has_intelgpu() { return $2; }; has_nvidiagpu() { return $3; }; ensure_multilib() { return $4; }
+		install_gpu_packages" > /dev/null
+	[[ -f $work/paru.log ]] || return 0
+	tr ' ' '\n' < "$work/paru.log" | grep -v '^-'
+}
+count() { grep -c -x -- "$1" <<< "$2"; }
+only_amd=$(gpu 0 1 1 0)
+check "gpu: an AMD GPU gets the AMD drivers and no Intel ones" "1 0" "$(count extra/vulkan-radeon "$only_amd") $(count extra/vulkan-intel "$only_amd")"
+only_intel=$(gpu 1 0 1 0)
+check "gpu: an Intel GPU gets the Intel drivers and video decoding, no AMD ones" "1 1 0" "$(count extra/vulkan-intel "$only_intel") $(count extra/intel-media-driver "$only_intel") $(count extra/vulkan-radeon "$only_intel")"
+both=$(gpu 0 0 1 0)
+check "gpu: AMD and Intel together get both, and mesa only once" "1 1 1 1" "$(count extra/vulkan-radeon "$both") $(count extra/vulkan-intel "$both") $(count extra/mesa "$both") $(count multilib/lib32-mesa "$both")"
+check "gpu: no AMD or Intel GPU runs nothing" "" "$(gpu 1 1 1 0)"
+check "gpu: an Nvidia GPU beside an Intel one still gets the Intel drivers" "1" "$(count extra/vulkan-intel "$(gpu 1 0 0 0)")"
+no_multilib=$(gpu 1 0 1 1)
+check "gpu: without multilib only the 64-bit packages are asked for" "1 0" "$(count extra/vulkan-intel "$no_multilib") $(grep -c '^multilib/' <<< "$no_multilib")"
+
+steps_for() { # amd intel: the GPU step's tick, tag and description
+	un "source $src/lib/install-flow.sh; has_amdgpu() { return $1; }; has_intelgpu() { return $2; }; is_laptop() { return 0; }; define_steps; echo \"\${picked[1]}|\${tags[1]}|\${descs[1]}\"" | tail -n1
+}
+check "gpu step: ticked for an Intel GPU" "1||AMD and Intel graphics drivers" "$(steps_for 1 0)"
+check "gpu step: ticked for an AMD GPU" "1||AMD and Intel graphics drivers" "$(steps_for 0 1)"
+check "gpu step: off with neither GPU" "0|n/a|No AMD or Intel GPU here" "$(steps_for 1 1)"
+
 mkdir -p "$work/cfg"
 stub sudo 'exit 0'
 stub git 'echo "$2" >> "$MK_LOG"; mkdir -p "${@: -1}"'
