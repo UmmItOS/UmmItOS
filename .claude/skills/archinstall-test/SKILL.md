@@ -28,7 +28,7 @@ Everything goes to `iso/out/archinstall-test-<time>/` (git-ignored): `report.txt
 
 ## What is tested
 
-The status column says what `features/install-e2e.md` states. **measured** means a full passing run recorded there (most recently 2026-12-15 on HEAD `9d067e8`, `27 passed, 0 failed` twice on the 2026.12.01 ISO).
+The status column says what `features/install-e2e.md` states. **measured** means a full passing run recorded there (most recently 2026-12-20 on HEAD `63ea734`, `--all`: 36 passed, 0 failed, on the 2026.12.01 ISO; before that 2026-12-15 on `9d067e8`, `27 passed, 0 failed` twice).
 
 | Mode | Expectation | Checked by | Status |
 |---|---|---|---|
@@ -38,6 +38,7 @@ The status column says what `features/install-e2e.md` states. **measured** means
 | static | shellcheck passes on `install/archinstall/*.sh` | shellcheck | static |
 | static | `bash -n` passes on `install/archinstall/*.sh` | `bash -n` | static |
 | static | `install-e2e-config.py` compiles | `compile()` | static |
+| static | `gen-standard-config.py` compiles | `compile()` | static |
 | standard | The install exits 0 (`archinstall --silent </dev/null`) | `vm.sh install` | measured (2026-12-15, rc 0) |
 | standard | The disk mounts from a second ISO boot: `/dev/vda2` at `/`, `/dev/vda1` at `/boot` | `install-vm.sh exec` | measured (2026-12-15) |
 | standard | Hostname is `arch` | `/etc/hostname` | measured (2026-12-15) |
@@ -53,7 +54,7 @@ The status column says what `features/install-e2e.md` states. **measured** means
 | luks | The disk mounts from a second ISO boot: LUKS on `/dev/vda2` opens with the passphrase, `vol/root` at `/`, `vol/home` at `/home`, the ESP at `/boot/efi` | `cryptsetup`, `vgchange`, `mount` | measured (2026-12-15) |
 | luks | Hostname is `arch`; user `ummitos` is uid 1000 and in `wheel` | as standard | measured (2026-12-15) |
 | luks | `git`, `base-devel` and `curl` are installed | `pacman -Q` | measured (2026-12-15) |
-| luks | the same NvChad checks after the first boot as standard | as standard | not yet checked |
+| luks | the same NvChad checks after the first boot as standard | as standard | measured (2026-12-20, `--all` on `63ea734`, 36 passed) |
 | luks | GRUB is installed, `GRUB_ENABLE_CRYPTODISK=y`, `grub.cfg` exists | `pacman -Q grub`, `grep`, `test` | measured (2026-12-15) |
 | luks | The initramfs has `cryptsetup` | `lsinitcpio` | measured (2026-12-15) |
 | luks | `fstab` lists `/` and `/home` | `grep /etc/fstab` | measured (2026-12-15) |
