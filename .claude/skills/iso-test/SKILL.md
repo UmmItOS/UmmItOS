@@ -37,6 +37,7 @@ The run stops before the build if an ISO input has uncommitted changes: the buil
 | Personal data | no other user's home path in the live home; the git author address is not in the image | `image-checks.sh` |
 | Leftovers | no `.git` folders, `*.orig`, `*.rej`, `*.log`, `__pycache__`, key or `.env` files, private key text | `image-checks.sh` |
 | Boot media | BIOS and UEFI El Torito entries; volume label `UMMITOS_LIVE` | `image-checks.sh` |
+| Journal | the journal is volatile (in RAM), so changes are lost at shutdown | `image-checks.sh` |
 | Modes | `/etc/shadow` is `-r--------` (root only); `/root` is `drwxr-x---`; the live home belongs to uid 1000 | `image-checks.sh` |
 | Resources | the quickshell brand images are in the live home and none is empty | `image-checks.sh` |
 | Repo | `iso/work` and `iso/out` are git-ignored | `iso-test.sh` |
