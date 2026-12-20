@@ -63,10 +63,14 @@ Singleton {
         {
             name: "Agent",
             icon: "smart_toy"
+        },
+        {
+            name: "Cache",
+            icon: "cleaning_services"
         }
     ]
 
-    readonly property var order: ["Wi-Fi", "Bar", "Screenshots", "Countdown", "Record", "Privacy", "Anti-forensics", "Packages", "Update", "Language", "Agent", "Misc", "About"].map(n => pages.findIndex(p => p.name === n))
+    readonly property var order: ["Wi-Fi", "Bar", "Screenshots", "Countdown", "Record", "Privacy", "Anti-forensics", "Packages", "Update", "Cache", "Language", "Agent", "Misc", "About"].map(n => pages.findIndex(p => p.name === n))
 
     readonly property string home: Quickshell.env("HOME")
     readonly property string recordFile: (Quickshell.env("XDG_CONFIG_HOME") || home + "/.config") + "/ummitos/recording.conf"
