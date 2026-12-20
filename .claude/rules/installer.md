@@ -35,7 +35,7 @@ That last one also offers the BlackArch pentest set, off by default: `install/bl
 Each list is plain text, one `repo/pkgname` per line, and the installer reads it into an array.
 
 - `install/packages_main`: core desktop packages (Arch repos and AUR).
-- `install/packages_gpu`: AMD only. NVIDIA is unsupported, and GPU packages are skipped when NVIDIA is detected.
+- `install/packages_gpu` (AMD) and `install/packages_gpu_intel`: each is installed when its driver is loaded (`amdgpu`, or `i915` or `xe`), and both on a machine with both. NVIDIA is unsupported: it prints a warning and the other GPUs still get their drivers. `archinstall` merges only `packages_gpu`; an Intel machine gets its drivers at the first boot, when the installer runs.
 - `install/packages_laptop`: `brightnessctl`, installed only when a battery is detected.
 
 ## Config copy

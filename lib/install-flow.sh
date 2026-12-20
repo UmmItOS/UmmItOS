@@ -61,7 +61,7 @@ define_steps() {
 	steps=(step_main step_gpu step_laptop step_font step_omz step_dots step_dm)
 	descs=(
 		'Hyprland, Quickshell, the apps'
-		'AMD graphics drivers'
+		'AMD and Intel graphics drivers'
 		'Brightness keys (brightnessctl)'
 		'Apple SF Pro, downloaded from Apple'
 		'zsh framework and plugins'
@@ -70,10 +70,10 @@ define_steps() {
 	)
 	picked=(1 1 1 1 1 1 1)
 	tags=('' '' '' '' '' '' '')
-	if ! has_amdgpu; then
+	if ! has_amdgpu && ! has_intelgpu; then
 		picked[1]=0
 		tags[1]='n/a'
-		descs[1]='No AMD GPU here'
+		descs[1]='No AMD or Intel GPU here'
 	fi
 	if ! is_laptop; then
 		picked[2]=0

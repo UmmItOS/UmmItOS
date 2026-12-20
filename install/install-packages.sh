@@ -85,30 +85,37 @@ install_main_packages() {
 install_gpu_packages() {
     if has_nvidiagpu; then
         echo "${COLOR_YELLOW}:: Nvidia GPU detected, but unfortunatly, this script is not support Nvidia GPU.${COLOR_RESET}"
-        echo "${COLOR_YELLOW}:: NVIDIA is not supported: this script is only tested on AMD GPUs.${COLOR_RESET}"
+        echo "${COLOR_YELLOW}:: NVIDIA is not supported: this script is only tested on AMD and Intel GPUs.${COLOR_RESET}"
         echo "${COLOR_YELLOW}:: So, feel free to contribute to this script to support Nvidia GPU XD${COLOR_RESET}"
-        return 0
     fi
 
-    if ! has_amdgpu; then
-        echo "${COLOR_YELLOW}:: No AMD GPU detected. Skipping GPU package installation.${COLOR_RESET}"
+    local lists=() list
+    has_amdgpu && lists+=(./install/packages_gpu)
+    has_intelgpu && lists+=(./install/packages_gpu_intel)
+    if ((${#lists[@]} == 0)); then
+        echo "${COLOR_YELLOW}:: No AMD or Intel GPU detected. Skipping GPU package installation.${COLOR_RESET}"
         return 0
     fi
 
     # shellcheck disable=SC2034
-    local gpu_packages=()
+    local gpu_packages=() vendor_packages=()
 
-    if read_packages_from_file "./install/packages_gpu" gpu_packages; then
-        if ! ensure_multilib; then
-            local kept=() package
-            for package in "${gpu_packages[@]}"; do
-                [[ $package == multilib/* ]] || kept+=("$package")
-            done
-            gpu_packages=("${kept[@]}")
-        fi
-        display_packages gpu_packages "GPU"
-        install_packages_with_paru gpu_packages "GPU"
+    for list in "${lists[@]}"; do
+        read_packages_from_file "$list" vendor_packages || return 0
+        gpu_packages+=("${vendor_packages[@]}")
+    done
+    # a laptop with two GPUs lists mesa twice
+    mapfile -t gpu_packages < <(printf '%s\n' "${gpu_packages[@]}" | awk '!seen[$0]++')
+
+    if ! ensure_multilib; then
+        local kept=() package
+        for package in "${gpu_packages[@]}"; do
+            [[ $package == multilib/* ]] || kept+=("$package")
+        done
+        gpu_packages=("${kept[@]}")
     fi
+    display_packages gpu_packages "GPU"
+    install_packages_with_paru gpu_packages "GPU"
 }
 
 install_laptop_packages() {

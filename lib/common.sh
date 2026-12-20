@@ -134,6 +134,10 @@ has_amdgpu() {
     lsmod | grep -q '^amdgpu\s'
 }
 
+has_intelgpu() {
+    lsmod | grep -qE '^(i915|xe)\s'
+}
+
 has_nvidiagpu() {
     lsmod | grep -q '^nvidia\s'
 }
