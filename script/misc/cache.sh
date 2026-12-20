@@ -26,7 +26,7 @@ declare -A label=(
 )
 
 declare -A path=(
-    [pacman]=/var/cache/pacman/pkg
+    [pacman]=${UMMITOS_PACMAN_CACHE:-/var/cache/pacman/pkg}
     [paru]=$cache_home/paru
     [npm]=$HOME/.npm/_cacache
     [pip]=$cache_home/pip
@@ -44,6 +44,13 @@ bytes_of() {
     du -sb -- "$1" 2> /dev/null | cut -f1
 }
 
+# only what the clean would delete: the newest version of an installed package stays, so most of the folder is not cache
+pacman_bytes() {
+    command -v paccache &> /dev/null || return 0
+    { paccache -dvk1 -c "${path[pacman]}"; paccache -dvuk0 -c "${path[pacman]}"; } 2> /dev/null | grep -E '\.pkg\.tar' | sort -u |
+        while IFS= read -r f; do stat -c %s -- "${path[pacman]}/$f" 2> /dev/null; done | paste -sd+ | bc 2> /dev/null
+}
+
 docker_bytes() {
     command -v docker &> /dev/null || return 0
     local lines
@@ -53,7 +60,11 @@ docker_bytes() {
 }
 
 size_of() {
-    if [[ $1 == docker ]]; then docker_bytes; else bytes_of "${path[$1]}"; fi
+    case $1 in
+        docker) docker_bytes ;;
+        pacman) pacman_bytes ;;
+        *) bytes_of "${path[$1]}" ;;
+    esac
 }
 
 known() {
@@ -75,11 +86,7 @@ run() {
 clean_one() {
     case $1 in
         pacman)
-            if command -v paccache &> /dev/null; then
-                run sudo paccache -rk1 && run sudo paccache -ruk0
-            else
-                run sudo pacman -Sc --noconfirm
-            fi
+            run sudo paccache -rk1 -c "${path[pacman]}" && run sudo paccache -ruk0 -c "${path[pacman]}"
             ;;
         docker) run docker builder prune -af && run docker image prune -af ;;
         *) run find "${path[$1]:?}" -mindepth 1 -delete ;;

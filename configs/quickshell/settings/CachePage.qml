@@ -20,7 +20,7 @@ ColumnLayout {
             key: "pacman",
             icon: "inventory_2",
             title: I18n.t("Pacman downloads"),
-            hint: I18n.t("Package files in /var/cache/pacman. The newest version of each installed package stays.")
+            hint: I18n.t("Old versions and removed packages in /var/cache/pacman. The newest version of each installed package stays.")
         },
         {
             key: "paru",

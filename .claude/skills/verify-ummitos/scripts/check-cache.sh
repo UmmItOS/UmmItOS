@@ -6,7 +6,8 @@
 repo=$(cd "$(dirname "$0")/../../../.." && pwd)
 work=$(mktemp -d) || exit 2
 trap 'rm -rf "$work"' EXIT
-mkdir -p "$work/bin" "$work/home/.cache"
+mkdir -p "$work/bin" "$work/home/.cache" "$work/pkg"
+export UMMITOS_PACMAN_CACHE="$work/pkg"
 script="$repo/script/misc/cache.sh"
 
 failed=0
@@ -31,13 +32,20 @@ fill() { # folder: a few files, one read-only, in a nested folder
 listed() { cache scan | cut -f1 | paste -sd' '; }
 
 stub notify-send 'echo "$*" >> "$NOTICE_LOG"'
+# a dry run names its candidates (old-1 is on both lists); anything else is logged
+stub paccache 'if [[ " $* " == *" -dvk1 "* ]]; then printf "==> Candidate packages:\n%s\n" ${CANDIDATES_K1:-}; elif [[ " $* " == *" -dvuk0 "* ]]; then printf "==> Candidate packages:\n%s\n" ${CANDIDATES_UK0:-}; else echo paccache "$@" >> "$SUDO_LOG"; fi'
 stub docker 'exit 1'
 export NOTICE_LOG="$work/notice.log"
 
 ids=$("$script" ids | paste -sd' ')
 check "ids: every cache is listed once" "$ids" "$(tr ' ' '\n' <<< "$ids" | awk '!s[$0]++' | paste -sd' ')"
 
-check "scan: nothing in an empty home (docker unreachable)" "" "$(listed | tr ' ' '\n' | grep -vx pacman | paste -sd' ')"
+check "scan: nothing in an empty home (docker unreachable)" "" "$(listed)"
+
+# pacman counts what the clean deletes (the union of both lists), not the folder: keep-1.pkg.tar.zst stays
+for f in old-1:1000 old-2:2000 gone-1:4000 keep-1:8000; do head -c "${f#*:}" /dev/zero > "$work/pkg/${f%:*}-1-1-x86_64.pkg.tar.zst"; done
+check "scan: pacman holds only files the clean would delete, with sudo" "pacman	7000	1" "$(CANDIDATES_K1="old-1-1-1-x86_64.pkg.tar.zst old-2-1-1-x86_64.pkg.tar.zst" CANDIDATES_UK0="gone-1-1-1-x86_64.pkg.tar.zst old-1-1-1-x86_64.pkg.tar.zst" cache scan)"
+check "scan: a pacman folder with nothing to prune is no row" "" "$(listed)"
 
 fill "$work/home/.cache/paru"
 fill "$work/home/.cache/go-build"
@@ -79,12 +87,11 @@ check "clean: a folder that is no cache is untouched" keep "$(cat "$work/home/.c
 check "clean: one notice, from Cache, says what was freed" 1 "$(grep -c -- '-a Cache .*Caches cleaned Freed [0-9.]*[KM]B' "$work/notice.log")"
 
 # pacman: sudo asks first (sudo -v), then the clean; a refused password cleans nothing
-stub paccache 'echo paccache "$@" >> "$SUDO_LOG"'
 stub sudo 'echo "sudo $*" >> "$SUDO_LOG"; [[ $1 == -v ]] && exit "${SUDO_RC:-0}"; "$@"'
 export SUDO_LOG="$work/sudo.log"
 rm -f "$SUDO_LOG"
 cache_enter clean pacman > /dev/null
-check "pacman: sudo -v first, then paccache keeps one version and drops the uninstalled" "sudo -v|sudo paccache -rk1|paccache -rk1|sudo paccache -ruk0|paccache -ruk0" "$(paste -sd'|' "$SUDO_LOG")"
+check "pacman: sudo -v first, then paccache keeps one version and drops the uninstalled" "sudo -v|sudo paccache -rk1 -c $work/pkg|paccache -rk1 -c $work/pkg|sudo paccache -ruk0 -c $work/pkg|paccache -ruk0 -c $work/pkg" "$(paste -sd'|' "$SUDO_LOG")"
 rm -f "$SUDO_LOG"
 SUDO_RC=1 cache_enter clean pacman > /dev/null
 rc=$?

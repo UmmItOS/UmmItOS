@@ -755,7 +755,7 @@
     "Antigravity usage could not be read. Is it signed in?": "讀不到 Antigravity 用量。登入了嗎？",
     "A desktop card with your Antigravity limits. It runs agy usage every 5 minutes, which asks Google.": "桌面卡片，顯示你的 Antigravity 限額。每 5 分鐘執行一次 agy usage，會向 Google 查詢。",
     "Pacman downloads": "Pacman 下載嘅套件",
-    "Package files in /var/cache/pacman. The newest version of each installed package stays.": "/var/cache/pacman 入面嘅套件檔。每個已安裝套件嘅最新版本會保留。",
+    "Old versions and removed packages in /var/cache/pacman. The newest version of each installed package stays.": "/var/cache/pacman 入面嘅舊版本同已移除嘅套件。每個已安裝套件嘅最新版本會保留。",
     "AUR builds (paru)": "AUR 編譯 (paru)",
     "AUR sources and built packages in ~/.cache/paru. Fetched again at the next AUR build.": "~/.cache/paru 入面嘅 AUR 原始碼同編譯好嘅套件。下次裝 AUR 套件會再下載。",
     "Docker images and build cache": "Docker 映像同建置快取",
