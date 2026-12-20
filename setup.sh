@@ -45,8 +45,9 @@ check_paru() {
         if prompt_yna ":: Would you like to install paru?"; then
             echo -e "${COLOR_GREEN}:: Installing paru...${COLOR_RESET}"
             if ! (
+                build=$(mktemp -d) || exit 1
+                trap 'rm -rf "$build"' EXIT
                 sudo pacman -S --needed --noconfirm base-devel &&
-                build=$(mktemp -d) &&
                 git clone https://aur.archlinux.org/paru-bin.git "$build/paru-bin" &&
                 cd "$build/paru-bin" &&
                 git checkout 1f8f309d0a77ce6ff76d39900a0bc0a8b564cd71 || exit 1
