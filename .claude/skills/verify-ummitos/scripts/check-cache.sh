@@ -90,4 +90,11 @@ SUDO_RC=1 cache_enter clean pacman > /dev/null
 rc=$?
 check "pacman: a refused password cleans nothing and exits 1" "sudo -v 1" "$(paste -sd' ' "$SUDO_LOG") $rc"
 
+# the page names every cache the script knows, and is registered
+page="$repo/configs/quickshell/settings/CachePage.qml"
+missing=
+for id in $ids; do grep -q "key: \"$id\"" "$page" 2> /dev/null || missing="$missing $id"; done
+check "page: every cache the script lists has an entry in CachePage.qml" "" "${missing# }"
+check "page: Settings lists it and SettingsWindow shows it" "1 1" "$(grep -c 'name: "Cache"' "$repo/configs/quickshell/settings/Settings.qml") $(grep -c 'CachePage {}' "$repo/configs/quickshell/settings/SettingsWindow.qml")"
+
 exit "$failed"
