@@ -85,7 +85,7 @@ install_main_packages() {
 install_gpu_packages() {
     if has_nvidiagpu; then
         echo "${COLOR_YELLOW}:: Nvidia GPU detected, but unfortunatly, this script is not support Nvidia GPU.${COLOR_RESET}"
-        echo "${COLOR_YELLOW}:: NVIDIA is not supported: this script is only tested on AMD and Intel GPUs.${COLOR_RESET}"
+        echo "${COLOR_YELLOW}:: NVIDIA is not supported: this script installs drivers for AMD and Intel GPUs only.${COLOR_RESET}"
         echo "${COLOR_YELLOW}:: So, feel free to contribute to this script to support Nvidia GPU XD${COLOR_RESET}"
     fi
 
