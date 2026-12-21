@@ -95,10 +95,10 @@ BarButton {
                 if (Weather.location === "")
                     return I18n.t("Type a place, then Enter. The weather shows once it is set.");
                 if (Weather.failed)
-                    return I18n.t("wttr.in does not know \"%1\". Try another name.").arg(Weather.location);
+                    return I18n.t("wttr.in does not know \"%1\". Try another name.").arg(Settings.veil(Weather.location));
                 if (!Weather.ready)
-                    return I18n.t("Looking up %1…").arg(Weather.location);
-                return I18n.t("Matched %1: %2°, %3. Empty and Enter turns it off.").arg(Weather.matched).arg(Weather.temp).arg(Weather.condition.toLowerCase());
+                    return I18n.t("Looking up %1…").arg(Settings.veil(Weather.location));
+                return I18n.t("Matched %1: %2°, %3. Empty and Enter turns it off.").arg(Settings.veil(Weather.matched)).arg(Weather.temp).arg(Weather.condition.toLowerCase());
             }
 
             color: Weather.failed ? Theme.urgent : Theme.dim
