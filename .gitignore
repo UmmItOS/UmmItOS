@@ -1,6 +1,7 @@
 graphify-out/
 iso/work/
 iso/out/
+__pycache__/
 
 # skills:start
 /.agents/skills/architect
