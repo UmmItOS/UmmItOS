@@ -15,7 +15,7 @@ ids=(pacman paru docker npm pip cargo go yarn electron thumbnails)
 declare -A label=(
     [pacman]="Pacman package downloads"
     [paru]="AUR clones and builds (paru)"
-    [docker]="Docker unused images and build cache"
+    [docker]="Docker unused images, build cache and networks"
     [npm]="npm cache"
     [pip]="pip cache"
     [cargo]="Cargo downloaded crates"
@@ -59,6 +59,12 @@ docker_bytes() {
     grep -E '^(Images|Build Cache)\|' <<< "$lines" | cut -d'|' -f2 | sed 's/ .*//; s/B$//' | numfmt --from=si 2> /dev/null | paste -sd+ | bc 2> /dev/null
 }
 
+# networks no container uses: no size, but each one keeps a bridge interface in the network list
+docker_networks() {
+    command -v docker &> /dev/null || return 0
+    timeout 5 docker network ls -q --filter dangling=true 2> /dev/null | grep -c .
+}
+
 size_of() {
     case $1 in
         docker) docker_bytes ;;
@@ -88,7 +94,7 @@ clean_one() {
         pacman)
             run sudo paccache -rk1 -c "${path[pacman]}" && run sudo paccache -ruk0 -c "${path[pacman]}"
             ;;
-        docker) run docker builder prune -af && run docker image prune -af ;;
+        docker) run docker builder prune -af && run docker image prune -af && run docker network prune -f ;;
         *) run find "${path[$1]:?}" -mindepth 1 -delete ;;
     esac
 }
@@ -97,8 +103,8 @@ scan() {
     local id bytes
     for id in "${ids[@]}"; do
         bytes=$(size_of "$id")
-        [[ ${bytes:-0} -gt 0 ]] || continue
-        printf '%s\t%s\t%s\n' "$id" "$bytes" "$(needs_sudo "$id" && echo 1 || echo 0)"
+        [[ ${bytes:-0} -gt 0 || ($id == docker && $(docker_networks) -gt 0) ]] || continue
+        printf '%s\t%s\t%s\n' "$id" "${bytes:-0}" "$(needs_sudo "$id" && echo 1 || echo 0)"
     done
 }
 
