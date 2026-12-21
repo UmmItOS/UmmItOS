@@ -86,7 +86,7 @@ ColumnLayout {
 
     SettingRow {
         title: I18n.t("Mask mode")
-        hint: I18n.t("Hides your Wi-Fi name, user name and computer name in the bar, notices, lock screen, SAO menu and Settings, for a screenshot or a screen share.")
+        hint: I18n.t("Hides your Wi-Fi name, user name, computer name and weather place in the bar, notices, lock screen, SAO menu, Settings and weather card, for a screenshot or a screen share.")
 
         Toggle {
             onToggled: Settings.setMask(!Settings.mask)

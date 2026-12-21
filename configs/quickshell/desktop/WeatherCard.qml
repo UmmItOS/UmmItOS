@@ -46,7 +46,7 @@ Rectangle {
         Text {
             Layout.fillWidth: true
             textFormat: Text.PlainText
-            text: Weather.location
+            text: Settings.veil(Weather.location)
             elide: Text.ElideRight
             color: Theme.fg
             font.family: Theme.font
