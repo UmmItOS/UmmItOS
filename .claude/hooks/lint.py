@@ -28,6 +28,11 @@ def git(root, *args):
     return subprocess.run(["git", "-C", root, *args], capture_output=True, text=True).stdout
 
 
+def common_dir(path):
+    """The shared .git folder, equal for a checkout and each of its worktrees."""
+    return os.path.realpath(os.path.join(path, git(path, "rev-parse", "--git-common-dir").strip()))
+
+
 def added_lines(root, base):
     """{path: set of 1-based line numbers} changed since base, untracked files whole."""
     out = {}
@@ -147,7 +152,10 @@ def zsh_trap(command):
     return None
 
 
-KILL_RUN = re.compile(r"(?:^|[;&|(`\n]|\$\(|\b(?:if|then|do|while|until|xargs|sudo|exec|time)\s)\s*p(?:kill|grep)\b[^;&|\n]*\s(?:-[A-Za-z]*f\b|--full\b)")
+_WRAP = r"(?:if|then|do|while|until|xargs|sudo|exec|time|command|env|nohup)"
+# Where a command starts: after a separator or a wrapper word, then any wrappers and NAME=value prefixes; a quote is not a start, so a message that names a command is left alone.
+CMD_START = rf"(?:^|[;&|(`\n]|\$\(|\b{_WRAP}\s)\s*(?:(?:{_WRAP}|[A-Za-z_]\w*=\S*)\s+)*"
+KILL_RUN = re.compile(CMD_START + r"p(?:kill|grep)\b[^;&|\n]*\s(?:-[A-Za-z]*f\b|--full\b)")
 
 
 def kill_trap(command):
@@ -159,7 +167,7 @@ def kill_trap(command):
     return None
 
 
-ADD_ALL = re.compile(r"(?:^|[;&|(`\n]|\$\()\s*git\s+(?:-C\s+\S+\s+)?add\b[^;&|\n]*\s(?:-[A-Za-z]*A[A-Za-z]*|--all|\.{1,2}/?|:/|\*)(?=\s|$)")
+ADD_ALL = re.compile(CMD_START + r"git\s+(?:(?:-[Cc]\s+\S+|--[\w-]+(?:=\S+)?)\s+)*add\b[^;&|\n]*\s(?:-[A-Za-z]*A[A-Za-z]*|--all|\.{1,2}/?|:/|\*)(?=\s|$)")
 
 
 def add_trap(command):
@@ -188,8 +196,9 @@ def main():
             return 0
         cwd = payload.get("cwd") or os.getcwd()
         top = git(cwd, "rev-parse", "--show-toplevel").strip()
-        if os.path.realpath(top) != os.path.realpath(root):
+        if not top or common_dir(top) != common_dir(root):
             return 0
+        root = top
         branch = git(cwd, "rev-parse", "--abbrev-ref", "HEAD").strip()
         pushes = re.findall(r"git\s+(?:-C\s+\S+\s+)?push\b([^;&|\n]*)", command)
         to_master = any(re.search(r"(^|[\s:+])(refs/heads/)?(master|main)(\s|$)", seg) for seg in pushes)
