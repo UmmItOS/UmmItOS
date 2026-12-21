@@ -31,9 +31,7 @@ up() {
     [[ -f $D/disk.qcow2 ]] || qemu-img create -q -f qcow2 "$D/disk.qcow2" 24G
     [[ -f $D/OVMF_VARS.fd ]] || cp /usr/share/edk2/x64/OVMF_VARS.4m.fd "$D/OVMF_VARS.fd"
     rm -f "$D/ser.sock" "$D/qemu.pid" "$D/serial.log" "$D/mon.sock"
-    local cpus=${VM_CPUS:-$(($(nproc) / 4))} mem=${VM_MEM:-$(($(awk '/MemAvailable/ {print int($2 / 1024)}' /proc/meminfo) / 2))}
-    ((cpus >= 2)) || cpus=2; ((cpus <= 8)) || cpus=8
-    ((mem >= 3072)) || mem=3072; ((mem <= 6144)) || mem=6144
+    local cpus=${VM_CPUS:-2} mem=${VM_MEM:-2048}
     echo "vm: $cpus cores, $mem MB"
     local extra=()
     if [[ ${1:-iso} == live ]]; then
