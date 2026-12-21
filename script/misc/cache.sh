@@ -59,8 +59,7 @@ docker_bytes() {
     grep -E '^(Images|Build Cache)\|' <<< "$lines" | cut -d'|' -f2 | sed 's/ .*//; s/B$//' | numfmt --from=si 2> /dev/null | paste -sd+ | bc 2> /dev/null
 }
 
-# networks no container uses, stopped ones included: no size, but each keeps a bridge interface in the network list
-# (`docker network prune` would also take the network a stopped container is set to start on)
+# not `docker network prune`: it also takes the network a stopped container is set to start on
 docker_unused_networks() {
     command -v docker &> /dev/null || return 0
     local all used
