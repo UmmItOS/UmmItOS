@@ -3,8 +3,9 @@
 
     testgate.py record iso-test --report FILE --modes full
     testgate.py record archinstall-test --report FILE --modes static,standard,luks
+    testgate.py maintained maintain-iso-test --outcome clean|changed|blocked
 
-`record` writes result.json beside the report. lint.py calls release_problems() before a commit that stages VERSION.
+`record` writes result.json beside the report; `maintained` writes one under iso/out. lint.py calls release_problems() before a commit that stages VERSION.
 """
 import argparse
 import datetime
@@ -16,11 +17,15 @@ import re
 import subprocess
 import sys
 
+ISO = ["iso", "configs", "script", "install/packages_main", "install/copy-config.sh"]
+ARCH = ["install/archinstall", "install/packages_main", ".claude/skills/verify-ummitos/scripts"]
 INPUTS = {
-    "iso-test": ["iso", "configs", "script", "install/packages_main", "install/copy-config.sh"],
-    "archinstall-test": ["install/archinstall", "install/packages_main", ".claude/skills/verify-ummitos/scripts"],
+    "iso-test": ISO,
+    "archinstall-test": ARCH,
+    "maintain-iso-test": [*ISO, ".claude/skills/iso-test", ".claude/rules/iso.md"],
+    "maintain-archinstall": [*ARCH, ".claude/skills/archinstall-test"],
 }
-MODES = {"iso-test": {"full"}, "archinstall-test": {"static", "standard", "luks"}}
+MODES = {"iso-test": {"full"}, "archinstall-test": {"static", "standard", "luks"}, "maintain-iso-test": {"clean"}, "maintain-archinstall": {"clean"}}
 COUNTS = re.compile(r"(\d+) passed, (\d+) failed")
 LISTING = "--format=%(objectname) %(path)"
 
@@ -35,10 +40,7 @@ def digest(root, test, staged):
     return hashlib.sha256(git(root, *cmd, "--", *INPUTS[test]).encode()).hexdigest()
 
 
-def record(root, test, report, modes):
-    last = open(report).read().strip().splitlines()[-1]
-    m = COUNTS.search(last)
-    passed, failed = (int(m.group(1)), int(m.group(2))) if m else (0, 1)
+def write(root, test, folder, modes, passed, failed):
     data = {
         "test": test,
         "modes": modes,
@@ -49,8 +51,21 @@ def record(root, test, report, modes):
         "ok": failed == 0 and passed > 0,
         "finished": datetime.datetime.now().isoformat(timespec="seconds"),
     }
-    with open(os.path.join(os.path.dirname(report), "result.json"), "w") as f:
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, "result.json"), "w") as f:
         json.dump(data, f, indent=2)
+
+
+def record(root, test, report, modes):
+    m = COUNTS.search(open(report).read().strip().splitlines()[-1])
+    passed, failed = (int(m.group(1)), int(m.group(2))) if m else (0, 1)
+    write(root, test, os.path.dirname(report), modes, passed, failed)
+
+
+def maintained(root, test, outcome):
+    """The maintain skills have no script: the agent that ran one records its outcome; only clean counts."""
+    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    write(root, test, os.path.join(root, "iso", "out", f"{test}-{stamp}"), [outcome], int(outcome == "clean"), int(outcome != "clean"))
 
 
 def worktrees(root):
@@ -81,13 +96,19 @@ def release_problems(root):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("action", choices=["record"])
+    p.add_argument("action", choices=["record", "maintained"])
     p.add_argument("test", choices=sorted(INPUTS))
-    p.add_argument("--report", required=True)
-    p.add_argument("--modes", required=True)
+    p.add_argument("--report")
+    p.add_argument("--modes")
+    p.add_argument("--outcome", choices=["clean", "changed", "blocked"])
     a = p.parse_args()
-    root = git(os.path.dirname(os.path.abspath(a.report)), "rev-parse", "--show-toplevel").strip()
-    record(root, a.test, a.report, a.modes.split(","))
+    if a.action == "record" and a.report and a.modes:
+        root = git(os.path.dirname(os.path.abspath(a.report)), "rev-parse", "--show-toplevel").strip()
+        record(root, a.test, a.report, a.modes.split(","))
+    elif a.action == "maintained" and a.outcome:
+        maintained(git(os.getcwd(), "rev-parse", "--show-toplevel").strip(), a.test, a.outcome)
+    else:
+        p.error("record needs --report and --modes; maintained needs --outcome")
 
 
 if __name__ == "__main__":

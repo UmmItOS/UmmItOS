@@ -53,6 +53,8 @@ Read these in pass 2, by path, so none is missed:
 
 6. **Ship or stop.** For `changed`: one branch off `master` (for example `chore/maintain-archinstall-test`), one commit with a Conventional Commits message, and one pull request opened with `gh pr create` ready for review, not a draft. Never push to `master`, never merge. The PR title is `type(scope): subject`. The body is at most 40 lines with these `##` headings in order, empty ones dropped: `Why`, `What changed`, `Scope`, `Tradeoffs`, `Blast Radius`, `Verification`. Tick "Tested on my system" only if the static run passed. Put the static run's full output in a file or PR comment and link it. For `clean` or `blocked`: no branch, no PR, report the outcome and the coverage honestly.
 
+7. **Record the outcome.** The release commit is refused unless this skill ended `clean` on the current files, so run it on a committed HEAD, then: `python3 .claude/hooks/testgate.py maintained maintain-archinstall --outcome clean|changed|blocked`. It writes a git-ignored file under `iso/out/`, not a change to the repo. Only `clean` counts, and it counts only until `install/archinstall/`, `install/packages_main`, `.claude/skills/verify-ummitos/scripts/` or `.claude/skills/archinstall-test/` change. The skill has no script, so this record is the agent's own word.
+
 Keep the run notes (expectations checked, drift, static output, outcome) in the scratch folder, and do not commit them.
 
 ## Report
