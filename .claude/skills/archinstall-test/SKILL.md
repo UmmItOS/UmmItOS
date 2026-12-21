@@ -86,3 +86,4 @@ The status column says what `features/install-e2e.md` states. **measured** means
 - The NvChad stage runs `Lazy! sync` by hand as the user, not `copy-config.sh`: the first boot is a dry run, so the installer's own copy step and prefetch are covered by `check-nvim.sh` only. It needs the network and reads the unpinned NvChad `v2.5` branch, so a failure can be GitHub's. It does not open the editor on a screen.
 - Only `git`, `base-devel` and `curl` are checked for packages. The packages archinstall adds for pipewire and NetworkManager are not in this repo, so they are not checked.
 - Serial console only: no screenshots. The keystroke waits for luks are fixed, so a slow GRUB loses the keys and the run FAILs.
+- The VM gets 2 cores and 2048 MiB (`VM_CPUS` and `VM_MEM` change it). `--all` passed 36 of 36 that way, peak resident 2.2 GiB.
