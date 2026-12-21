@@ -15,7 +15,7 @@ ids=(pacman paru docker npm pip cargo go yarn electron thumbnails)
 declare -A label=(
     [pacman]="Pacman package downloads"
     [paru]="AUR clones and builds (paru)"
-    [docker]="Docker unused images and build cache"
+    [docker]="Docker unused images, build cache and networks"
     [npm]="npm cache"
     [pip]="pip cache"
     [cargo]="Cargo downloaded crates"
@@ -59,6 +59,23 @@ docker_bytes() {
     grep -E '^(Images|Build Cache)\|' <<< "$lines" | cut -d'|' -f2 | sed 's/ .*//; s/B$//' | numfmt --from=si 2> /dev/null | paste -sd+ | bc 2> /dev/null
 }
 
+# not `docker network prune`: it also takes the network a stopped container is set to start on
+docker_unused_networks() {
+    command -v docker &> /dev/null || return 0
+    local all used
+    all=$(timeout 5 docker network ls --filter dangling=true --format '{{.Name}}' 2> /dev/null) || return 0
+    used=$(timeout 5 docker ps -a --format '{{.Networks}}' 2> /dev/null) || return 0
+    grep -vxF -f <(tr ',' '\n' <<< "$used") <<< "$all"
+}
+
+remove_docker_networks() {
+    local net failed=0
+    while read -r net; do
+        run docker network rm "$net" || failed=1
+    done < <(docker_unused_networks)
+    return "$failed"
+}
+
 size_of() {
     case $1 in
         docker) docker_bytes ;;
@@ -88,7 +105,7 @@ clean_one() {
         pacman)
             run sudo paccache -rk1 -c "${path[pacman]}" && run sudo paccache -ruk0 -c "${path[pacman]}"
             ;;
-        docker) run docker builder prune -af && run docker image prune -af ;;
+        docker) run docker builder prune -af && run docker image prune -af && remove_docker_networks ;;
         *) run find "${path[$1]:?}" -mindepth 1 -delete ;;
     esac
 }
@@ -97,8 +114,8 @@ scan() {
     local id bytes
     for id in "${ids[@]}"; do
         bytes=$(size_of "$id")
-        [[ ${bytes:-0} -gt 0 ]] || continue
-        printf '%s\t%s\t%s\n' "$id" "$bytes" "$(needs_sudo "$id" && echo 1 || echo 0)"
+        [[ ${bytes:-0} -gt 0 || ($id == docker && -n $(docker_unused_networks)) ]] || continue
+        printf '%s\t%s\t%s\n' "$id" "${bytes:-0}" "$(needs_sudo "$id" && echo 1 || echo 0)"
     done
 }
 

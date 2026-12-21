@@ -31,8 +31,8 @@ ColumnLayout {
         {
             key: "docker",
             icon: "layers",
-            title: I18n.t("Docker images and build cache"),
-            hint: I18n.t("Images no container uses, and the build cache. Containers and volumes stay.")
+            title: I18n.t("Docker images, build cache and networks"),
+            hint: I18n.t("Images and networks no container uses, and the build cache. Containers and volumes stay.")
         },
         {
             key: "npm",
