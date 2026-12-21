@@ -54,24 +54,26 @@ mkdir -p "$work/fakehome/.cache/yarn"
 check "scan: lists the folders that hold something, not an empty one" "paru npm go" "$(listed | tr ' ' '\n' | grep -E '^(paru|npm|go|yarn)$' | paste -sd' ')"
 check "scan: a size and no sudo for a folder in the home" "paru 1 0" "$(cache scan | awk -F'\t' '$1=="paru" {print $1, ($2 >= 8000), $3}')"
 
-# docker: Images and Build Cache reclaimable count, Local Volumes never (the two columns the script asks for); unused networks come from `network ls`; any other command is logged
+# docker: Images and Build Cache reclaimable count, Local Volumes never (the two columns the script asks for); unused networks are `network ls` minus the ones `ps -a` names; any other command is logged
 stub docker 'case $1 in
 system) printf "Images|%s\nContainers|0B\nLocal Volumes|316.3MB (100%%)\nBuild Cache|%s\n" "${DOCKER_IMAGES:-0B}" "${DOCKER_CACHE:-0B}" ;;
 network) if [[ $2 == ls ]]; then printf "%s" "${DOCKER_NETS:-}"; else echo docker "$@" >> "$DOCKER_LOG"; fi ;;
+ps) printf "%s" "${DOCKER_USED:-}" ;;
 *) echo docker "$@" >> "$DOCKER_LOG" ;;
 esac'
 export DOCKER_LOG="$work/docker.log"
 check "scan: docker counts reclaimable images and build cache, not volumes" "2860360000" "$(DOCKER_IMAGES="2.827GB (99%)" DOCKER_CACHE=33.36MB cache scan | awk -F'\t' '$1=="docker" {print $2}')"
 check "scan: no docker row when nothing is reclaimable and no network is unused" "" "$(cache scan | awk -F'\t' '$1=="docker"')"
 check "scan: unused networks alone make a docker row of size 0, no sudo" "$(printf 'docker\t0\t0')" "$(DOCKER_NETS=$'a\nb\n' cache scan | awk -F'\t' '$1=="docker"')"
+check "scan: networks that stopped containers are set to use are not unused, so no row" "" "$(DOCKER_NETS=$'a\nb\n' DOCKER_USED=$'a,b\n' cache scan | awk -F'\t' '$1=="docker"')"
 
 # clean: build cache, images, then the unused networks; a dry run runs none of them
 rm -f "$DOCKER_LOG"
-cache_enter clean docker > /dev/null
-check "docker: clean prunes the build cache, the images, then the unused networks" "docker builder prune -af|docker image prune -af|docker network prune -f" "$(paste -sd'|' "$DOCKER_LOG")"
+DOCKER_NETS=$'a\nb\nc\n' DOCKER_USED=$'b\nx,c\n' cache_enter clean docker > /dev/null
+check "docker: clean prunes the build cache and the images, then removes only the unused networks" "docker builder prune -af|docker image prune -af|docker network rm a" "$(paste -sd'|' "$DOCKER_LOG")"
 rm -f "$DOCKER_LOG"
-out=$(UMMITOS_DRY_RUN=1 cache clean docker)
-check "docker dry run: names the network prune and runs nothing" "would run: docker network prune -f clean" "$(grep 'network prune' <<< "$out") $([[ -e $DOCKER_LOG ]] && echo logged || echo clean)"
+out=$(DOCKER_NETS=$'a\n' UMMITOS_DRY_RUN=1 cache clean docker)
+check "docker dry run: names the network removal and runs nothing" "would run: docker network rm a clean" "$(grep 'network rm' <<< "$out") $([[ -e $DOCKER_LOG ]] && echo logged || echo clean)"
 stub docker 'exit 1'
 check "scan: no docker row when the daemon cannot be reached" "" "$(cache scan | awk -F'\t' '$1=="docker"')"
 

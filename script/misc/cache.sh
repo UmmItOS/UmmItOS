@@ -59,10 +59,22 @@ docker_bytes() {
     grep -E '^(Images|Build Cache)\|' <<< "$lines" | cut -d'|' -f2 | sed 's/ .*//; s/B$//' | numfmt --from=si 2> /dev/null | paste -sd+ | bc 2> /dev/null
 }
 
-# networks no container uses: no size, but each one keeps a bridge interface in the network list
-docker_networks() {
+# networks no container uses, stopped ones included: no size, but each keeps a bridge interface in the network list
+# (`docker network prune` would also take the network a stopped container is set to start on)
+docker_unused_networks() {
     command -v docker &> /dev/null || return 0
-    timeout 5 docker network ls -q --filter dangling=true 2> /dev/null | grep -c .
+    local all used
+    all=$(timeout 5 docker network ls --filter dangling=true --format '{{.Name}}' 2> /dev/null) || return 0
+    used=$(timeout 5 docker ps -a --format '{{.Networks}}' 2> /dev/null) || return 0
+    grep -vxF -f <(tr ',' '\n' <<< "$used") <<< "$all"
+}
+
+remove_docker_networks() {
+    local net failed=0
+    while read -r net; do
+        run docker network rm "$net" || failed=1
+    done < <(docker_unused_networks)
+    return "$failed"
 }
 
 size_of() {
@@ -94,7 +106,7 @@ clean_one() {
         pacman)
             run sudo paccache -rk1 -c "${path[pacman]}" && run sudo paccache -ruk0 -c "${path[pacman]}"
             ;;
-        docker) run docker builder prune -af && run docker image prune -af && run docker network prune -f ;;
+        docker) run docker builder prune -af && run docker image prune -af && remove_docker_networks ;;
         *) run find "${path[$1]:?}" -mindepth 1 -delete ;;
     esac
 }
@@ -103,7 +115,7 @@ scan() {
     local id bytes
     for id in "${ids[@]}"; do
         bytes=$(size_of "$id")
-        [[ ${bytes:-0} -gt 0 || ($id == docker && $(docker_networks) -gt 0) ]] || continue
+        [[ ${bytes:-0} -gt 0 || ($id == docker && -n $(docker_unused_networks)) ]] || continue
         printf '%s\t%s\t%s\n' "$id" "${bytes:-0}" "$(needs_sudo "$id" && echo 1 || echo 0)"
     done
 }
