@@ -157,6 +157,16 @@ def kill_trap(command):
     return None
 
 
+ADD_ALL = re.compile(r"(?:^|[;&|(`\n]|\$\()\s*git\s+(?:-C\s+\S+\s+)?add\b[^;&|\n]*\s(?:-[A-Za-z]*A[A-Za-z]*|--all|\.{1,2}/?|:/|\*)(?=\s|$)")
+
+
+def add_trap(command):
+    """A message when the command stages everything at once, which put a .pyc into PR 123; else None."""
+    if ADD_ALL.search(literal_free(command)):
+        return "lint: never git add -A, --all or . (it staged a .pyc into a pull request). Run git status --short, then git add each file by name (CLAUDE.md, Rules)."
+    return None
+
+
 def main():
     args = sys.argv[1:]
     here = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -166,7 +176,7 @@ def main():
         payload = json.load(sys.stdin)
         command = payload.get("tool_input", {}).get("command", "")
         if payload.get("tool_name") == "Bash":
-            trap = zsh_trap(command) or kill_trap(command)
+            trap = zsh_trap(command) or kill_trap(command) or add_trap(command)
             if trap:
                 print(trap, file=sys.stderr)
                 return 2
