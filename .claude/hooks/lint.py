@@ -16,6 +16,8 @@ import re
 import subprocess
 import sys
 
+import testgate
+
 ALLOW = re.compile(r"lint-allow\((\w[\w-]*)\):[^;]+;\s*until (\d{4}-\d{2}-\d{2});\s*approved by \S")
 STYLE = re.compile(r"^\s*(?:font\.pixelSize|radius|spacing|duration|(?:left|right|top|bottom)?[mM]argins?|implicitWidth|implicitHeight)\s*:\s*(-?\d+(?:\.\d+)?)\s*(?://.*)?$")
 I18N = re.compile(r'I18n\.t\(\s*"((?:[^"\\]|\\.)*)"')
@@ -186,6 +188,10 @@ def main():
             return 2
         if not is_commit:
             return 0
+        gate = testgate.release_problems(root)
+        if gate:
+            print("\n".join(gate), file=sys.stderr)
+            return 2
     problems = check(root, base)
     for p in problems:
         print(p, file=sys.stderr)

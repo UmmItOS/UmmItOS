@@ -16,7 +16,7 @@ Run it with:
 .claude/skills/iso-test/scripts/iso-test.sh --skip-boot  # build and image checks only (a few minutes after the build)
 ```
 
-Start it in the background (`run_in_background`). The build takes a long time. Read the report when it finishes. Everything the run writes goes to `iso/out/iso-test-<time>/` (git-ignored): `report.txt`, `build.log`, the boot and desktop screenshots (`boot-bios.png`, `boot-uefi.png`, `live-desktop.png`), and `live.txt`.
+Start it in the background (`run_in_background`). The build takes a long time. Read the report when it finishes. Everything the run writes goes to `iso/out/iso-test-<time>/` (git-ignored): `report.txt`, `result.json` (written only by a full run from HEAD: the release commit is refused without a passing one on the current ISO inputs), `build.log`, the boot and desktop screenshots (`boot-bios.png`, `boot-uefi.png`, `live-desktop.png`), and `live.txt`.
 
 ## What is tested
 

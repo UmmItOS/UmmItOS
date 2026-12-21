@@ -195,4 +195,7 @@ case $mode in
     --all) run_static; run_install standard; run_install luks ;;
 esac
 echo "archinstall-test: $(grep -c '^PASS' "$report") passed, $fails failed; report in $report" | tee -a "$report"
+modes=${mode#--}
+[[ $modes == all ]] && modes=static,standard,luks
+python3 "$repo/.claude/hooks/testgate.py" record archinstall-test --report "$report" --modes "$modes"
 ((fails == 0))
