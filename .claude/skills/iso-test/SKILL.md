@@ -27,8 +27,10 @@ The run stops before the build if an ISO input has uncommitted changes: the buil
 | Build | `iso/build.sh` exits 0 from HEAD | `iso-test.sh` |
 | Content | every copy-list file, overlay file, the wallpaper and the `.zshrc` edit match HEAD | `sync-iso/scripts/sync-check.sh` |
 | Packages | every package in the generated list is installed in the image | `sync-check.sh`, and `live-checks.py` in the live session |
+| Packages | the generated list is not empty, and the image's pacman database holds more than 100 packages (so an empty list cannot pass every check) | `image-checks.sh` |
 | Left out | no `archinstall`, `arch-install-scripts`, `greetd`, `cage`, `base-devel`, `sudo`, `openssh`, `speech-dispatcher`, `espeak-ng`, `grub`, `efibootmgr`; no NVIDIA | `image-checks.sh`, then `live-checks.py` |
 | Left out | no `install-menu.sh`, `setup.sh`, `post-install.sh`, `install/`, `lib/` in the image root or the live home | `image-checks.sh`, `live-checks.py` |
+| Left out | no Apple SF font files (SF Pro, Mono, Compact): the installer downloads them, the image must not carry them | `image-checks.sh` |
 | In | `mesa`, `vulkan-radeon`, `vulkan-intel` | `image-checks.sh` |
 | Users | `ummitos` is uid 1000; `root` is locked, and a `root` login is refused on the serial console | `image-checks.sh`, `live-checks.py` |
 | Login | `ummitos` logs in with password `ummitos`; tty1 logs it in with no prompt | `image-checks.sh`, `live-checks.py` |
@@ -46,7 +48,7 @@ The run stops before the build if an ISO input has uncommitted changes: the buil
 | Boot, UEFI | the same under OVMF | `iso-test.sh` |
 | Live | `sudo`, `archinstall` and `greetd` are not on the PATH; the installer scripts are not in the home | `live-checks.py` |
 | Live | every listed package is installed (`pacman -Q`) | `live-checks.py` |
-| Live | the desktop programs are on the PATH (Hyprland, qs, kitty, zsh, starship, fastfetch, mpv, yazi, grim, zbarimg, nmcli, bluetoothctl, wpctl, fcitx5, wl-copy, cliphist, hypridle, hyprpicker, playerctl, gpu-screen-recorder, tesseract, upower, notify-send, magick, wlrctl) | `live-checks.py` |
+| Live | the desktop programs are on the PATH (Hyprland, hyprctl, qs, kitty, zsh, starship, fastfetch, mpv, yazi, grim, zbarimg, nmcli, bluetoothctl, wpctl, fcitx5, wl-copy, cliphist, hypridle, hyprpicker, playerctl, gpu-screen-recorder, tesseract, upower, notify-send, magick, wlrctl) | `live-checks.py` |
 | Live | the shell's entry file is in place; `~/.zshrc` parses; every shipped `script/**/*.sh` parses | `live-checks.py` |
 | Live | a default route exists (the VM's user network) | `live-checks.py` |
 | Live | the live user is in audio, video, input and render; oh-my-zsh is not in the image; bluetooth.service is enabled | `live-checks.py` |

@@ -70,6 +70,42 @@ allowed 'a colon then a variable' 'echo "a:$b and $c:$d"'
 allowed 'a default value' 'echo "${x:-fallback}"'
 allowed 'another tool is not checked' 'git show "$c:script"' Read
 
+refused_add 'a NAME=value prefix' 'FOO=1 git add -A'
+refused_add 'git -c before add' 'git -c core.x=1 add -A'
+refused_add 'git --no-pager before add' 'git --no-pager add -A'
+refused_add 'command before git' 'command git add -A'
+refused_add 'time before git' 'time git add -A'
+refused_add 'sudo before git' 'sudo git add -A'
+refused_add 'env before git' 'env git add -A'
+refused_add 'wrappers chained' 'sudo env X=1 git add -A'
+refused_kill 'a NAME=value prefix on pkill -f' "FOO=1 pkill -f 'http.server 8000'"
+refused_kill 'env before pkill -f' "env pkill -f qs"
+allowed 'a message that starts with NAME=value git add -A' 'git commit -m "FOO=1 git add -A is refused"'
+allowed 'git -c before add of one file' 'git -c core.x=1 add file.sh'
+allowed 'git --no-pager before add of one file' 'git --no-pager add a.sh'
+allowed 'a quoted bash -c that only echoes it' 'bash -c "echo git add -A"'
+
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+mkdir -p "$scratch/main/.claude/hooks" "$scratch/other"
+cp "$repo/.claude/hooks/lint.py" "$repo/.claude/hooks/testgate.py" "$scratch/main/.claude/hooks/"
+git -C "$scratch/main" init -q -b master
+git -C "$scratch/other" init -q -b master
+git -C "$scratch/main" add .claude/hooks/lint.py
+git -C "$scratch/main" add .claude/hooks/testgate.py
+git -C "$scratch/main" -c user.name=t -c user.email=t@t commit -q -m init
+git -C "$scratch/main" worktree add -q -b feat "$scratch/wt"
+in_dir() {
+	local want=$1 dir=$2 cmd=$3 label=$4 rc
+	msg=$(jq -n --arg c "$cmd" --arg d "$dir" '{tool_name: "Bash", tool_input: {command: $c}, cwd: $d}' | python3 "$scratch/main/.claude/hooks/lint.py" --hook 2>&1 > /dev/null)
+	rc=$?
+	if ((rc == want)) && { ((want == 0)) || [[ $msg == *"push master"* ]]; }; then ok "$label"; else no "$label" "exit $rc, message '$msg'"; fi
+}
+in_dir 2 "$scratch/main" 'git push origin master' 'the hook refuses a push to master in its own checkout'
+in_dir 2 "$scratch/wt" 'git push origin master' 'the hook refuses a push to master from a worktree of its repo'
+in_dir 0 "$scratch/wt" 'git push origin feat' 'a push of a branch from the worktree passes'
+in_dir 0 "$scratch/other" 'git push origin master' "another repo is not the hook's business"
+
 branch=$(git -C "$repo" branch --show-current)
 if [[ $branch == master ]]; then
 	hook Bash 'git commit -m x'

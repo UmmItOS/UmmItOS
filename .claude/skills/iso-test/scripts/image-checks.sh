@@ -19,7 +19,8 @@ xorriso -osirrox on -indev "$iso" -extract /arch/x86_64/airootfs.sfs "$work/airo
 unsquashfs -l "$work/airootfs.sfs" | sed -e 's|^squashfs-root||' -e 's| -> .*||' > "$work/listing"
 unsquashfs -d "$work/root" -f -no-progress "$work/airootfs.sfs" home etc root var/lib/pacman/local >/dev/null 2>&1
 root="$work/root"
-home="$root/home/ummitos"
+live=ummitos
+home="$root/home/$live"
 
 # An empty or failed package list would make every package check pass, so it is a failure of its own.
 if ! packages=$("$repo/iso/build.sh" --print-packages) || [[ -z $packages ]]; then
@@ -50,6 +51,12 @@ fi
 for pkg in archinstall arch-install-scripts greetd cage base-devel sudo openssh speech-dispatcher espeak-ng grub efibootmgr; do
     if grep -qx -- "$pkg" "$work/installed"; then bad "left out: $pkg" "installed in the image"; else ok "left out: $pkg"; fi
 done
+# SF Pro is Apple's font: the installer downloads it, and the image must not carry it (iso/README.md)
+if grep -iE '/SF-(Pro|Mono|Compact)' "$work/listing" > "$work/hits"; then
+    bad "no Apple SF font in the image" "$(head -3 "$work/hits" | tr '\n' ' ')"
+else
+    ok "no Apple SF font in the image"
+fi
 if grep -q '^nvidia' "$work/installed"; then bad "no NVIDIA drivers" "$(grep '^nvidia' "$work/installed" | head -2 | tr '\n' ' ')"; else ok "no NVIDIA drivers"; fi
 for pkg in mesa vulkan-radeon vulkan-intel; do
     if grep -qx -- "$pkg" "$work/installed"; then ok "GPU package: $pkg"; else bad "GPU package: $pkg" "not installed in the image"; fi
