@@ -26,6 +26,7 @@ git commit -am "UmmItOS vX.Y.Z"
 git push -u origin release/vX.Y.Z
 gh pr create --title "UmmItOS vX.Y.Z" --body-file <pr.md>
 ```
+The hook refuses that first commit unless `/iso-test` (a full run) and `/archinstall-test` (static, standard and luks) passed on the files the release ships. Run them on the branch before it, commit any fix, then bump.
 The body follows `.github/pull_request_template.md` with "Tested on my system" ticked. The owner merges it; never merge it yourself.
 
 ## 4. Write the release note

@@ -189,4 +189,5 @@ fi
 pass=$(grep -c '^PASS' "$report")
 fail=$(grep -c '^FAIL' "$report")
 record "iso-test: $pass passed, $fail failed; report in $report"
+if ((boot && !${#given})); then python3 "$repo/.claude/hooks/testgate.py" record iso-test --report "$report" --modes full; fi
 ((fail == 0))

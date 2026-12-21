@@ -24,7 +24,7 @@ Before a VM mode:
 - Stop any `verify-ummitos` VM with `vm.sh down`. Each VM mode runs `vm.sh reset`, which erases the disk in `~/.local/state/verify-ummitos/vm`, and it refuses to start while a VM runs there.
 - Needs KVM, QEMU with OVMF, `ss`, shellcheck, node, python3, and network for the first `fetch` (the pinned ISO).
 
-Everything goes to `iso/out/archinstall-test-<time>/` (git-ignored): `report.txt`, `checks.txt` (each check's exit status and output), `<mode>-install.txt`, `<mode>-iso.txt`, and the serial logs `<mode>-boot1.log` and `<mode>-boot2.log`.
+Everything goes to `iso/out/archinstall-test-<time>/` (git-ignored): `report.txt`, `result.json` (the modes run and their counts; the release commit is refused unless static, standard and luks each passed on the current install files, in one run or several), `checks.txt` (each check's exit status and output), `<mode>-install.txt`, `<mode>-iso.txt`, and the serial logs `<mode>-boot1.log` and `<mode>-boot2.log`.
 
 ## What is tested
 

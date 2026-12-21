@@ -48,6 +48,7 @@ $V/check-claude-ds.sh && node $V/check-claude-ds.mjs  # claude-ds: its config fi
 $V/check-cache.sh                 # Settings → Cache: what cache.sh finds and empties, on a scratch HOME and stub sudo, docker, paccache
 $V/check-hypr-workspaces.sh      # The workspace rule in the nested Hyprland: two per workspace, or one each, even when the focus is elsewhere (about 3 min)
 node $V/check-hypr-rules.mjs       # Settings tells a current windowrules.lua from an older one (the switch's warning)
+$V/check-test-gate.sh             # The release commit needs passing /iso-test and /archinstall-test records on the current files (scratch repo, no VM)
 $V/check-hook-zsh.sh              # The hook refuses a command zsh reads differently from bash ("$c:path"), and lets its look-alikes through
 node $V/check-switcher.mjs         # Alt+Tab: its key table (never stays open once Alt is up), the strip's centring and fade
 node $V/check-cheatsheet.mjs      # The cheat sheet: release binds hidden, the ring in Hyprland's border colours, neutral titles
@@ -99,7 +100,8 @@ Each rule here was broken at least twice. `.claude/hooks/lint.py` runs as a PreT
 | Hyprland's look (animations, borders, the cursor trail) is the owner's choice | judgment; five reverts so far |
 | A new feature starts with `/poteto-mode`; every change is checked on screen | judgment; `verify-ummitos` |
 | A change to something the live ISO ships is synced into the ISO before release | judgment; `/sync-iso` rebuilds the ISO and `sync-check.sh` checks the image against the repo; `check-iso.sh` keeps the copy list equal to `copy-config.sh` |
-| The live ISO from HEAD is tested as a whole before it is published or a release is cut | `/iso-test` (`.claude/skills/iso-test/`): the build, the image, what `iso/README.md` promises, BIOS and UEFI boot, and a live session over serial; any FAIL line blocks the release |
+| The live ISO from HEAD is tested as a whole before it is published or a release is cut | `/iso-test` (`.claude/skills/iso-test/`): the build, the image, what `iso/README.md` promises, BIOS and UEFI boot, and a live session over serial; any FAIL line blocks the release. The hook refuses the commit that stages `VERSION` until a full run passed on the current ISO inputs (see the next row) |
+| The install path is tested (`/archinstall-test`: static, standard and luks, all passing) before a release is cut | each run writes `result.json` beside its `report.txt` in `iso/out/` (git-ignored); `lint.py` refuses a commit that stages `VERSION` unless a passing record matches a hash of the input files (`testgate.py`), in this checkout or any worktree. `--skip-boot` and `--iso` runs record nothing. A tag or a commit the owner makes in their own terminal is not gated; `check-test-gate.sh` tests it |
 
 ## Hard rules
 
