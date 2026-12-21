@@ -20,6 +20,11 @@ refused_kill() {
 	local rc=$?
 	if ((rc == 2)) && [[ $msg == *stop.sh* ]]; then ok "refused: $1"; else no "refused: $1" "exit $rc, message '$msg'"; fi
 }
+refused_add() {
+	hook Bash "$2"
+	local rc=$?
+	if ((rc == 2)) && [[ $msg == *"git add each file by name"* ]]; then ok "refused: $1"; else no "refused: $1" "exit $rc, message '$msg'"; fi
+}
 allowed() {
 	hook "${3:-Bash}" "$2"
 	local rc=$?
@@ -37,6 +42,20 @@ refused_kill 'pgrep -f after another option' 'pgrep -x -f install-vm-serial.py'
 refused_kill 'the long form' 'pkill --full foo'
 refused_kill 'inside $( ) like the original failure' 'p=$(pgrep -f http.server); kill "$p"'
 refused_kill 'after if' 'if pgrep -f qs; then echo up; fi'
+refused_add 'git add -A' 'git add -A'
+refused_add 'git add --all' 'git add --all'
+refused_add 'git add .' 'git add .'
+refused_add 'a flag group with A' 'git add -Av'
+refused_add 'A among files' 'git add foo.sh -A'
+refused_add 'after &&' 'cd x && git add -A && git commit -m y'
+refused_add 'with -C' 'git -C /tmp/r add .'
+refused_add 'the glob' 'git add *'
+allowed 'git add one file' 'git add .claude/hooks/lint.py'
+allowed 'git add several named files' 'git add a.sh b.md'
+allowed 'a dotfile is not .' 'git add .gitignore'
+allowed 'git add -u is not the all flag' 'git add -u src'
+allowed 'a commit message that names git add -A' 'git commit -m "docs: never git add -A, name each file"'
+allowed 'git add -p' 'git add -p CLAUDE.md'
 allowed 'a commit message that names it' 'git commit -m "fix(hook): refuse pkill and pgrep with -f"'
 allowed 'pkill by exact name' 'pkill -x qs'
 allowed 'pgrep by name' 'pgrep -c mkinitcpio'
