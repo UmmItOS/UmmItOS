@@ -5,11 +5,13 @@
 #   --reuse      use the newest ISO if it was built from this HEAD (its <iso>.built-from file says so)
 #   --skip-boot  stop after the build and the image checks
 #   --iso PATH   test that ISO instead of building one; the report then says HEAD was not checked
+# VM_MEM=<MiB> sets the RAM of each test VM (default 2048).
 set -uo pipefail
 
 repo=$(git rev-parse --show-toplevel)
 here=$(cd "$(dirname "$0")" && pwd)
 skills=$repo/.claude/skills
+vm_mem=${VM_MEM:-2048}
 reuse=0
 boot=1
 given=""
@@ -141,7 +143,7 @@ time.sleep(1.5)' "$1" "$2"
 start_vm() { # name, qemu args...
     local name=$1
     shift
-    qemu-system-x86_64 -enable-kvm -cpu host -m 3072 -smp 2 -no-reboot -display none -vga virtio \
+    qemu-system-x86_64 -enable-kvm -cpu host -m "$vm_mem" -smp 2 -no-reboot -display none -vga virtio \
         -netdev user,id=n0 -device virtio-net-pci,netdev=n0 \
         -pidfile "$out/$name.pid" -monitor "unix:$out/$name.mon,server,nowait" "$@" \
         > "$out/$name.qemu.log" 2>&1 &

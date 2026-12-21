@@ -73,3 +73,4 @@ The ISO's kernel and initramfs boot directly, with `console=ttyS0` added to the 
 - Installing from the ISO is not tested here. Install testing is `verify-ummitos`'s `vm.sh install`, which uses the official Arch ISO and the installer.
 - The run does not upload or publish the ISO. The ISO is in `iso/out` and is git-ignored.
 - Each boot takes minutes. Running the full set is slow; the image checks alone are quick (`--skip-boot`).
+- One VM runs at a time with 2048 MiB and 2 cores (peak resident 2.2 GiB). `VM_MEM=<MiB>` changes it; 1536 also passed once (peak 1.7 GiB).
