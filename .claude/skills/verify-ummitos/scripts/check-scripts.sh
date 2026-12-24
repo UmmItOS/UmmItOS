@@ -266,4 +266,30 @@ pull() {
 doctor=script/misc/doctor.sh
 verify 3ec3829 "on a linked install an old script is a failure, and once fixed a pull updates it" pull "$repo/$doctor" "$(old 3ec3829 $doctor)"
 
+capture() {
+	local home=$work/capture live before mode
+	live=$home/.config/hypr/hyprland/permissions.lua
+	before=$work/permissions.before
+	for mode in missing denied off; do
+		rm -rf "$home"
+		mkdir -p "$home/UmmItOS/.git" "${live%/*}"
+		echo "hl.config({ ecosystem = { enforce_permissions = $([[ $mode == off ]] && echo false || echo true) } })" > "$live"
+		[[ $mode != denied ]] || echo 'hl.permission({ binary = "/usr/bin/quickshell", type = "screencopy", mode = "deny" })' >> "$live"
+		cp "$live" "$before"
+		for _ in 1 2; do
+			HOME=$home XDG_CONFIG_HOME=$home/.config XDG_STATE_HOME=$home/state REC=$home PATH="$work/bin:$PATH" timeout 30 bash "$1" &> /dev/null
+		done
+		if [[ $mode != missing ]]; then
+			cmp -s "$before" "$live" || { echo "a file with the rule $mode was changed"; return; }
+		elif [[ $(grep -c 'binary = "/usr/bin/quickshell", type = "screencopy", mode = "allow"' "$live") != 1 ]]; then
+			echo "an older permissions.lua, where Hyprland asks at every login"
+			return
+		elif ! cmp -s "$before" "$live".bak.*; then
+			echo "no backup of the user's file"
+			return
+		fi
+	done
+}
+verify ff07ce2 "an older Hyprland config lets the shell capture the screen without asking" capture "$repo/$doctor" "$(old ff07ce2 $doctor)"
+
 exit $failed
