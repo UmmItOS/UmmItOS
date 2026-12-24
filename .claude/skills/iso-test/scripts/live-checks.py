@@ -181,7 +181,7 @@ def main():
     check("the wallpaper folder holds only the shipped pictures",
           "test -n \"$(ls -A ~/.wallpaper)\" && ! ls -A ~/.wallpaper | grep -qvE '\\.(png|jpe?g)$'")
     check("zsh config parses", "zsh -n ~/.zshrc")
-    check("every shipped shell script parses", "find ~/script -name '*.sh' -exec bash -n {} + ", seconds=120)
+    check("every shipped shell script parses", "find ~/script -name '*.sh' -print0 | xargs -0 -n1 bash -n", seconds=120)
     check("the network has a default route", "ip -4 route show default | grep -q default", poll=90)
     check("no NVIDIA packages are installed", "pacman -Qq | grep -q '^nvidia'", want=lambda rc, out: rc != 0)
 

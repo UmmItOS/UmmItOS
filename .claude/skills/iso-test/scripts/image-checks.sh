@@ -48,7 +48,7 @@ fi
 
 # 2. Packages iso/README.md leaves out, and packages it promises. Checked in the image's pacman database, so a
 # dependency pulled in by a listed package is caught as well as a listed one.
-for pkg in archinstall arch-install-scripts greetd cage base-devel sudo openssh speech-dispatcher espeak-ng grub efibootmgr; do
+for pkg in archinstall arch-install-scripts greetd cage base-devel sudo openssh speech-dispatcher espeak-ng grub efibootmgr refind clonezilla fsarchiver partclone partimage; do
     if grep -qx -- "$pkg" "$work/installed"; then bad "left out: $pkg" "installed in the image"; else ok "left out: $pkg"; fi
 done
 # SF Pro is Apple's font: the installer downloads it, and the image must not carry it (iso/README.md)
@@ -143,7 +143,7 @@ if ((hits == 0)); then ok "no private key material in the live home"; else bad "
 el_torito=$(xorriso -indev "$iso" -report_el_torito plain 2>/dev/null || true)
 if grep -q 'BIOS' <<< "$el_torito"; then ok "El Torito BIOS entry"; else bad "El Torito BIOS entry" "not found"; fi
 if grep -q 'UEFI' <<< "$el_torito"; then ok "El Torito UEFI entry"; else bad "El Torito UEFI entry" "not found"; fi
-label=$(isoinfo -d -i "$iso" 2>/dev/null | sed -n 's/^Volume id: //p')
+label=$(blkid -p -o value -s LABEL "$iso")
 if [[ $label == UMMITOS_LIVE ]]; then ok "volume label UMMITOS_LIVE"; else bad "volume label UMMITOS_LIVE" "label is '$label'"; fi
 
 echo "image: $pass passed, $fail failed"
