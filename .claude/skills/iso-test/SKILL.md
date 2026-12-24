@@ -28,7 +28,7 @@ The run stops before the build if an ISO input has uncommitted changes: the buil
 | Content | every copy-list file, overlay file, the wallpaper and the `.zshrc` edit match HEAD | `sync-iso/scripts/sync-check.sh` |
 | Packages | every package in the generated list is installed in the image | `sync-check.sh`, and `live-checks.py` in the live session |
 | Packages | the generated list is not empty, and the image's pacman database holds more than 100 packages (so an empty list cannot pass every check) | `image-checks.sh` |
-| Left out | no `archinstall`, `arch-install-scripts`, `greetd`, `cage`, `base-devel`, `sudo`, `openssh`, `speech-dispatcher`, `espeak-ng`, `grub`, `efibootmgr`; no NVIDIA | `image-checks.sh`, then `live-checks.py` |
+| Left out | no `archinstall`, `arch-install-scripts`, `greetd`, `cage`, `base-devel`, `sudo`, `openssh`, `speech-dispatcher`, `espeak-ng`, `grub`, `efibootmgr`, `refind`, `clonezilla`, `fsarchiver`, `partclone`, `partimage`; no NVIDIA | `image-checks.sh`, then `live-checks.py` |
 | Left out | no `install-menu.sh`, `setup.sh`, `post-install.sh`, `install/`, `lib/` in the image root or the live home | `image-checks.sh`, `live-checks.py` |
 | Left out | no Apple SF font files (SF Pro, Mono, Compact): the installer downloads them, the image must not carry them | `image-checks.sh` |
 | In | `mesa`, `vulkan-radeon`, `vulkan-intel` | `image-checks.sh` |
