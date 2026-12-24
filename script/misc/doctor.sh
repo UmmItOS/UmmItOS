@@ -175,6 +175,19 @@ check_hypr() {
 	fi
 }
 
+allow_capture() {
+	local live=$home_cfg/hypr/hyprland/permissions.lua
+	grep -qE '^[^-]*enforce_permissions *= *true' "$live" 2> /dev/null || return
+	if grep -q quickshell "$live"; then
+		say ok Hyprland 'Screen capture' 'Your permissions.lua has a rule for the shell'
+	elif [[ -w $live ]] && cp -p "$live" "$live.bak.$(date +%Y%m%d-%H%M%S)" \
+		&& printf '\nhl.permission({ binary = "/usr/bin/quickshell", type = "screencopy", mode = "allow" })\n' >> "$live"; then
+		say warn Hyprland 'Screen capture' 'Allowed for the shell in permissions.lua just now; Hyprland stops asking at your next login'
+	else
+		say warn Hyprland 'Screen capture' "Hyprland asks at every login, and $live cannot be changed"
+	fi
+}
+
 check_packages() {
 	local pkg name missing=()
 	while IFS= read -r pkg; do
@@ -308,6 +321,7 @@ check_repo
 check_shell
 check_scripts
 check_hypr
+allow_capture
 check_packages
 check_tools
 check_load
