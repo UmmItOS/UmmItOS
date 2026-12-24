@@ -29,6 +29,7 @@ step_main() {
 	enable_bluetooth
 	enable_networkmanager
 	retire_old_notifier
+	install_gsr_hook
 }
 
 step_gpu() {
