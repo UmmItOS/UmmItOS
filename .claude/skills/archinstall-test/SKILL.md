@@ -28,7 +28,7 @@ Everything goes to `iso/out/archinstall-test-<time>/` (git-ignored): `report.txt
 
 ## What is tested
 
-The status column says what `features/install-e2e.md` states. **measured** means a full passing run recorded there (most recently 2026-12-20 on HEAD `63ea734`, `--all`: 36 passed, 0 failed, on the 2026.12.01 ISO; before that 2026-12-15 on `9d067e8`, `27 passed, 0 failed` twice).
+In the status column, **measured** gives the date of a full passing run. The latest is 2026-12-24 on `2883c4b` with the 2026.12.01 ISO: static, standard and luks, 36 passed, 0 failed.
 
 | Mode | Expectation | Checked by | Status |
 |---|---|---|---|
@@ -61,6 +61,8 @@ The status column says what `features/install-e2e.md` states. **measured** means
 | luks | First-boot script installed, unit enabled | as standard | measured (2026-12-15) |
 | luks | First boot finishes: done line, then a reboot | `serial.log` | measured (2026-12-15) |
 | luks | Typing the passphrase at GRUB and at the initramfs, after each start, reaches the login prompt | `install-vm.sh key`, `serial.log` | measured (2026-12-15) |
+| standard, luks | greetd and the tty1 login wait for the first boot's done mark | `grep` in both drop-ins | not yet checked in a VM (passes on the standard disk of 2026-12-24) |
+| standard, luks | After the first boot the done mark exists, the passwordless sudo rule is gone and the unit is disabled | `test` | not yet checked in a VM (passes on the standard disk of 2026-12-24) |
 
 ## How the VM is driven
 
@@ -68,19 +70,19 @@ The status column says what `features/install-e2e.md` states. **measured** means
 - The run then boots the live ISO again with `install-vm.sh up iso` and reads the installed disk: `mount /dev/vda2` (standard) or `cryptsetup open` plus LVM (luks), then `arch-chroot`. The installed root has a password, so the serial login cannot reach it.
 - `vm.sh boot` starts the installed disk. The first boot is a dry run and reboots. QEMU runs with `-no-reboot`, so the reboot ends QEMU, and the run starts the disk a second time for the login check.
 - For luks, `unlock` types the passphrase `ummitos` at GRUB and again at the initramfs, 60 s apart. Those waits are fixed, not measured.
-- Every VM and server the run starts is killed by the pid it recorded. The servers are the ones `vm.sh` starts on ports 8000 and 9418, found by the listener's pid. `vm.sh install` stops its own servers by command line, which is `vm.sh`'s code and not this wrapper's.
+- Every VM and server the run starts is killed by the pid it recorded. The servers are the ones `vm.sh` starts on ports 8000 and 9418, found by the listener's pid. `vm.sh install` stops its own servers the same way, after checking their command line.
 
 ## Reading the result
 
 1. Read `report.txt`. Each line starts with PASS, FAIL or NOTE. The last line counts them.
 2. For a FAIL, read `checks.txt` (each check's exit status and output) or the serial logs for a boot FAIL.
 3. A FAIL on a **measured** row means `install-e2e.md` is wrong or something regressed. A PASS on a **not yet checked** row is the first measurement: record it in `install-e2e.md`.
-4. The GRUB row settles a conflict. `install-e2e.md` records a systemd-boot entry on 2026-12-10, but `config.json` asks for Grub.
-5. Do not say the install path is good while any line is FAIL.
+4. Do not say the install path is good while any line is FAIL.
 
 ## Limits
 
 - Not proven here: real hardware, Secure Boot, BIOS boot (the VM is UEFI only), archinstall's own menu (only `--silent` runs), a wrong passphrase, and the graphical greeter.
+- The standard choice of `install.sh` does not run in a VM: the standard mode gives `archinstall` a config from `install-e2e-config.py`. So the generator's disk layout and clone pin, the prompts, the mirror retry and the Wi-Fi copy are covered by `check-archinstall-config.mjs` at most. For luks, swap and the `/boot/efi` line in `fstab` are not checked.
 - The first boot is the dry run (`UMMITOS_DRY_RUN=1`). The real first boot (paru, AUR builds, the greetd login screen) is not tested.
 - The standard layout has no separate `/home` (`install-e2e-config.py` makes `/` and `/boot` only), so no home line is checked for it.
 - The NvChad stage runs `Lazy! sync` by hand as the user, not `copy-config.sh`: the first boot is a dry run, so the installer's own copy step and prefetch are covered by `check-nvim.sh` only. It needs the network and reads the unpinned NvChad `v2.5` branch, so a failure can be GitHub's. It does not open the editor on a screen.
