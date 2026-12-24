@@ -140,6 +140,8 @@
     "Hibernate": "休眠",
     "Log out": "登出",
     "Soft reboot": "軟重新開機",
+    "%1 did not work": "無法執行%1",
+    "The system is upgrading. Try again when it has finished.": "系統正在升級，請在完成後再試一次。",
     "Reboot": "重新開機",
     "Shut down": "關機",
     "Enter to copy": "按 Enter 複製",
