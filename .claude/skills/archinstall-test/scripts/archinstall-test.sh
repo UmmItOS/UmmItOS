@@ -143,6 +143,7 @@ install_flow() { # standard or luks: install, read the disk from a second ISO bo
     remote "$kind: user ummitos is uid 1000 and in wheel" 'arch-chroot /mnt id -u ummitos | grep -qx 1000 && arch-chroot /mnt id -nG ummitos | tr " " "\n" | grep -qx wheel'
     remote "$kind: git, base-devel and curl are installed" 'arch-chroot /mnt pacman -Q git base-devel curl > /dev/null'
     remote "$kind: the first-boot script is installed and its unit is enabled" 'test -x /mnt/usr/local/bin/ummitos-first-boot && test -f /mnt/etc/systemd/system/ummitos-first-boot.service && test -L /mnt/etc/systemd/system/multi-user.target.wants/ummitos-first-boot.service'
+    remote "$kind: greetd and the tty1 login wait for the first boot" 'grep -q ^ConditionPathExists=/var/lib/ummitos/first-boot.done /mnt/etc/systemd/system/greetd.service.d/ummitos-first-boot.conf && grep -q ^ConditionPathExists=/var/lib/ummitos/first-boot.done /mnt/etc/systemd/system/getty@tty1.service.d/ummitos-first-boot.conf'
     if ((luks)); then
         remote "$kind: GRUB is installed, opens the encrypted /boot, and its config exists" 'arch-chroot /mnt pacman -Q grub > /dev/null && grep -q "^GRUB_ENABLE_CRYPTODISK=y" /mnt/etc/default/grub && test -f /mnt/boot/grub/grub.cfg'
         remote "$kind: the initramfs has cryptsetup" 'arch-chroot /mnt lsinitcpio /boot/initramfs-linux.img | grep -q cryptsetup'
@@ -177,6 +178,7 @@ nvchad_stage() { # kind, mounts: after the first boot the cloned repo has the Nv
     record_vm
     "$ivm" login >> "$out/$kind-iso.txt" 2>&1
     remote "$kind: the installed disk mounts again at /mnt" "$2" || return 1
+    remote "$kind: the first boot left its done mark, removed its passwordless sudo rule and disabled its unit" 'test -f /mnt/var/lib/ummitos/first-boot.done && test ! -e /mnt/etc/sudoers.d/99-ummitos-first-boot && test ! -L /mnt/etc/systemd/system/multi-user.target.wants/ummitos-first-boot.service'
     remote "$kind: the first-boot clone has the NvChad config" 'test -f /mnt/home/ummitos/UmmItOS/configs/nvim/lua/chadrc.lua' || return 1
     remote "$kind: neovim and ripgrep install (the dry-run first boot skips packages_main, so the test adds them)" 'arch-chroot /mnt pacman -S --noconfirm --needed neovim ripgrep > /dev/null' || return 1
     sync=$(cat <<'EOS'
