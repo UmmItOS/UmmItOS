@@ -8,6 +8,9 @@ source "$dir/_ui.sh"
 source "$dir/_tui.sh"
 
 log=$HOME/script/misc/update.log
+pacman_log=${UMMITOS_PACMAN_LOG:-/var/log/pacman.log}
+kernel_hook=${UMMITOS_KERNEL_HOOK:-/etc/pacman.d/hooks/60-mkinitcpio-remove.hook}
+upgrade_unit=ummitos-upgrade
 
 banner=(
 	'╦ ╦┌─┐┌─┐┬─┐┌─┐┌┬┐┌─┐  ╔═╗┬ ┬┌─┐┌┬┐┌─┐┌┬┐'
@@ -88,10 +91,115 @@ aur_pass() {
 	"${aur_upgrade[@]}" "${opts[@]}"
 }
 
+# the unit's half: only here, the $1 modules folders are hard-linked copies, so pacman deletes those and
+# a power cut finds a whole old kernel until the new one has its boot image
+upgrade_install() {
+	local dirs=("${@:2:$1}") spare=/usr/lib/modules/.upgrade dir rc
+	shift "$(($1 + 1))"
+	rm -rf -- "$spare"
+	mkdir "$spare" || return
+	for dir in "${dirs[@]}"; do
+		cp -al "$dir" "$spare/" && mount --bind "$spare/${dir##*/}" "$dir" || return
+		# the depmod hook fails on a mounted folder it finds empty
+		: > "$dir/.upgrade"
+	done
+	pacman -Su "$@"
+	rc=$?
+	for dir in "${dirs[@]}"; do
+		umount "$dir" && ((rc == 0)) && ! pacman -Qqo "$dir" &> /dev/null && rm -rf -- "$dir"
+	done
+	rm -rf --one-file-system -- "$spare"
+	return "$rc"
+}
+
+# root's half: sudo keeps Ctrl+C in its own terminal, so this side reports it with USR1
+upgrade_root() {
+	local outer=$1 unit=$2 hook=$3 client rc dir name dirs=()
+	shift 3
+	trap 'exit 130' INT
+	pacman -Syuw "$@" || return
+	# this hook deletes the kernel before the upgrade; only the last step puts one back
+	if [[ ! -e $hook ]]; then
+		mkdir -p "${hook%/*}" && ln -s /dev/null "$hook" || return
+	fi
+	for dir in /usr/lib/modules/*/; do
+		name=$(pacman -Qqo "${dir}vmlinuz" 2> /dev/null) && pacman -Qqu "$name" &> /dev/null && dirs+=("${dir%/}")
+	done
+	# shellcheck disable=SC2064
+	trap "kill -USR1 $outer" INT
+	printf '\nInstalling. Ctrl+C is off until this finishes; to cancel, answer n when asked.\n\n'
+	systemd-run --unit="$unit" --description='UmmItOS system upgrade' --collect --pipe --wait --quiet \
+		--property=PrivateMounts=yes --expand-environment=no \
+		systemd-inhibit --what=shutdown:sleep:handle-power-key:handle-lid-switch \
+		--who=UmmItOS --why='The system is upgrading' \
+		bash -c "$(declare -f upgrade_install); upgrade_install \"\$@\"" upgrade "${#dirs[@]}" "${dirs[@]}" "$@" <&0 &
+	client=$!
+	while wait "$client"; rc=$?; kill -0 "$client" 2> /dev/null; do :; done
+	return "$rc"
+}
+
+upgrade_state() {
+	tail -c "+$(($1 + 1))" "$pacman_log" |
+		grep -aoE 'transaction (started|completed|interrupted|failed)' | tail -n 1
+}
+
+upgrade_held() {
+	# the shell stacks repeated notices, and shows each for 6 s
+	((SECONDS < held_until)) && return
+	held_until=$((SECONDS + 6))
+	say Update 'Still upgrading' \
+		'Stopping now could leave the system unable to start. To cancel, answer n if pacman is asking.'
+}
+
+upgrade_left() {
+	setsid -f "$dir/update.sh" --watch "$1" &> /dev/null < /dev/null
+	exit 129
+}
+
+upgrade_watch() {
+	local when
+	sleep 1
+	systemctl is-active --quiet "$upgrade_unit" || return 0
+	(
+		reply=$(notify-send -a Update -A open='Show progress' -- 'Still upgrading' \
+			'Packages keep installing in the background. Do not turn the computer off.')
+		[[ $reply == open ]] && exec kitty -e "$dir/update.sh"
+	) &
+	while systemctl is-active --quiet "$upgrade_unit"; do sleep 1; done
+	tui_stamp when
+	if [[ $(upgrade_state "$1") == *completed ]]; then
+		printf '<NOTICE> %s: upgrade completed in the background\n' "$when" >> "$log"
+		say Update 'System updated' 'The upgrade finished in the background.'
+	else
+		printf '<ERROR> %s: upgrade stopped in the background\n' "$when" >> "$log"
+		say Update 'Update did not finish' 'Run the updater again before you restart.' critical
+	fi
+}
+
 update_repos() {
-	local opts=()
+	local opts=() since client rc state held_until=0
 	((assume)) && opts+=(--noconfirm)
-	sudo pacman -Syu "${opts[@]}"
+	since=$(wc -c < "$pacman_log")
+	trap : INT
+	trap upgrade_held USR1
+	trap 'upgrade_left "$since"' HUP
+	# bash starts background jobs with INT ignored, and an ignored signal cannot be trapped later
+	env --default-signal=INT sudo bash -c "$(declare -f upgrade_install upgrade_root); upgrade_root \"\$@\"" upgrade \
+		"$$" "$upgrade_unit" "$kernel_hook" "${opts[@]}" <&0 &
+	client=$!
+	while wait "$client"; rc=$?; kill -0 "$client" 2> /dev/null; do :; done
+	# a closed window can take sudo down without HUP ever arriving here
+	while systemctl is-active --quiet "$upgrade_unit"; do
+		[[ -t 0 ]] || upgrade_left "$since"
+		sleep 1
+	done
+	trap 'exit 130' INT
+	trap - USR1 HUP
+	state=$(upgrade_state "$since")
+	[[ -z $state ]] && ((rc == 130)) && exit 130
+	[[ -z $state || $state == *completed ]] && return "$rc"
+	printf '\n%sThe upgrade stopped part way. Run it again before you restart.%s\n' "$fg_bad" "$reset"
+	return 1
 }
 
 update_aur() {
@@ -435,9 +543,19 @@ countdown_reboot() {
 	systemctl "$verb"
 }
 
+if [[ $1 == --watch ]]; then
+	upgrade_watch "$2"
+	exit 0
+fi
+
 if [[ ! -t 0 || ! -t 1 ]]; then
 	echo 'update.sh needs a terminal.' >&2
 	exit 1
+fi
+
+if systemctl is-active --quiet "$upgrade_unit"; then
+	printf '%sAn upgrade is already running. Closing this window does not stop it.%s\n\n' "$fg_warn" "$reset"
+	tail -n 15 -f --pid="$(systemctl show -P MainPID "$upgrade_unit")" "$pacman_log"
 fi
 
 notices_dir=$(mktemp -d)

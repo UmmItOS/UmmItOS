@@ -4,7 +4,8 @@
 paru and everything else that could change the system, use the network or make a sound is a stub, and HOME is a
 scratch folder. Usage: check-update.py   (exit 0 = all hold)
 """
-import fcntl, os, pty, re, select, shutil, struct, subprocess, sys, tempfile, termios, time
+import fcntl, os, pty, re, select, shutil, signal, struct, subprocess, sys, tempfile, termios, time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[4]
@@ -26,6 +27,43 @@ fi
 echo "$*" >> "$T/calls"
 [[ $(cat "$T/mode") != refuse || $* == *--noconfirm* ]]
 """
+# installs 20 packages in 2 s, and like the real one stops at the next package on Ctrl+C or a closed window
+PACMAN = r"""#!/bin/bash
+[[ $2 == -- ]] && echo "$3 1-1"
+[[ $1 == -S* ]] || exit 0
+echo "pacman $*" >> "$T/calls"
+trap 'exit 1' INT HUP
+if [[ $1 == -Syuw ]]; then
+    [[ $(cat "$T/mode") == slow ]] && for i in {1..10}; do sleep 0.1; done
+    exit 0
+fi
+[[ -L $UMMITOS_KERNEL_HOOK ]] && echo "kernel kept" >> "$T/calls"
+[[ $* == *--noconfirm* ]] || { read -rp 'Proceed? ' reply; [[ $reply == y ]] || exit 1; }
+trap 'echo "transaction interrupted" >> "$UMMITOS_PACMAN_LOG"; exit 1' INT HUP
+echo "transaction started" >> "$UMMITOS_PACMAN_LOG"
+for i in {1..20}; do sleep 0.1; echo "installed $i" >> "$UMMITOS_PACMAN_LOG"; done
+[[ $(cat "$T/mode") == broken ]] && exit 1
+echo "transaction completed" >> "$UMMITOS_PACMAN_LOG"
+"""
+# starts the command outside this terminal's session, as a unit is
+SYSTEMD_RUN = r"""#!/bin/bash
+echo "systemd-run $*" >> "$T/unit"
+while [[ $1 == -* ]]; do shift; done
+setsid bash -c 'echo $$ > "$T/unit-pid"; exec "$@"' unit "$@" & wait $!
+"""
+SYSTEMCTL = r"""#!/bin/bash
+[[ $1 == is-active ]] || { [[ $1 == show ]] && cat "$T/unit-pid"; exit 0; }
+[[ -s $T/unit-pid ]] && kill -0 "$(cat "$T/unit-pid")" 2> /dev/null
+"""
+INHIBIT = r"""#!/bin/bash
+echo "$1" >> "$T/unit"
+while [[ $1 == -* ]]; do shift; done
+exec "$@"
+"""
+NOTIFY = r"""#!/bin/bash
+echo "$(grep -c installed "$UMMITOS_PACMAN_LOG") $*" >> "$T/notes"
+exit 0
+"""
 LESS = """#!/bin/bash
 cat > "$T/pager"
 echo "secure=$LESSSECURE LESS=[$LESS] $*" > "$T/pager-args"
@@ -43,16 +81,27 @@ class Tui:
         self.put("calls", "")
         self.stub("paru", PARU)
         self.stub("less", LESS)
-        self.stub("pacman", '#!/bin/bash\n[[ $2 == -- ]] && echo "$3 1-1"\nexit 0\n')
-        self.stub("sudo", '#!/bin/bash\necho "$*" >> "$T/sudo"\nexit 0\n')
-        for name in ("checkupdates", "flatpak", "notify-send", "qs", "curl", "systemctl", "pw-play"):
+        self.put("notes", "")
+        self.put("pacman.log", "")
+        self.stub("pacman", PACMAN)
+        self.stub("sudo", '#!/bin/bash\nexec "$@"\n')
+        self.stub("systemd-run", SYSTEMD_RUN)
+        self.stub("systemd-inhibit", INHIBIT)
+        self.stub("systemctl", SYSTEMCTL)
+        self.stub("notify-send", NOTIFY)
+        for name in ("cp", "mount", "umount"):
+            self.stub(name, f'#!/bin/bash\n[[ $1 == -r ]] && exec /usr/bin/cp "$@"\necho "{name} $*" >> "$T/mounts"\n[[ {name} != umount ]]\n')
+        self.stub("mkdir", '#!/bin/bash\n[[ $1 == /usr/lib/modules/* ]] || exec /usr/bin/mkdir "$@"\n')
+        for name in ("checkupdates", "flatpak", "qs", "curl", "pw-play"):
             self.stub(name, "#!/bin/bash\nexit 0\n")
         env = dict(os.environ, T=str(self.dir), HOME=str(self.dir / "user"), PATH=f"{self.dir}/bin:{os.environ['PATH']}",
-                   XDG_STATE_HOME=str(self.dir / "user"), XDG_CACHE_HOME=str(self.dir / "user"), TERM="xterm-256color", LANG="C.UTF-8")
+                   XDG_STATE_HOME=str(self.dir / "user"), XDG_CACHE_HOME=str(self.dir / "user"),
+                   UMMITOS_PACMAN_LOG=str(self.dir / "pacman.log"), UMMITOS_KERNEL_HOOK=str(self.dir / "hooks/remove.hook"), TERM="xterm-256color", LANG="C.UTF-8")
         env.pop("LC_ALL", None)
         master, slave = pty.openpty()
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", rows, 80, 0, 0))
-        self.proc = subprocess.Popen(["bash", str(REPO / "script/misc/update.sh")], stdin=slave, stdout=slave, stderr=slave, env=env, start_new_session=True)
+        self.proc = subprocess.Popen(["bash", str(REPO / "script/misc/update.sh")], stdin=slave, stdout=slave, stderr=slave, env=env,
+                                     preexec_fn=lambda: (os.setsid(), fcntl.ioctl(0, termios.TIOCSCTTY, 0), signal.signal(signal.SIGINT, signal.SIG_DFL)))
         os.close(slave)
         self.fd = master
         self.frame = ""
@@ -104,13 +153,32 @@ class Tui:
     def calls(self):
         return (self.dir / "calls").read_text().splitlines()
 
+    def installed(self):
+        return (self.dir / "pacman.log").read_text().count("installed ")
+
+    def over(self):
+        return self.proc.poll() is not None or (self.dir / "user/script/misc/update.log").exists()
+
+    def until(self, done, limit=8):
+        """Reads the terminal until done() holds."""
+        end = time.time() + limit
+        while not done() and time.time() < end:
+            if self.fd is None:
+                time.sleep(0.05)
+            else:
+                self.settle(0.05)
+
     def close(self):
+        self.count = self.installed()
+        self.rc = self.proc.poll()
+        self.seen = {n: (self.dir / n).read_text().splitlines() if (self.dir / n).exists() else [] for n in ("calls", "unit", "notes", "mounts")}
         try:
             os.killpg(self.proc.pid, 9)
         except ProcessLookupError:
             pass
         self.proc.wait()
-        os.close(self.fd)
+        if self.fd is not None:
+            os.close(self.fd)
         shutil.rmtree(self.dir)
 
 
@@ -139,19 +207,79 @@ check("without p, Enter does not run the AUR step and says why", ([], True), (ca
 check("auto-yes without p does not get round it", [], scenario("y")[0])
 
 
-def only_pacman():
-    t = Tui()
+def upgrade(act=lambda t: None, keys=" y\n", mode="ok"):
+    """Runs only the pacman step (auto-yes unless keys say otherwise), acts while it runs, and waits for the end."""
+    t = Tui(mode=mode)
     try:
-        t.press(" \n")
-        sudo = (t.dir / "sudo").read_text().splitlines() if (t.dir / "sudo").exists() else []
-        return t.calls(), sudo
+        os.write(t.fd, b" ")
+        t.settle(0.2)
+        os.write(t.fd, b"k")
+        t.settle(0.2)
+        os.write(t.fd, keys.strip(" ").replace("\n", "\r").encode())
+        act(t)
+        t.until(lambda: t.installed() == 20 or t.over(), 6)
+        if t.fd is not None:
+            t.settle(1.5)
+        return t
     finally:
         t.close()
 
 
-paru_calls, sudo_calls = only_pacman()
-check("with the AUR row unticked, Enter runs no paru upgrade", [], paru_calls)
-check("with the AUR row unticked, the repo step is sudo pacman -Syu", ["pacman -Syu"], sudo_calls)
+def press_twice(t):
+    for n in (3, 10):
+        t.until(lambda: t.installed() >= n)
+        os.write(t.fd, b"\x03")
+
+
+def close_window(t):
+    t.until(lambda: t.installed() >= 3)
+    os.close(t.fd)
+    t.fd = None
+    t.until(lambda: t.installed() == 20, 6)
+    time.sleep(2.5)
+
+
+def cancel_download(t):
+    t.until(lambda: "pacman -Syuw --noconfirm" in t.calls())
+    time.sleep(0.3)
+    os.write(t.fd, b"\x03")
+
+
+def answer_no(t):
+    t.until(lambda: "pacman -Su" in t.calls())
+    time.sleep(0.3)
+    os.write(t.fd, b"n\n")
+
+
+with ThreadPoolExecutor() as pool:
+    runs = [pool.submit(upgrade, *a, **k) for a, k in (
+        ((), {}), ((press_twice,), {}), ((close_window,), {}), ((cancel_download,), {"mode": "slow"}),
+        ((answer_no,), {"keys": "\n"}), ((), {"mode": "broken"}))]
+    plain, held, closed, cancelled, refused, broken = [r.result() for r in runs]
+check("the repo step downloads first, then installs with the old kernel kept",
+      ["pacman -Syuw --noconfirm", "pacman -Su --noconfirm", "kernel kept"], plain.seen["calls"])
+check("it installs in its own unit, under a lock on power-off, sleep, the power key and the lid", (True, True),
+      ("--unit=ummitos-upgrade" in plain.seen["unit"][0], plain.seen["unit"][-1] == "--what=shutdown:sleep:handle-power-key:handle-lid-switch"))
+check("the old kernel's modules are kept out of pacman's reach", ["cp -al", "mount --bind"], [" ".join(c.split()[:2]) for c in plain.seen["mounts"][:2]])
+check("a finished upgrade says so", True, "System updated" in plain.seen["notes"][-1])
+check("Ctrl+C does not stop an install, and the updater carries on after it", (20, True), (held.count, "Press any key" in held.frame))
+notes = [n for n in held.seen["notes"] if "Still upgrading" in n]
+check("Ctrl+C is answered at once, and a second press does not stack another notice", (1, True), (len(notes), int(notes[0].split()[0]) < 8))
+check("closing the window does not stop an install", 20, closed.count)
+check("closing it offers the way back, then says how it ended", (True, True),
+      (any("open=Show progress" in n for n in closed.seen["notes"]), "System updated" in closed.seen["notes"][-1]))
+check("Ctrl+C while downloading cancels before anything is installed, and leaves", (["pacman -Syuw --noconfirm"], 0, 130),
+      (cancelled.seen["calls"], cancelled.count, cancelled.rc))
+check("answering n installs nothing", 0, refused.count)
+check("an install that stops part way is not called a success", True, "Update did not finish" in broken.seen["notes"][-1])
+
+t = Tui()
+try:
+    t.press(" ")
+    paru_calls = (t.press("ky\n"), t.calls())[1]
+finally:
+    t.close()
+check("with the AUR row unticked, Enter runs no paru upgrade", [], [c for c in paru_calls if "paru" in c or c.startswith("-S")])
 check("the AUR row says p comes first", True, all(w in frame for w in ("p first", "supply-chain")))
 check("unticked packages are ignored", ["-Sua --batchinstall --ignore bbb,ddd"], scenario("pj jj \n")[0])
 check("all ticked needs no ignore list", ["-Sua --batchinstall"], scenario("p\n")[0])
