@@ -28,7 +28,7 @@ Everything goes to `iso/out/archinstall-test-<time>/` (git-ignored): `report.txt
 
 ## What is tested
 
-In the status column, **measured** gives the date of a full passing run. The latest is 2026-12-24 on `2883c4b` with the 2026.12.01 ISO: static, standard and luks, 36 passed, 0 failed.
+In the status column, **measured** gives the date of a full passing run. The latest is 2026-12-24 to 25 on `79d07b8` with the 2026.12.01 ISO: static, standard and luks, 40 passed, 0 failed.
 
 | Mode | Expectation | Checked by | Status |
 |---|---|---|---|
@@ -61,8 +61,8 @@ In the status column, **measured** gives the date of a full passing run. The lat
 | luks | First-boot script installed, unit enabled | as standard | measured (2026-12-15) |
 | luks | First boot finishes: done line, then a reboot | `serial.log` | measured (2026-12-15) |
 | luks | Typing the passphrase at GRUB and at the initramfs, after each start, reaches the login prompt | `install-vm.sh key`, `serial.log` | measured (2026-12-15) |
-| standard, luks | greetd and the tty1 login wait for the first boot's done mark | `grep` in both drop-ins | not yet checked in a VM (passes on the standard disk of 2026-12-24) |
-| standard, luks | After the first boot the done mark exists, the passwordless sudo rule is gone and the unit is disabled | `test` | not yet checked in a VM (passes on the standard disk of 2026-12-24) |
+| standard, luks | greetd and the tty1 login wait for the first boot's done mark | `grep` in both drop-ins | measured (2026-12-24 standard, 2026-12-25 luks) |
+| standard, luks | After the first boot the done mark exists, the passwordless sudo rule is gone and the unit is disabled | `test` | measured (2026-12-24 standard, 2026-12-25 luks) |
 
 ## How the VM is driven
 
@@ -83,9 +83,10 @@ In the status column, **measured** gives the date of a full passing run. The lat
 
 - Not proven here: real hardware, Secure Boot, BIOS boot (the VM is UEFI only), archinstall's own menu (only `--silent` runs), a wrong passphrase, and the graphical greeter.
 - The standard choice of `install.sh` does not run in a VM: the standard mode gives `archinstall` a config from `install-e2e-config.py`. So the generator's disk layout and clone pin, the prompts, the mirror retry and the Wi-Fi copy are covered by `check-archinstall-config.mjs` at most. For luks, swap and the `/boot/efi` line in `fstab` are not checked.
-- The first boot is the dry run (`UMMITOS_DRY_RUN=1`). The real first boot (paru, AUR builds, the greetd login screen) is not tested.
+- The first boot is the dry run (`UMMITOS_DRY_RUN=1`). The real first boot (paru, AUR builds, the greetd login screen) is not tested. Nor is its failure path (the notice above the login prompt, the retry at the next boot).
 - The standard layout has no separate `/home` (`install-e2e-config.py` makes `/` and `/boot` only), so no home line is checked for it.
 - The NvChad stage runs `Lazy! sync` by hand as the user, not `copy-config.sh`: the first boot is a dry run, so the installer's own copy step and prefetch are covered by `check-nvim.sh` only. It needs the network and reads the unpinned NvChad `v2.5` branch, so a failure can be GitHub's. It does not open the editor on a screen.
 - Only `git`, `base-devel` and `curl` are checked for packages. The packages archinstall adds for pipewire and NetworkManager are not in this repo, so they are not checked.
+- A mirror that stalls fails the luks install slowly: `install.sh` asks on `/dev/tty` whether to retry, nobody answers, and the run FAILs with exit 124 after 30 minutes (2026-12-24). Look for `failed retrieving file` in `luks-install.txt`, then run `--luks` again.
 - Serial console only: no screenshots. The keystroke waits for luks are fixed, so a slow GRUB loses the keys and the run FAILs.
 - The VM gets 2 cores and 2048 MiB (`VM_CPUS` and `VM_MEM` change it). `--all` passed 36 of 36 that way, peak resident 2.2 GiB.
