@@ -68,7 +68,11 @@ Singleton {
             return;
         open = false;
         if (action.command)
-            Quickshell.execDetached(action.command);
+            Quickshell.execDetached(["sh", "-c", `
+                title=$1 upgrading=$2; shift 2
+                why=$("$@" 2>&1) && exit
+                systemctl is-active --quiet ummitos-upgrade && why=$upgrading
+                notify-send -a Session -u critical -- "$title" "$why"`, "sh", I18n.t("%1 did not work").arg(I18n.t(action.label)), I18n.t("The system is upgrading. Try again when it has finished.")].concat(action.command));
         else
             lockLater.restart();
     }
