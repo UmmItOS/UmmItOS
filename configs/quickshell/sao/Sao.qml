@@ -162,7 +162,7 @@ Singleton {
 
         onTriggered: {
             if (root.next === "party")
-                Switcher.overview(false);
+                Switcher.step(0);
             else if (root.next === "items")
                 Launcher.show("apps");
             else if (root.next === "message")

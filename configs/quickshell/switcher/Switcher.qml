@@ -4,7 +4,6 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import QtQuick
-import ".."
 
 Singleton {
     id: root
@@ -12,23 +11,13 @@ Singleton {
     property bool open: false
     property int index: 0
     property bool pinned: false
-    property bool overviewing: false
 
     readonly property var workspaces: [...Hyprland.workspaces.values].filter(w => w && w.id > 0).sort((a, b) => a.id - b.id)
 
     property int selectedId: -1
     property int currentId: -1
 
-    readonly property string shotPath: Quickshell.env("XDG_RUNTIME_DIR") + "/ummitos-overview/screen.ppm"
-    property bool shotReady: false
-    property int shotCount: 0
-    readonly property string shotUrl: "file://" + shotPath + "?" + shotCount
-    property int startId: -1
-    readonly property int startIndex: workspaces.findIndex(w => w.id === startId)
-    property bool warming: false
-    signal cornerHit
-
-    function act(key: int, modifiers: int, pinned: bool, columns: int): var {
+    function act(key: int, modifiers: int, pinned: bool): var {
         const op = (name, by) => ({
                 step: by,
                 op: name
@@ -43,14 +32,10 @@ Singleton {
             return op("release", 0);
         if (key === Qt.Key_Tab)
             return op("", modifiers & Qt.ShiftModifier ? -1 : 1);
-        if (key === Qt.Key_Backtab || key === Qt.Key_Left)
+        if (key === Qt.Key_Backtab || key === Qt.Key_Left || key === Qt.Key_Up)
             return op("", -1);
-        if (key === Qt.Key_Right)
+        if (key === Qt.Key_Right || key === Qt.Key_Down)
             return op("", 1);
-        if (key === Qt.Key_Down)
-            return op("", columns);
-        if (key === Qt.Key_Up)
-            return op("", -columns);
         if (key === Qt.Key_P || key === Qt.Key_Space)
             return op("pin", 0);
         return op("", 0);
@@ -76,14 +61,6 @@ Singleton {
         commit();
     }
 
-    function cycle(delta: int): void {
-        warming = false;
-        warmLimit.stop();
-        if (!open)
-            overviewing = false;
-        step(delta);
-    }
-
     function commit(): void {
         if (!open)
             return;
@@ -99,29 +76,6 @@ Singleton {
     function cancel(): void {
         open = false;
         pinned = false;
-    }
-
-    function overview(fromCorner: bool): void {
-        if (fromCorner)
-            cornerHit();
-        if (open)
-            return cancel();
-        if (grab.running || warming)
-            return;
-        warming = true;
-        shotReady = false;
-        grab.command = ["sh", "-c", 'mkdir -p -m 700 "$(dirname "$1")" && grim -t ppm -o "$2" "$1"', "sh", shotPath, Hyprland.focusedMonitor?.name ?? ""];
-        grab.running = true;
-    }
-
-    function reveal(): void {
-        if (!warming)
-            return;
-        warming = false;
-        overviewing = true;
-        step(0);
-        startId = selectedId;
-        pinned = true;
     }
 
     onIndexChanged: selectedId = workspaces[index]?.id ?? -1
@@ -142,46 +96,8 @@ Singleton {
         selectedId = workspaces[index]?.id ?? -1;
     }
 
-    onOpenChanged: {
-        if (!open)
-            overviewDone.restart();
-        else
-            overviewDone.stop();
-    }
-
-    Timer {
-        id: warmLimit
-
-        onTriggered: root.reveal()
-
-        interval: Theme.duration.warmLimit
-    }
-
-    Process {
-        id: grab
-
-        onExited: code => {
-            root.shotCount++;
-            root.shotReady = code === 0;
-            if (!root.shotReady)
-                return root.reveal();
-            warmLimit.restart();
-        }
-    }
-
-    Timer {
-        id: overviewDone
-
-        onTriggered: {
-            root.overviewing = false;
-            root.shotReady = false;
-        }
-
-        interval: Theme.duration.expressiveDefaultSpatial
-    }
-
     GlobalShortcut {
-        onPressed: root.cycle(1)
+        onPressed: root.step(1)
 
         appid: "quickshell"
         name: "switcherNext"
@@ -198,7 +114,7 @@ Singleton {
     }
 
     GlobalShortcut {
-        onPressed: root.cycle(-1)
+        onPressed: root.step(-1)
 
         appid: "quickshell"
         name: "switcherPrev"
@@ -212,10 +128,6 @@ Singleton {
 
         function pin(): void {
             root.pinned = !root.pinned;
-        }
-
-        function overview(): void {
-            root.overview(false);
         }
 
         target: "switcher"

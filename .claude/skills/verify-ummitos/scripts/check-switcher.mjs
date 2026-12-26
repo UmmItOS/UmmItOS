@@ -22,15 +22,15 @@ const Qt = {
 };
 const act = lift("configs/quickshell/switcher/Switcher.qml", ["act"], { stubs: { Qt } });
 const ALT = Qt.AltModifier, SHIFT = Qt.ShiftModifier;
-const key = (k, mods, pinned = false, columns = 3) => act(k, mods, pinned, columns);
+const key = (k, mods, pinned = false) => act(k, mods, pinned);
 
 eq("Alt+Tab goes on", { step: 1, op: "" }, key(Qt.Key_Tab, ALT));
 eq("Alt+Shift+Tab goes back", { step: -1, op: "" }, key(Qt.Key_Tab, ALT | SHIFT));
 eq("Backtab goes back", { step: -1, op: "" }, key(Qt.Key_Backtab, ALT | SHIFT));
 eq("Alt+Right", { step: 1, op: "" }, key(Qt.Key_Right, ALT));
 eq("Alt+Left", { step: -1, op: "" }, key(Qt.Key_Left, ALT));
-eq("Alt+Down moves a row", { step: 3, op: "" }, key(Qt.Key_Down, ALT, false, 3));
-eq("Alt+Up moves a row back", { step: -4, op: "" }, key(Qt.Key_Up, ALT, false, 4));
+eq("Alt+Down goes on", { step: 1, op: "" }, key(Qt.Key_Down, ALT));
+eq("Alt+Up goes back", { step: -1, op: "" }, key(Qt.Key_Up, ALT));
 eq("P pins", { step: 0, op: "pin" }, key(Qt.Key_P, ALT));
 eq("Space pins", { step: 0, op: "pin" }, key(Qt.Key_Space, ALT));
 
@@ -71,7 +71,6 @@ eq("far cards stop at the floor", 0.15, levelFor(5, 0.4, 0.15));
 eq("left and right alike", levelFor(-1, 0.4, 0.15), levelFor(1, 0.4, 0.15));
 
 const w = read(win);
-if (!/opacity:\s*Switcher\.overviewing\s*\?/.test(w)) fail("the Keep open pill belongs to the overview only: Alt+Tab is already kept open");
 if (!/Switcher\.act\(/.test(w)) fail("SwitcherWindow must read keys through Switcher.act");
 const sw = read("configs/quickshell/switcher/Switcher.qml");
 const commit = sw.match(/GlobalShortcut\s*\{([^}]*?)name:\s*"switcherCommit"/s);
@@ -88,12 +87,12 @@ if (!/currentId\s*=\s*target\.id/.test(sw)) fail("commit() must remember the wor
 const sub = w.match(/text: \{\s*const ws = caption\.ws;[\s\S]*?\n\s*color:\s*([^\n]+)/);
 if (!sub || /accent/.test(sub[1])) fail("the window-count subtitle must not use the accent");
 if (/color:\s*current\s*\?\s*Theme\.accent/.test(w)) fail("the current dot must not use the accent");
-if (/opacity:\s*grid\.strip\s*\?\s*win\.levelFor/.test(w)) fail("side cards must stay opaque and darken with a veil, not fade");
+if (/opacity:\s*win\.levelFor/.test(w)) fail("side cards must stay opaque and darken with a veil, not fade");
 if (!/Theme\.switcher\.veil/.test(w)) fail("side cards need the veil token");
-if (!/shadowEnabled:\s*Switcher\.overviewing/.test(w)) fail("the strip has no accent glow: its ring is Hyprland's border colour");
+if (/shadowEnabled/.test(w)) fail("the strip has no accent glow: its ring is Hyprland's border colour");
 if (/Theme\.shade\.deep/.test(w)) fail("the backdrop keeps its original depth (shade.heavy)");
 if (!/Theme\.shade\.stage/.test(w)) fail("the strip needs a dark stage behind the preview");
-if (/I18n\.t\("Pinned  ·  Enter to switch/.test(w) && !/overviewing\s*\?\s*I18n\.t\("Pinned/.test(w)) fail("Alt+Tab's hint must not say Pinned");
+if (/I18n\.t\("Pinned/.test(w)) fail("Alt+Tab's hint must not say Pinned");
 const th = read("configs/quickshell/Theme.qml");
 for (const t of ["veil"]) if (!new RegExp(`property real ${t}:`).test(th)) fail(`Theme.switcher.${t} missing`);
 for (const t of ["stage"]) if (!new RegExp(`property real ${t}:`).test(th)) fail(`Theme.shade.${t} missing`);

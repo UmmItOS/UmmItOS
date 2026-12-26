@@ -419,15 +419,9 @@ Singleton {
     }
 
     readonly property QtObject switcher: QtObject {
-        readonly property int corner: 3
-        readonly property int columns: 3
-        readonly property int wideAfter: 8
-        readonly property int maxColumns: 4
-        readonly property int cellMax: 620
         readonly property real aspect: 0.62
         readonly property int previews: 4
         readonly property real dim: 0.5
-        readonly property real dimOverview: 0.35
         readonly property real heroWidth: 0.5
         readonly property real sideInset: 0.07
         readonly property real fall: 0.4
@@ -438,12 +432,6 @@ Singleton {
         readonly property real veil: 0.7
         readonly property real dotRest: 0.45
         readonly property real captionWidth: 0.7
-        readonly property real shotFade: 1.6
-        readonly property int rings: 3
-        readonly property int ringReach: 384
-        readonly property real ringSpeed: 1.4
-        readonly property real ringStagger: 0.2
-        readonly property real ringOpacity: 0.9
     }
 
     readonly property QtObject screenshot: QtObject {
@@ -581,8 +569,6 @@ Singleton {
         readonly property int decodeDebounce: 120
         readonly property int ringTurn: 5000
         readonly property int sway: 2600
-        readonly property int hotCorner: 80
-        readonly property int warmLimit: 150
         readonly property int lockWait: 300
         readonly property int frame: 16
         readonly property list<int> shake: [50, 90, 80, 60]
