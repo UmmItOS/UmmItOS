@@ -9,7 +9,7 @@ Alt+Tab is a sliding strip of workspace cards (`switcher/SwitcherWindow.qml`, st
 `wtype` cannot press Alt+Tab here: its own keymap does not match Hyprland's binds, and the Tab reaches the focused window. Drive the shortcuts instead (proven 2026-12-10):
 
 - Windows on four workspaces (`hl.dsp.focus({ workspace = N })`, then `setsid kitty --title "workspace N"`).
-- Open and step: `run.sh hyprctl dispatch 'hl.dsp.global("quickshell:switcherNext")'`; `switcherPrev` goes back; `switcherCommit` is the Alt release.
+- Open and step: `run.sh hyprctl dispatch 'hl.dsp.global("quickshell:switcherNext")'`; `switcherPrev` goes back; `switcherCommit` is the Alt release, which does nothing while the strip is pinned. `ipc.sh switcher commit` confirms and closes it.
 - `shot.sh` 0.1 s after a step shows the strip mid-slide; 1.2 s later it has settled. `run.sh hyprctl -j layers` lists `ummitos-switcher` while open.
 
 ## Gotchas
