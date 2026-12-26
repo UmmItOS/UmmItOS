@@ -65,11 +65,24 @@ ColumnLayout {
 
         Text {
             Layout.fillWidth: true
-            text: I18n.t("Choose what the desktop remembers after you copy.")
+            text: I18n.t("Choose when the desktop locks and what it remembers after you copy.")
             wrapMode: Text.Wrap
             color: Theme.dim
             font.family: Theme.font
             font.pixelSize: Theme.fontSize.small
+        }
+    }
+
+    Setting {
+        title: I18n.t("Lock automatically")
+        hint: I18n.t("Locks the screen when idle and before sleep. Off, waking the computer needs no password. Super+L and Lock in the power menu still work.")
+
+        Toggle {
+            onToggled: Settings.setAutoLock(!Settings.autoLock)
+
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            checked: Settings.autoLock
         }
     }
 

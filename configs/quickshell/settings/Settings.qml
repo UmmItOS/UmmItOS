@@ -107,6 +107,7 @@ Singleton {
     property bool hogWarn: true
     property bool mask: false
     property bool micListen: true
+    property bool autoLock: true
 
     property string shotFolder: ""
     readonly property string shotDir: shotFolder !== "" ? shotFolder : Quickshell.env("HYPRSHOT_DIR") || home + "/Pictures/Screenshots"
@@ -166,6 +167,11 @@ Singleton {
         writeDesktop();
     }
 
+    function setAutoLock(on: bool): void {
+        autoLock = on;
+        writeDesktop();
+    }
+
     function veil(text: string): string {
         return mask && text !== "" ? "••••••" : text;
     }
@@ -179,7 +185,7 @@ Singleton {
     }
 
     function writeDesktop(): void {
-        desktopConf.setText("activate=" + (activateShow ? 1 : 0) + "\nweather=" + (weatherShow ? 1 : 0) + "\nmic=" + (micListen ? 1 : 0) + "\nmedia=" + (mediaShow ? 1 : 0) + "\nfps=" + (fpsShow ? 1 : 0) + "\nhog=" + (hogWarn ? 1 : 0) + "\ndeepseek=" + (deepseekShow ? 1 : 0) + "\ndeepseekcur=" + deepseekCurrency + "\ndeepseeksec=" + deepseekSeconds + "\ncountdown=" + (countdownShow ? 1 : 0) + "\nclaude=" + (claudeShow ? 1 : 0) + "\nagy=" + (agyShow ? 1 : 0) + "\npowersave=" + powerSaveBelow + "\npowerhot=" + powerSaveHot + "\nperworkspace=" + (perWorkspace ? 1 : 0) + "\nmask=" + (mask ? 1 : 0) + "\n");
+        desktopConf.setText("activate=" + (activateShow ? 1 : 0) + "\nweather=" + (weatherShow ? 1 : 0) + "\nmic=" + (micListen ? 1 : 0) + "\nmedia=" + (mediaShow ? 1 : 0) + "\nfps=" + (fpsShow ? 1 : 0) + "\nhog=" + (hogWarn ? 1 : 0) + "\ndeepseek=" + (deepseekShow ? 1 : 0) + "\ndeepseekcur=" + deepseekCurrency + "\ndeepseeksec=" + deepseekSeconds + "\ncountdown=" + (countdownShow ? 1 : 0) + "\nclaude=" + (claudeShow ? 1 : 0) + "\nagy=" + (agyShow ? 1 : 0) + "\npowersave=" + powerSaveBelow + "\npowerhot=" + powerSaveHot + "\nperworkspace=" + (perWorkspace ? 1 : 0) + "\nmask=" + (mask ? 1 : 0) + "\nautolock=" + (autoLock ? 1 : 0) + "\n");
     }
 
     function setActivate(on: bool): void {
@@ -502,6 +508,8 @@ Singleton {
                     root.hogWarn = line.slice(4) !== "0";
                 else if (line.startsWith("mask="))
                     root.mask = line.slice(5) === "1";
+                else if (line.startsWith("autolock="))
+                    root.autoLock = line.slice(9) !== "0";
                 else if (line.startsWith("deepseek="))
                     root.deepseekShow = line.slice(9) === "1";
                 else if (line.startsWith("deepseekcur="))

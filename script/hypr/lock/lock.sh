@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+grep -qx 'autolock=0' "${XDG_CONFIG_HOME:-$HOME/.config}/ummitos/desktop.conf" 2> /dev/null && exit 0
+
 locked() {
 	[[ $(qs -c ummitos ipc call lock isLocked 2> /dev/null) == true ]]
 }
