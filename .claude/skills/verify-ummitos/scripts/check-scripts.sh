@@ -292,4 +292,33 @@ capture() {
 }
 verify ff07ce2 "an older Hyprland config lets the shell capture the screen without asking" capture "$repo/$doctor" "$(old ff07ce2 $doctor)"
 
+# The stubs are the whole PATH, so the real qs can never be reached.
+mkdir -p "$work/lockbin" "$work/before-lock"
+for tool in bash cat dirname grep; do ln -s "$(command -v $tool)" "$work/lockbin/$tool"; done
+printf '#!/bin/bash\ncase ${*: -1} in\nlock) echo lock >> "$LOCK/locked" ;;\nisLocked) [[ -e $LOCK/locked ]] && echo true ;;\nesac\n' > "$work/lockbin/qs"
+printf '#!/bin/bash\necho "$*" >> "$LOCK/notices"\n' > "$work/lockbin/notify-send"
+printf '#!/bin/bash\nexit 0\n' | tee "$work/lockbin/sleep" > "$work/lockbin/qemu-system-x86_64"
+printf '#!/bin/bash\nexit 1\n' > "$work/lockbin/pgrep"
+chmod +x "$work/lockbin/"{qs,notify-send,sleep,qemu-system-x86_64,pgrep}
+for name in lock.sh detect_vm.sh; do git -C "$repo" show "ec48dfd:script/hypr/lock/$name" > "$work/before-lock/$name" || exit 2; done
+
+autolock() {
+	local dir=$work/autolock script text
+	run() { rm -f "$dir/locked" "$dir/notices"; LOCK=$dir HOME=$dir XDG_CONFIG_HOME='' PATH="$work/lockbin" bash "$1" &> /dev/null; }
+	mkdir -p "$dir/.config/ummitos"
+	for script in lock.sh detect_vm.sh; do
+		printf 'mask=1\nautolock=0\nfps=0\n' > "$dir/.config/ummitos/desktop.conf"
+		run "$1/$script" && [[ ! -e $dir/locked && ! -e $dir/notices ]] || { echo "$script with it off"; return; }
+		rm "$dir/.config/ummitos/desktop.conf"
+		run "$1/$script"
+		[[ -e $dir/locked ]] || { echo "$script with no file"; return; }
+		for text in '' 'autolock=1\n' 'autolock=\n' '#autolock=0\n' 'autolock=01\n'; do
+			printf '%b' "$text" > "$dir/.config/ummitos/desktop.conf"
+			run "$1/$script"
+			[[ -e $dir/locked ]] || { echo "$script with '$text'"; return; }
+		done
+	done
+}
+verify ec48dfd "with automatic locking off nothing locks or warns, and otherwise it locks" autolock "$repo/script/hypr/lock" "$work/before-lock"
+
 exit $failed

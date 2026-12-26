@@ -34,7 +34,7 @@ $V/ipc.sh <target> <fn>           # Drive it; $V/shot.sh <name> for a screenshot
 node $V/check-scan.mjs            # The QR panel's host against WHATWG URL parsing
 node $V/check-notice-links.mjs    # Notification bodies: generated links and tags, none unsafe; takes a revision to test old code
 node $V/check-fixes.mjs           # Properties past fixes restored; each must hold now and fail on the code before its fix
-$V/check-scripts.sh               # The same for scripts: microphone check, picture converter, recorder, siren, clipboard, config copy and ~/script links
+$V/check-scripts.sh               # The same for scripts: microphone check, picture converter, recorder, siren, clipboard, config copy, ~/script links and the automatic lock switch
 $V/check-installer.sh             # Installer prompts, the Oh My Zsh download and the greetd switch, on stubs and a scratch root
 $V/vm.sh install luks              # Full encryption, end to end in the QEMU VM: GRUB and disk passphrase, then boot (about 30 min; see features/install-e2e.md)
 $V/check-iso.sh                   # The live ISO profile: no installer, every package and AUR build, the copy list equal to copy-config.sh (static, no Docker)

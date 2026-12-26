@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 
+grep -qx 'autolock=0' "${XDG_CONFIG_HOME:-$HOME/.config}/ummitos/desktop.conf" 2> /dev/null && exit 0
 
 BLUE='\e[34m'
 GREEN='\e[32m'
