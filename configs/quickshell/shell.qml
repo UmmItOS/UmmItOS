@@ -68,12 +68,6 @@ ShellRoot {
 
     SwitcherWindow {}
 
-    Variants {
-        model: Quickshell.screens
-
-        HotCorner {}
-    }
-
     SaoWindow {}
 
     PowerWindow {}
