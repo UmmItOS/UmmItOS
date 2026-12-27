@@ -13,11 +13,12 @@ hypridle call out to.
 | `hypr/lock/detect_vm.sh` | `hypridle.conf`, locks on idle unless a QEMU guest is running |
 | `hypr/hyprpicker/hyprpicker.sh` | Alt+P |
 | `misc/first-run.sh` | `autostart.lua`, once per user |
-| `misc/update.sh` | the bar's update button, Super+Shift+Return, the update reminder: a terminal menu to tick pacman, AUR, oh-my-zsh and flatpak (only what is installed), with an auto-yes toggle per row; `p` on the AUR row (required before Enter runs the AUR step) lists the waiting packages to choose which to upgrade and which of them run on auto-yes, and `r` there shows what changed in a package since the installed version |
+| `misc/update.sh` | the bar's update button, Super+Shift+Return, the update reminder: a terminal menu to tick pacman, AUR, oh-my-zsh, flatpak and UmmItOS itself (only what is installed), with an auto-yes toggle per row; `p` on the AUR row (required before Enter runs the AUR step) lists the waiting packages to choose which to upgrade and which of them run on auto-yes, and `r` there shows what changed in a package since the installed version |
+| `misc/release.sh` | the UmmItOS row of `update.sh`, and Settings → Update for the versions: installs the newest release over a copied or linked desktop, keeping the config edits it finds |
 | `misc/install-packages.sh` | the Settings → Packages page, with the packages it found missing |
 | `misc/ocr-index.sh` | the screenshot gallery on open, and each new screenshot: reads the text inside pictures into a SQLite table the gallery searches |
 | `misc/wipe-traces.sh` | Settings > Anti-forensics: `--list` shows every file it would remove, then it overwrites each with `shred` (several passes, then zeros) and deletes it |
-| `misc/doctor.sh` | the health check (Super+H, `doctor` IPC): one line per check of whether this machine runs what the repo holds; `--fix scripts` puts the repo's scripts in `~/script`, as links when the shell is linked to the repo |
+| `misc/doctor.sh` | the health check (Super+H, `doctor` IPC): one line per check of whether this machine runs what the repo holds; `--fix scripts` puts the repo's scripts in `~/script`, as links when the shell is linked to the repo; `--repo` prints the clone's folder |
 | `misc/launch.sh` | every `run()` in `shortcuts.lua`: names the missing program in a notice |
 | `misc/screen-record.sh` | Super+Shift+R, through the shell's recording dialog |
 | `misc/mic-check.sh` | `screen-record.sh` and the shell after each wake; fails when the mic is stuck |

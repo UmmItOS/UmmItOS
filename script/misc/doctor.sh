@@ -70,7 +70,7 @@ check_shell() {
 	elif [[ $link == "$want" ]]; then
 		say ok Shell 'Runs the repo' 'The config is linked to the repo, so a pull updates it'
 	elif [[ -n $(diff -rq "$want" "$link" 2> /dev/null) ]]; then
-		say warn Shell 'Installed copy differs' 'It is a copy, not a link: run install/copy-config.sh again'
+		say warn Shell 'Installed copy differs' 'It is a copy, not a link: the updater (Super+Shift+Return) brings it in line'
 	else
 		say ok Shell 'Installed copy' 'Same as the repo'
 	fi
@@ -288,6 +288,12 @@ check_dotfiles() {
 	done
 }
 
+if [[ $1 == --repo ]]; then
+	find_repo || repo=$(cat "$state/repo-path" 2> /dev/null)
+	[[ -n $repo ]] && echo "$repo"
+	exit
+fi
+
 if [[ $1 == --fix ]]; then
 	find_repo || exit 1
 	if [[ $2 == scripts ]]; then
@@ -298,7 +304,7 @@ if [[ $1 == --fix ]]; then
 				ln -sfn "$src" "$HOME/script/$rel"
 			else
 				install -m "$(stat -c %a "$src")" "$src" "$HOME/script/$rel"
-			fi
+			fi || exit 1
 		done < <(find "$repo/script" -type f ! -name '*.log' ! -name .gitignore -print0)
 		echo 'fixed	scripts'
 	fi

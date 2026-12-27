@@ -14,24 +14,15 @@ ColumnLayout {
     property var lastUpgrade: null
 
     property var source: null
-    property bool pulling: false
-
-    function newerRelease(have: string, latest: string): bool {
-        if (!latest)
-            return false;
-        if (!have)
-            return true;
-        const a = have.slice(1).split("."), b = latest.slice(1).split(".");
-        for (let i = 0; i < 3; i++) {
-            if (Number(b[i]) !== Number(a[i]))
-                return Number(b[i]) > Number(a[i]);
-        }
-        return false;
-    }
 
     readonly property int aurCount: pending.filter(p => p.startsWith("aur ")).length
     readonly property int daysSince: lastUpgrade ? Math.floor((Date.now() - lastUpgrade.getTime()) / 86400000) : -1
     readonly property bool stale: daysSince >= 7
+
+    readonly property bool behind: (source?.behind ?? "") !== ""
+    readonly property int waiting: pending.length + (behind ? 1 : 0)
+    readonly property bool askingRelease: where.running && where.fetch
+    readonly property string status: result === "ok" && askingRelease ? "checking" : behind && (result === "ok" || result === "idle") ? "pending" : result
 
     readonly property bool watching: Settings.open && visible
 
@@ -55,8 +46,11 @@ ColumnLayout {
     function runUpdate(): void {
         if (upgrade.running)
             return;
-        upgrade.command = ["kitty", "-e", "sh", "-c", 'for s in "$(readlink -f "$1")/../../script/misc/update.sh" "$HOME/script/misc/update.sh"; do [ -x "$s" ] && exec "$s"; done; paru; printf "\\nPress Enter to close. "; read -r _', "sh", Quickshell.shellDir];
+        // setsid: the update restarts the shell, which would kill a direct child
+        upgrade.command = ["setsid", "--fork", "--wait", "kitty", "-e", "sh", "-c", 'for s in "$(readlink -f "$1")/../../script/misc/update.sh" "$HOME/script/misc/update.sh"; do [ -x "$s" ] && exec "$s"; done; paru; printf "\\nPress Enter to close. "; read -r _', "sh", Quickshell.shellDir];
         upgrade.running = true;
+        // Hyprland leaves the keyboard on this panel when a window opens, so no key would reach the terminal
+        Settings.open = false;
     }
 
     onWatchingChanged: if (watching && !where.running)
@@ -97,67 +91,26 @@ ColumnLayout {
 
         command: ["sh", "-c", `
             tac /var/log/pacman.log | grep -a -m1 'starting full system upgrade' | sed 's/^/last /'
-            d=$(readlink -f "$1")
-            echo "dir $d"
-            cat "\${XDG_STATE_HOME:-$HOME/.local/state}/ummitos/repo-path" 2>/dev/null | sed 's/^/known /'
-            r=$(git -C "$d" rev-parse --show-toplevel 2>/dev/null) || exit 0
-            [ -f "$r/configs/quickshell/shell.qml" ] || exit 0
-            echo "root $r"
-            echo "branch $(git -C "$r" branch --show-current)"
-            echo "dirty $(git -C "$r" status --porcelain --untracked-files=no | wc -l)"
-            if [ -z "$(git -C "$r" branch --show-current)" ]; then
-                echo "tag $(git -C "$r" describe --tags --exact-match 2>/dev/null | head -n1)"
-                echo "latest $("$r/script/misc/release.sh" latest "$r" $([ "$2" = 1 ] && echo --fetch))"
-                exit 0
-            fi
-            u=$(git -C "$r" rev-parse --abbrev-ref '@{u}' 2>/dev/null) || exit 0
-            echo "upstream $u"
-            [ "$2" = 1 ] && timeout 15 git -C "$r" fetch --quiet 2>/dev/null
-            echo "behind $(git -C "$r" rev-list --count 'HEAD..@{u}')"`, "sh", Quickshell.shellDir, where.fetch ? "1" : "0"]
+            repo=$("$HOME/script/misc/doctor.sh" --repo)
+            [ -e "$repo/.git" ] || exit 0
+            echo "root $repo"
+            echo "dirty $(git -C "$repo" status --porcelain --untracked-files=no | wc -l)"
+            "$HOME/script/misc/release.sh" status "$repo" $1`, "sh", where.fetch ? "--fetch" : ""]
 
         stdout: StdioCollector {
             onStreamFinished: {
-                const info = {
-                    linked: false,
-                    behind: 0,
-                    dirty: 0
-                };
+                const info = {};
                 for (const line of text.split("\n")) {
                     const at = line.indexOf(" ");
                     const key = line.slice(0, at), value = line.slice(at + 1);
                     const last = line.match(/^last \[([^\]]+)([+-]\d\d)(\d\d)\]/);
                     if (last)
                         page.lastUpgrade = new Date(last[1] + last[2] + ":" + last[3]);
-                    else if (key === "behind" || key === "dirty")
-                        info[key] = Number(value) || 0;
                     else if (key !== "")
                         info[key] = value;
                 }
-                info.linked = info.root !== undefined;
-                info.release = info.latest !== undefined;
-                if (info.release)
-                    info.behind = page.newerRelease(info.tag, info.latest) ? 1 : 0;
                 page.source = info;
             }
-        }
-    }
-
-    Process {
-        id: pull
-
-        onExited: code => {
-            page.pulling = false;
-            if (code !== 0)
-                Notifs.say("Settings", I18n.t("Could not update UmmItOS"), pullError.text.trim() || I18n.t("git pull stopped; see the UmmItOS folder."));
-            else
-                Notifs.say("Settings", I18n.t("UmmItOS updated"), I18n.t("If the shell does not reload, restart it: qs kill -c ummitos && qs -c ummitos -d. Hyprland config and ~/script are copies: copy their changes by hand."));
-            page.look(false);
-        }
-
-        command: page.source?.release ? [page.source.root + "/script/misc/release.sh", "update", page.source.root] : ["timeout", "60", "git", "-C", page.source?.root ?? "", "pull", "--ff-only", "--quiet"]
-
-        stderr: StdioCollector {
-            id: pullError
         }
     }
 
@@ -167,17 +120,17 @@ ColumnLayout {
         onExited: {
             page.pending = [];
             page.result = "idle";
-            page.look(false);
+            page.look(true);
         }
     }
 
     StatusHeader {
-        busy: page.result === "checking"
-        icon: page.result === "idle" ? "update" : page.result === "ok" ? "check_circle" : page.result === "pending" ? "update" : page.result === "offline" ? "cloud_off" : "help"
-        tone: page.result === "idle" ? (page.stale ? Theme.warn : Theme.dim) : page.result === "ok" && !page.stale ? Theme.good : page.result === "pending" ? Theme.accentText : Theme.warn
+        busy: page.status === "checking"
+        icon: page.status === "idle" ? "update" : page.status === "ok" ? "check_circle" : page.status === "pending" ? "update" : page.status === "offline" ? "cloud_off" : "help"
+        tone: page.status === "idle" ? (page.stale ? Theme.warn : Theme.dim) : page.status === "ok" && !page.stale ? Theme.good : page.status === "pending" ? Theme.accentText : Theme.warn
 
         title: {
-            switch (page.result) {
+            switch (page.status) {
             case "idle":
                 return I18n.t("Updates not checked yet");
             case "checking":
@@ -185,7 +138,7 @@ ColumnLayout {
             case "ok":
                 return I18n.t("Up to date");
             case "pending":
-                return page.pending.length === 1 ? I18n.t("1 update available") : I18n.t("%1 updates available").arg(page.pending.length);
+                return page.waiting === 1 ? I18n.t("1 update available") : I18n.t("%1 updates available").arg(page.waiting);
             case "offline":
                 return I18n.t("Could not reach the mirrors");
             default:
@@ -209,33 +162,26 @@ ColumnLayout {
         Action {
             onClicked: page.check()
 
-            primary: page.result === "idle"
+            primary: page.status === "idle"
             icon: "refresh"
             label: I18n.t("Check")
-            enabled: page.result !== "checking" && !upgrade.running
+            enabled: page.status !== "checking" && !upgrade.running
         }
 
         Action {
             onClicked: page.runUpdate()
 
-            primary: page.result === "pending" || (page.stale && page.result !== "idle")
+            primary: page.behind || page.status === "pending" || (page.stale && page.result !== "idle")
             icon: upgrade.running ? "hourglass_top" : "system_update_alt"
             label: upgrade.running ? I18n.t("Updating") : I18n.t("Update now")
-            enabled: !upgrade.running && !page.pulling
+            enabled: !upgrade.running
         }
     }
 
     Rectangle {
         id: card
 
-        readonly property bool linked: page.source?.linked ?? false
-        readonly property bool behind: (page.source?.behind ?? 0) > 0
-
-        readonly property string linkCommand: {
-            const q = s => "'" + s.replace(/'/g, "'\\''") + "'";
-            const dir = Quickshell.shellDir.replace(/\/+$/, "");
-            return "mv -T " + q(dir) + " " + q(dir + ".bak") + " && ln -s " + q((page.source?.known ?? "<UmmItOS folder>") + "/configs/quickshell") + " " + q(dir);
-        }
+        readonly property bool found: (page.source?.root ?? "") !== ""
 
         Layout.fillWidth: true
         implicitHeight: cardRow.implicitHeight + Theme.spacing.large * 2
@@ -261,8 +207,8 @@ ColumnLayout {
             spacing: Theme.spacing.medium
 
             MaterialIcon {
-                text: card.linked ? "link" : "warning"
-                color: card.linked ? (card.behind ? Theme.accentText : Theme.good) : Theme.warn
+                text: !card.found ? "warning" : page.behind ? "download" : "folder"
+                color: !card.found ? Theme.warn : page.behind ? Theme.accentText : Theme.dim
                 size: Theme.icon.normal
                 fill: 1
             }
@@ -273,7 +219,7 @@ ColumnLayout {
 
                 Text {
                     Layout.fillWidth: true
-                    text: card.linked ? "UmmItOS · " + Settings.tilde(page.source?.root ?? "") : I18n.t("This shell is a copy")
+                    text: card.found ? "UmmItOS · " + Settings.tilde(page.source.root) : "UmmItOS"
                     textFormat: Text.PlainText
                     elide: Text.ElideMiddle
                     color: Theme.fg
@@ -286,57 +232,32 @@ ColumnLayout {
                     Layout.fillWidth: true
                     textFormat: Text.PlainText
                     wrapMode: Text.Wrap
-                    color: card.linked ? Theme.dim : Theme.warn
+                    color: card.found ? Theme.dim : Theme.warn
                     font.family: Theme.font
                     font.pixelSize: Theme.fontSize.small
 
                     text: {
                         const s = page.source;
-                        if (!s)
-                            return "";
-                        if (!s.linked)
-                            return I18n.t("%1 is not linked to a UmmItOS clone, so git pull will not update it. Link it with ln -sfn, and pulling keeps it current.").arg(Settings.tilde(s.dir ?? ""));
-                        if (s.release) {
-                            const rel = s.tag ? I18n.t("Linked, release %1").arg(s.tag) : I18n.t("Linked, no release");
-                            const note = s.latest === "" ? I18n.t("no release found yet") : (s.behind > 0 ? I18n.t("%1 is out").arg(s.latest) : I18n.t("up to date, latest release"));
-                            return rel + " · " + note + (s.dirty > 0 ? " · " + I18n.t("%1 changed file(s)").arg(s.dirty) : "");
-                        }
-                        const head = I18n.t("Linked, branch %1").arg(s.branch || I18n.t("detached"));
-                        if (!s.upstream)
-                            return head + " · " + I18n.t("no upstream, so pull it by hand");
-                        const tail = s.behind > 0 ? (s.behind === 1 ? I18n.t("1 commit behind %1").arg(s.upstream) : I18n.t("%1 commits behind %2").arg(s.behind).arg(s.upstream)) : I18n.t("up to date with %1").arg(s.upstream);
-                        return head + " · " + tail + (s.dirty > 0 ? " · " + I18n.t("%1 changed file(s)").arg(s.dirty) : "");
+                        if (!card.found)
+                            return I18n.t("The UmmItOS folder was not found");
+                        const parts = [s.have ? I18n.t("Version %1").arg(s.have) : I18n.t("Version not known yet; Update now sorts it out")];
+                        if (s.behind)
+                            parts.push(I18n.t("%1 is out").arg(s.behind));
+                        else if (s.latest)
+                            parts.push(I18n.t("up to date, latest release"));
+                        if (Number(s.dirty) > 0)
+                            parts.push(I18n.t("%1 changed file(s)").arg(Number(s.dirty)));
+                        return parts.join(" · ");
                     }
                 }
             }
 
             Action {
-                onClicked: {
-                    page.pulling = true;
-                    pull.running = true;
-                }
-
-                visible: card.linked && card.behind && ((page.source?.upstream ?? "") !== "" || page.source?.release)
-                primary: true
-                icon: page.pulling ? "hourglass_top" : "download"
-                label: page.source?.release ? (page.pulling ? I18n.t("Updating") : I18n.t("Update")) : (page.pulling ? I18n.t("Pulling") : I18n.t("Pull"))
-                enabled: !page.pulling && !upgrade.running
-            }
-
-            Action {
                 onClicked: Quickshell.execDetached(["xdg-open", page.source.root])
 
-                visible: card.linked
+                visible: card.found
                 icon: "folder_open"
                 label: I18n.t("Open")
-            }
-
-            Action {
-                onClicked: Quickshell.execDetached(["wl-copy", "--", card.linkCommand])
-
-                visible: !card.linked
-                icon: "content_copy"
-                label: I18n.t("Copy command")
             }
         }
     }
@@ -419,7 +340,7 @@ ColumnLayout {
 
         ColumnLayout {
             anchors.centerIn: parent
-            visible: page.result === "idle" || page.result === "ok"
+            visible: page.status !== "checking" && (page.result === "idle" || page.result === "ok")
             spacing: Theme.spacing.small
 
             MaterialIcon {
@@ -431,7 +352,7 @@ ColumnLayout {
 
             Text {
                 Layout.alignment: Qt.AlignHCenter
-                text: page.result === "idle" ? I18n.t("Press Check to see what an update would bring") : page.stale ? I18n.t("Nothing new, but a full upgrade is still worth running") : I18n.t("Nothing to update")
+                text: page.result === "idle" ? I18n.t("Press Check to see what an update would bring") : page.behind ? I18n.t("No package updates, but a new UmmItOS release is waiting") : page.stale ? I18n.t("Nothing new, but a full upgrade is still worth running") : I18n.t("Nothing to update")
                 color: Theme.dim
                 font.family: Theme.font
                 font.pixelSize: Theme.fontSize.smaller

@@ -31,6 +31,8 @@ mkdir -p "$out"
 report="$out/report.txt"
 : > "$report"
 vms=()
+# a socket path holds 107 characters at most, and a worktree under .claude/worktrees is longer
+socks=$(mktemp -d /tmp/iso-test.XXXX) || exit 2
 
 record() { echo "$1" | tee -a "$report"; }
 newest_iso() { find "$repo/iso/out" -maxdepth 1 -name '*.iso' -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -1 | cut -d' ' -f2-; }
@@ -47,7 +49,7 @@ stop_vms() {
     vms=()
     sleep 2
 }
-trap stop_vms EXIT
+trap 'stop_vms; rm -rf "$socks"' EXIT
 
 # 0. The build reads the working tree, so the ISO inputs must match HEAD before the result can be called HEAD's.
 dirty=$(git -C "$repo" status --porcelain -- iso ':!iso/README.md' configs script install/packages_main install/copy-config.sh | head -5)
@@ -145,7 +147,7 @@ start_vm() { # name, qemu args...
     shift
     qemu-system-x86_64 -enable-kvm -cpu host -m "$vm_mem" -smp 2 -no-reboot -display none -vga virtio \
         -netdev user,id=n0 -device virtio-net-pci,netdev=n0 \
-        -pidfile "$out/$name.pid" -monitor "unix:$out/$name.mon,server,nowait" "$@" \
+        -pidfile "$out/$name.pid" -monitor "unix:$socks/$name.mon,server,nowait" "$@" \
         > "$out/$name.qemu.log" 2>&1 &
     vms+=("$out/$name.pid")
 }
@@ -161,7 +163,7 @@ if ((boot)); then
         fi
         start_vm "boot-$mode" "${args[@]}"
         sleep 150
-        screendump "$out/boot-$mode.mon" "$out/boot-$mode.ppm"
+        screendump "$socks/boot-$mode.mon" "$out/boot-$mode.ppm"
         screen_check "$out/boot-$mode.ppm" "$mode boot"
         stop_vms
     done
@@ -174,13 +176,13 @@ if ((boot)); then
     if [[ -f $out/vmlinuz && -f $out/initramfs && -n $options ]]; then
         "$repo/iso/build.sh" --print-packages > "$out/packages"
         start_vm live -cdrom "$iso" -kernel "$out/vmlinuz" -initrd "$out/initramfs" \
-            -append "$options console=ttyS0,115200" -serial "unix:$out/serial.sock,server,nowait"
-        for _ in {1..120}; do [[ -S $out/serial.sock ]] && break; sleep 0.5; done
-        timeout 1800 python3 -I "$here/live-checks.py" "$out/serial.sock" "$out/packages" "$out/serial-transcript.txt" > "$out/live.txt" 2>&1
+            -append "$options console=ttyS0,115200" -serial "unix:$socks/serial.sock,server,nowait"
+        for _ in {1..120}; do [[ -S $socks/serial.sock ]] && break; sleep 0.5; done
+        timeout 1800 python3 -I "$here/live-checks.py" "$socks/serial.sock" "$out/packages" "$out/serial-transcript.txt" > "$out/live.txt" 2>&1
         live_rc=$?
         cat "$out/live.txt" | tee -a "$report"
         if ((live_rc == 0)); then record "PASS live session: every check passed"; else record "FAIL live session: see $out/live.txt"; fi
-        screendump "$out/live.mon" "$out/live-desktop.ppm"
+        screendump "$socks/live.mon" "$out/live-desktop.ppm"
         screen_check "$out/live-desktop.ppm" "live desktop"
         stop_vms
     else

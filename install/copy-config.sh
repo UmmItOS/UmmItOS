@@ -72,6 +72,7 @@ record_repo_path() {
     local state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/ummitos"
     mkdir -p "$state_dir"
     echo "$PARENT_DIR" > "$state_dir/repo-path"
+    git -C "$PARENT_DIR" update-ref refs/ummitos/applied HEAD 2> /dev/null || true
 }
 
 set_zsh_default() {
