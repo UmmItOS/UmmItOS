@@ -491,15 +491,15 @@ update_status() {
 	if ((!checked)); then
 		results_info+=('warn|Could not check what is left (offline?)')
 	elif ((left)) || [[ -n $behind ]]; then
+		[[ -n $behind ]] && results_info+=("warn|UmmItOS $behind is still waiting")
 		text="$left package update(s) still waiting: $repo repo, $aur AUR"
 		((flat)) && text+=", $flat flatpak"
-		[[ -n $behind ]] && text="UmmItOS $behind and $text"
-		results_info+=("warn|$text")
+		((left)) && results_info+=("warn|$text")
 		results_ok='! Steps finished, but updates are still waiting'
 	else
 		results_info+=('ok|Nothing left to update')
 	fi
-	[[ -s $kept ]] && results_info+=("warn|$(wc -l < "$kept") config(s) you edited were not updated: ${kept/#$HOME/\~}")
+	[[ -s $kept ]] && results_info+=("warn|$(wc -l < "$kept") edited config(s) not updated: ${kept/#$HOME/\~}")
 	if [[ ! -d /usr/lib/modules/$(uname -r) ]]; then
 		results_info+=('warn|Reboot needed: a new kernel was installed')
 	fi

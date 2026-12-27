@@ -68,11 +68,16 @@ LESS = """#!/bin/bash
 cat > "$T/pager"
 echo "secure=$LESSSECURE LESS=[$LESS] $*" > "$T/pager-args"
 """
+RELEASE = r"""#!/bin/bash
+[[ $1 == status ]] && { cat "$T/status" 2> /dev/null; exit 0; }
+echo "release.sh $*" >> "$T/calls"
+[[ $(cat "$T/mode") != broken ]]
+"""
 FOUR = "aaa 1-1 -> 2-1\nbbb 1-1 -> 2-1\nccc-git r1-1 -> latest-commit\nddd 1-1 -> 2-1\nheld 1-1 -> 2-1 [ignored]\n"
 
 
 class Tui:
-    def __init__(self, rows=40, pending=FOUR, mode="ok"):
+    def __init__(self, rows=40, pending=FOUR, mode="ok", clone=False):
         self.dir = Path(tempfile.mkdtemp())
         (self.dir / "bin").mkdir()
         (self.dir / "user/script/misc").mkdir(parents=True)
@@ -94,13 +99,22 @@ class Tui:
         self.stub("mkdir", '#!/bin/bash\n[[ $1 == /usr/lib/modules/* ]] || exec /usr/bin/mkdir "$@"\n')
         for name in ("checkupdates", "flatpak", "qs", "curl", "pw-play"):
             self.stub(name, "#!/bin/bash\nexit 0\n")
+        script = REPO / "script/misc"
+        if clone:
+            # a copy of script/misc, so the real update.sh finds a stub release.sh beside it
+            script = Path(shutil.copytree(script, self.dir / "misc"))
+            self.stub("../misc/release.sh", RELEASE)
+            (self.dir / "user/UmmItOS/.git").mkdir(parents=True)
+            self.stub("checkupdates", "#!/bin/bash\nexit 2\n")
         env = dict(os.environ, T=str(self.dir), HOME=str(self.dir / "user"), PATH=f"{self.dir}/bin:{os.environ['PATH']}",
-                   XDG_STATE_HOME=str(self.dir / "user"), XDG_CACHE_HOME=str(self.dir / "user"),
+                   XDG_STATE_HOME=str(self.dir / "user/.local/state"), XDG_CACHE_HOME=str(self.dir / "user"),
                    UMMITOS_PACMAN_LOG=str(self.dir / "pacman.log"), UMMITOS_KERNEL_HOOK=str(self.dir / "hooks/remove.hook"), TERM="xterm-256color", LANG="C.UTF-8")
         env.pop("LC_ALL", None)
+        # doctor.sh would find the real desktop's clone through it
+        env.pop("XDG_CONFIG_HOME", None)
         master, slave = pty.openpty()
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", rows, 80, 0, 0))
-        self.proc = subprocess.Popen(["bash", str(REPO / "script/misc/update.sh")], stdin=slave, stdout=slave, stderr=slave, env=env,
+        self.proc = subprocess.Popen(["bash", str(script / "update.sh")], stdin=slave, stdout=slave, stderr=slave, env=env,
                                      preexec_fn=lambda: (os.setsid(), fcntl.ioctl(0, termios.TIOCSCTTY, 0), signal.signal(signal.SIGINT, signal.SIG_DFL)))
         os.close(slave)
         self.fd = master
@@ -251,10 +265,29 @@ def answer_no(t):
     os.write(t.fd, b"n\n")
 
 
+def ummitos(mode="ok", status="", kept=0):
+    """Ticks only the UmmItOS row of an install with a clone, runs it and goes on to the results."""
+    t = Tui(clone=True, pending="", mode=mode)
+    try:
+        t.put("status", status)
+        if kept:
+            (t.dir / "user/.local/state/ummitos").mkdir(parents=True, exist_ok=True)
+            t.put("user/.local/state/ummitos/kept", "diff -r a b\n" * kept)
+        rows = re.findall(r"\[(.)\] (\S+)", t.frame)
+        noted = t.press("kky")
+        t.press("a \n")
+        results = t.press("x")
+        return rows, noted, t.calls(), [f"release.sh update {t.dir}/user/UmmItOS"], results
+    finally:
+        t.close()
+
+
 with ThreadPoolExecutor() as pool:
     runs = [pool.submit(upgrade, *a, **k) for a, k in (
         ((), {}), ((press_twice,), {}), ((close_window,), {}), ((cancel_download,), {"mode": "slow"}),
         ((answer_no,), {"keys": "\n"}), ((), {"mode": "broken"}))]
+    current = pool.submit(ummitos, status="behind v9.9.9\n", kept=3)
+    failing = pool.submit(ummitos, mode="broken")
     plain, held, closed, cancelled, refused, broken = [r.result() for r in runs]
 check("the repo step downloads first, then installs with the old kernel kept",
       ["pacman -Syuw --noconfirm", "pacman -Su --noconfirm", "kernel kept"], plain.seen["calls"])
@@ -311,7 +344,22 @@ def note(keys, **options):
         t.close()
 
 
-widths = {len(l.strip()) for l in note("").split("\n") if l.strip()[:1] == "│" and l.strip()[-1:] == "│"}
+frame = note("")
+check("without a clone there is no UmmItOS row", False, "] UmmItOS" in frame)
+rows, noted, calls, want, results = current.result()
+check("with a clone the UmmItOS row is last and ticked", ("✔", "UmmItOS"), rows[-1])
+check("y on the UmmItOS row says it has no auto-yes", True, "UmmItOS has no auto-yes." in noted)
+check("only that row ticked runs one release update and no package upgrade", want, calls)
+check("a release still behind is said to be waiting, with no word about packages", (True, False, False),
+      ("UmmItOS v9.9.9 is still waiting" in results, "package update(s)" in results, "Nothing left to update" in results))
+check("the results name the kept configs and their file, inside the box", (True, True),
+      ("3 edited config(s) not updated: ~/.local/state/ummitos/kept" in results,
+       max(len(l.rstrip()) for l in results.split("\n")) <= 78))
+results = failing.result()[-1]
+check("a failing UmmItOS update is a failed step, not a success", (True, True, False),
+      ("Finished with 1 failed step(s)" in results, "✘ UmmItOS" in results, "Update complete" in results))
+
+widths = {len(l.strip()) for l in frame.split("\n") if l.strip()[:1] == "│" and l.strip()[-1:] == "│"}
 check("the main checklist's right border is straight", 1, len(widths))
 check("offline says so", True, "Are you online?" in note("p", mode="offline"))
 check("nothing waiting says so", True, "No AUR updates are waiting" in note("p", mode="none"))
