@@ -49,6 +49,8 @@ ColumnLayout {
         // setsid: the update restarts the shell, which would kill a direct child
         upgrade.command = ["setsid", "--fork", "--wait", "kitty", "-e", "sh", "-c", 'for s in "$(readlink -f "$1")/../../script/misc/update.sh" "$HOME/script/misc/update.sh"; do [ -x "$s" ] && exec "$s"; done; paru; printf "\\nPress Enter to close. "; read -r _', "sh", Quickshell.shellDir];
         upgrade.running = true;
+        // the settings overlay holds the keyboard exclusively, so no key would reach the terminal
+        Settings.open = false;
     }
 
     onWatchingChanged: if (watching && !where.running)
