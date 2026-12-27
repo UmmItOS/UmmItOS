@@ -6,7 +6,10 @@ trap 'rm -rf "$tmp"' EXIT
 
 ok() { echo "ok   $*"; }
 fail() { echo "FAIL $*"; }
-check() { if [[ $2 == "$3" ]]; then ok "$1"; else fail "$1: got '$2', want '$3'"; fi; }
+check() {
+	if [[ $2 == "$3" ]]; then ok "$1"; else fail "$1"$'\n'"$(diff <(echo "$3") <(echo "$2") | sed -n 's/^</     want:/p; s/^>/     got: /p')"; fi
+}
+lines() { printf '%s\n' "$@"; }
 c() { git -c user.email=t@example.com -c user.name=t -c tag.gpgSign=false -c commit.gpgSign=false "$@"; }
 
 mkdir "$tmp/bin" "$tmp/origin"
@@ -85,22 +88,42 @@ update() { "$HOME/release.sh" update "$repo" > "$HOME/out" 2>&1; }
 at() { git -C "$repo" describe --tags; }
 starts() { wc -l 2> /dev/null < "$HOME/starts" || echo 0; }
 desktop() {
-	echo "$(at) $(cat "$shell/shell.qml") $(ls "$shell" | tr '\n' ' ')$(cat "$HOME/script/misc/tool.sh") $(tail -n 1 "$HOME/.config/hypr/hyprland.lua") $(cat "$HOME/.config/hypr/hyprland/shortcuts.lua" "$HOME/.config/kitty/kitty.conf" "$HOME/.config/nvim/init.lua" | tr '\n' ' ')$(ls "$HOME/.config/quickshell")"
+	echo "release: $(at)"
+	echo "shell.qml: $(cat "$shell/shell.qml")"
+	echo "shell files: $(ls "$shell" | paste -sd ' ')"
+	echo "tool.sh: $(cat "$HOME/script/misc/tool.sh")"
+	echo "hyprland.lua ends: $(tail -n 1 "$HOME/.config/hypr/hyprland.lua")"
+	echo "shortcuts.lua: $(cat "$HOME/.config/hypr/hyprland/shortcuts.lua")"
+	echo "kitty.conf: $(cat "$HOME/.config/kitty/kitty.conf")"
+	echo "nvim/init.lua: $(cat "$HOME/.config/nvim/init.lua")"
+	echo "shell folders: $(ls "$HOME/.config/quickshell" | paste -sd ' ')"
 }
-new='v1.10.0 2 New.qml shell.qml sounds 2 binds = 2 2 font = 2 ours ummitos'
+new='release: v1.10.0
+shell.qml: 2
+shell files: New.qml shell.qml sounds
+tool.sh: 2
+hyprland.lua ends: binds = 2
+shortcuts.lua: 2
+kitty.conf: font = 2
+nvim/init.lua: ours
+shell folders: ummitos'
+update_lands() {
+	update
+	check "$1" "$(lines "exit $?" "$(desktop)")" "$(lines 'exit 0' "$new")"
+}
 
 plain() {
 	install_in plain
 	check "a new install knows its release is not the newest" "$("$HOME/release.sh" status "$repo" --fetch | tr '\n' ' ')" 'latest v1.10.0 have  behind v1.10.0 '
-	update
-	check "a copied install lands on the newest release: shell, scripts and settings, not master or a candidate" "$? $(desktop)" "0 $new"
+	update_lands "a copied install lands on the newest release: shell, scripts and settings, not master or a candidate"
 	check "only the releases it needs are downloaded" "$(git -C "$repo" tag | tr '\n' ' ')" 'v1.10.0 v1.9.0 '
 	check "the packages the release added are offered, and only those missing" "$(cat "$HOME/paru")" '-S --needed new'
 	check "Hyprland reads its new files" "$(cat "$HOME/hyprctl")" reload
 	check "then nothing is behind" "$("$HOME/release.sh" status "$repo" --fetch | tr '\n' ' ')" 'latest v1.10.0 have v1.10.0 '
 	rm "$HOME/.wallpaper/a.png"
-	update
-	check "a second run changes nothing, does not restart the shell, and leaves a file you deleted alone" "$? $(starts) $(ls "$HOME/.wallpaper") $(desktop)" "0 1 香港.png $new"
+	update_lands "a second run changes nothing"
+	check "it does not restart the shell" "$(starts)" 1
+	check "it leaves a file you deleted alone" "$(ls "$HOME/.wallpaper")" 香港.png
 	check "links in the shell stay links, so a sound can point at /dev/null" "$(readlink "$shell/sounds/silent" "$shell/sounds/missing" | tr '\n' ' ')" '/dev/null /nowhere/sound.oga '
 }
 
@@ -122,25 +145,30 @@ edited() {
 	check "an edited shell is replaced, and kept beside it" "$(cat "$shell/shell.qml" "$HOME"/.config/quickshell/ummitos.bak.*/Gone.qml | tr '\n' ' ')" '2 mine '
 }
 
+close_window_during_restart() {
+	rm -f "$HOME/starts"
+	bash -c 'setsid "$0" update "$1" & for _ in {1..100}; do [[ -s $HOME/starts ]] && break; sleep 0.1; done; kill -KILL -- -$!; wait' "$HOME/release.sh" "$repo" &> /dev/null
+}
+
 broken() {
 	install_in broken
 	git clone -q "file://$tmp/origin" "$tmp/bad" 2> /dev/null
 	(cd "$tmp/bad" && git checkout -q v1.10.0 && echo broken > configs/quickshell/shell.qml && release v1.10.1)
 	UMMITOS_REPO=file://$tmp/bad
-	bash -c 'setsid "$0" update "$1" & until [[ -s $HOME/starts ]]; do sleep 0.1; done; kill -KILL -- -$!; wait' "$HOME/release.sh" "$repo" &> /dev/null
+	close_window_during_restart
 	update
 	check "a release whose shell does not start is undone, and says so, even when the window was closed before" "$? $(cat "$shell/shell.qml") $(ls "$HOME/.config/quickshell") $(cat "$HOME/.config/kitty/kitty.conf") $([[ -e $HOME/running ]] && echo running) $(grep -c 'old one is back' "$HOME/out")" '1 1 ummitos font = 1 running 1'
 	check "it still counts as behind" "$("$HOME/release.sh" status "$repo" | grep behind)" 'behind v1.10.1'
+	close_window_during_restart
 	(cd "$tmp/bad" && echo 3 > configs/quickshell/shell.qml && release v1.10.2)
 	update
-	check "the next release works" "$? $(cat "$shell/shell.qml") $(cat "$HOME/.config/kitty/kitty.conf")" '0 3 font = 2'
+	check "the next release works, even when the window was closed on the broken one" "$? $(cat "$shell/shell.qml") $(cat "$HOME/.config/kitty/kitty.conf")" '0 3 font = 2'
 }
 
 gone() {
 	install_in gone
 	rm -rf "$repo"
-	update
-	check "a deleted UmmItOS folder is downloaded again and the update still works" "$? $(desktop)" "0 $new"
+	update_lands "a deleted UmmItOS folder is downloaded again and the update still works"
 }
 
 branches() {
@@ -154,8 +182,8 @@ branches() {
 	check "a one-commit clone newer than the release does not go back, and stale git locks do not stop it" "$? $(git -C "$repo" rev-parse HEAD) $(cat "$shell/shell.qml")" "0 $(git -C "$tmp/origin" rev-parse master) unreleased"
 	check "the older settings it finds are known as ours, and updated" "$(cat "$HOME/.config/kitty/kitty.conf") $(wc -l < "$HOME/.local/state/ummitos/kept")" 'font = 2 0'
 	git -C "$repo" reset -q --hard "$old"
-	update
-	check "a clone on master moves to the release, not to master" "$? $(git -C "$repo" branch --show-current) $(desktop)" "0 master $new"
+	update_lands "a clone on master moves to the release, not to master"
+	check "it stays on its branch" "$(git -C "$repo" branch --show-current)" master
 	git -C "$repo" reset -q --hard "$old"
 	(cd "$repo" && c commit -q --allow-empty -m mine)
 	before=$(git -C "$repo" rev-parse HEAD)
@@ -179,7 +207,8 @@ offline() {
 	UMMITOS_REPO=file://$tmp/nowhere
 	before=$(desktop 2> /dev/null)
 	update
-	check "offline says so and changes nothing" "$? $(grep -c 'Are you online' "$HOME/out") $(desktop 2> /dev/null)" "1 1 $before"
+	check "offline says so" "$? $(grep -c 'Are you online' "$HOME/out")" '1 1'
+	check "it changes nothing" "$(desktop 2> /dev/null)" "$before"
 	"$HOME/release.sh" update "$HOME/script" 2> /dev/null
 	check "a folder that is not a clone is refused" "$?" 2
 }
@@ -209,30 +238,40 @@ unwritable() {
 	update
 	check "a file that cannot be written fails the update, which stays behind" "$? $(cat "$HOME/.config/kitty/kitty.conf") $("$HOME/release.sh" status "$repo" | grep behind)" '1 font = 1 behind v1.10.0'
 	chmod 755 "$HOME/.config/kitty" "$HOME/.wallpaper"
-	update
-	check "and the next run finishes it, new files too" "$? $(ls "$HOME/.wallpaper" | tr '\n' ' ') $(desktop)" "0 a.png 香港.png  $new"
+	update_lands "the next run finishes it"
+	check "new files arrive then too" "$(ls "$HOME/.wallpaper" | paste -sd ' ')" 'a.png 香港.png'
+}
+
+cut_off() {
+	install_in cut_off
+	mkdir "$HOME/bin"
+	printf '#!/bin/bash\n[[ $* == *nvim* ]] && kill -KILL "$PPID" || exec /usr/bin/mv "$@"\n' > "$HOME/bin/mv"
+	chmod +x "$HOME/bin/mv"
+	PATH=$HOME/bin:$PATH update
+	check "a run cut off while it writes a file does not count as done" "$("$HOME/release.sh" status "$repo" | grep behind)" 'behind v1.10.0'
+	update_lands "the next run writes that file too"
 }
 
 killed() {
-	local hundredths=$1 got
+	local hundredths=$1
 	install_in "killed$hundredths"
 	sed -i 's/default/mine/' "$HOME/.config/hypr/hyprland.lua"
 	echo mine > "$shell/Gone.qml"
 	bash -c 'setsid "$0" update "$1" & sleep "0.$2"; kill -KILL -- -$!; wait' "$HOME/release.sh" "$repo" "$hundredths" &> /dev/null
 	update
-	got="$? $(desktop | sed 's/ ummitos.bak.*//') $(head -n 1 "$HOME/.config/hypr/hyprland.lua") $(cat "$HOME"/.config/quickshell/ummitos.bak.*/Gone.qml)"
-	[[ $got == "0 $new"*' monitor = mine mine' ]] || { fail "killed after 0.$hundredths s, then run again: got '$got'"; touch "$tmp/cut"; }
+	check "killed after 0.$hundredths s, then run again" \
+		"$(lines "exit $?" "$(desktop | sed 's/ ummitos.bak.*//')" "$(head -n 1 "$HOME/.config/hypr/hyprland.lua")" "kept: $(cat "$HOME"/.config/quickshell/ummitos.bak.*/Gone.qml)")" \
+		"$(lines 'exit 0' "$new" 'monitor = mine' 'kept: mine')"
 }
 
 power_cuts() {
-	local n
-	for n in {02..80..3}; do killed "$n" & done
-	wait
-	[[ -e $tmp/cut ]] || ok "killed at 27 moments and run again, it ends in the same place"
+	local n runs
+	runs=$(for n in {02..80..3}; do killed "$n" 2>&1 & done; wait)
+	grep -v '^ok ' <<< "$runs" || ok "killed at 27 moments and run again, it ends in the same place"
 }
 
-for one in plain edited broken gone branches links offline locked twice unwritable; do (cd "$tmp" && "$one") > "$tmp/$one.txt" 2>&1 & done
+for one in plain edited broken gone branches links offline locked twice unwritable cut_off; do (cd "$tmp" && "$one") > "$tmp/$one.txt" 2>&1 & done
 wait
 (cd "$tmp" && power_cuts) > "$tmp/power_cuts.txt" 2>&1
-cat "$tmp"/{plain,edited,broken,gone,branches,links,offline,locked,twice,unwritable,power_cuts}.txt
+cat "$tmp"/{plain,edited,broken,gone,branches,links,offline,locked,twice,unwritable,cut_off,power_cuts}.txt
 ! grep -qv '^ok ' "$tmp"/*.txt
