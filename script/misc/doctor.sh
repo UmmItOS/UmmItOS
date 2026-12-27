@@ -304,7 +304,7 @@ if [[ $1 == --fix ]]; then
 				ln -sfn "$src" "$HOME/script/$rel"
 			else
 				install -m "$(stat -c %a "$src")" "$src" "$HOME/script/$rel"
-			fi
+			fi || exit 1
 		done < <(find "$repo/script" -type f ! -name '*.log' ! -name .gitignore -print0)
 		echo 'fixed	scripts'
 	fi

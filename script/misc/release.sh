@@ -10,13 +10,25 @@ live=$HOME/.config/quickshell/$cfg
 state=${XDG_STATE_HOME:-$HOME/.local/state}/ummitos
 applied=refs/ummitos/applied
 
-g() { git -C "$repo" "$@"; }
+g() { git -c core.quotePath=false -C "$repo" "$@"; }
 
 newest() { sed 's|.*/||' | grep -xE 'v[0-9]+\.[0-9]+\.[0-9]+' | sort -V | tail -n 1; }
+
+# always the project's own releases, whatever the clone calls its remote
+online() { GIT_TERMINAL_PROMPT=0 timeout 30 git ls-remote --tags --refs "$url" | newest; }
 
 has() { g merge-base --is-ancestor "$1" "$2" 2> /dev/null; }
 
 linked() { [[ $live -ef $repo/configs/quickshell ]]; }
+
+# a power cut leaves git's lock files behind, and with no git at work in this clone nothing else removes them
+clear_locks() {
+	local pid
+	for pid in $(pgrep -x git); do
+		[[ $(readlink "/proc/$pid/cwd")/ == "$(realpath -- "$repo")"/* ]] && return
+	done
+	find "$repo/.git" -name '*.lock' -type f -delete
+}
 
 unlocked() {
 	local told=0
@@ -57,16 +69,21 @@ put_by() {
 		shipped "$live.old/$file" "configs/quickshell/$file" && continue
 		mv -T "$live.old" "$keep" && echo "You had edited the shell, so the old one is kept in $keep"
 		return
-	done < <(find "$live.old" -type f ! -name .git -printf '%P\n')
+	done < <(find -H "$live.old" -type f ! -name .git -printf '%P\n')
 	rm -rf -- "$live.old"
 }
 
 shell() {
 	local src=$repo/configs/quickshell rc
-	put_by
-	if ! linked && ! diff -rq "$src" "$live" &> /dev/null; then
+	# a run cut off here never saw its new shell start, so begin again from the one you had
+	if [[ -e $live.old ]] && ! linked; then
 		rm -rf -- "$live.new"
-		mkdir -p "${live%/*}" && cp -RL "$src" "$live.new" || return 1
+		[[ ! -e $live ]] || mv -T "$live" "$live.new" || return 1
+		mv -T "$live.old" "$live" || return 1
+	fi
+	if ! linked && ! diff -rq --no-dereference "$src/" "$live/" &> /dev/null; then
+		rm -rf -- "$live.new"
+		mkdir -p "${live%/*}" && cp -R "$src" "$live.new" || return 1
 		[[ ! -e $live ]] || mv -T "$live" "$live.old" || return 1
 		mv -T "$live.new" "$live" || return 1
 	elif [[ $base == "$(g rev-parse HEAD)" ]]; then
@@ -78,9 +95,35 @@ shell() {
 		mv -T "$live" "$live.new" && mv -T "$live.old" "$live" && rm -rf -- "$live.new"
 		"$repo/script/misc/restart-shell.sh" "$cfg"
 		echo 'The new shell did not start, so your old one is back.'
+	elif ((rc == 1)); then
+		echo "The shell did not start. To go back: git -C $repo reset --keep ${base:-ORIG_HEAD} && $repo/script/misc/restart-shell.sh"
 	fi
 	put_by
 	((rc != 1))
+}
+
+# whole or not at all, and into the real file behind a link
+write() {
+	local to
+	to=$(realpath -m -- "$2")
+	mkdir -p "${to%/*}" && cp -- "$1" "$to.ummitos-new" && mv -f -- "$to.ummitos-new" "$to" && return
+	rm -f -- "$to.ummitos-new"
+	failed=1
+	return 1
+}
+
+# ~/script is replaced as a whole, so a script you edited is kept beside the new one
+scripts() {
+	local path file keep
+	while IFS= read -r path; do
+		file=$HOME/$path
+		[[ -f $file && ! $file -ef $repo/$path ]] || continue
+		shipped "$file" "$path" && continue
+		keep=$file.bak.$(date +%Y%m%d-%H%M%S)
+		cp -- "$file" "$keep" || return 1
+		echo "You had edited $path, so your version is kept in $keep"
+	done < <(g ls-files -- script)
+	"$repo/script/misc/doctor.sh" --fix scripts > /dev/null
 }
 
 # the version you started from: the one your file differs from the least
@@ -97,10 +140,10 @@ nearest() {
 # a folder of the same name with nothing of ours in it, such as your own Neovim config
 yours() {
 	local path
-	[[ -d $2 && -n $(ls -A "$2") ]] || return 1
+	[[ -d $2 && -n $(ls -A -I '*.ummitos-new' "$2") ]] || return 1
 	while IFS= read -r path; do
 		[[ -f $2${path#"$1"} ]] && shipped "$2${path#"$1"}" "$path" && return 1
-	done < <(g ls-files -- "$1")
+	done < <(cut -c 42- "$work/shipped" | grep -F "$1/" | sort -u)
 	return 0
 }
 
@@ -113,17 +156,19 @@ place() {
 			[[ ${kept[*]} == *"$own" ]] || kept+=("$own")
 			return
 		fi
-		mkdir -p "${file%/*}" && cp "$new" "$file" && put+=("$path")
+		write "$new" "$file" && put+=("$path")
 	elif shipped "$file" "$path"; then
-		cp "$new" "$file" && put+=("$path")
+		write "$new" "$file" && put+=("$path")
 	else
 		nearest "$path" "$file"
-		[[ $near == "$(git hash-object --no-filters -- "$new")" ]] && return
-		g cat-file blob "$near" > "$work/near"
-		cp "$file" "$work/merged"
-		if git merge-file -q "$work/merged" "$work/near" "$new"; then
+		if [[ $near == "$(git hash-object --no-filters -- "$new")" ]]; then
+			near=$(g rev-parse -q --verify "${base:-none}:$path") || return
+		fi
+		if ! g cat-file blob "$near" > "$work/near" || ! cp "$file" "$work/merged"; then
+			failed=1
+		elif git merge-file -q "$work/merged" "$work/near" "$new"; then
 			cmp -s "$work/merged" "$file" && return
-			cp "$file" "$file.bak.$(date +%Y%m%d-%H%M%S)" && cat "$work/merged" > "$file" && put+=("$path")
+			cp "$file" "$file.bak.$(date +%Y%m%d-%H%M%S)" && write "$work/merged" "$file" && put+=("$path") || failed=1
 		else
 			kept+=("$file $new")
 		fi
@@ -136,7 +181,7 @@ dots() {
 		[[ $src == configs/quickshell || $src == script ]] && continue
 		dest=$HOME/$dest
 		own=
-		yours "$src" "$dest" && own="$dest $repo/$src"
+		[[ $src != iso/wallpaper ]] && yours "$src" "$dest" && own="$dest $repo/$src"
 		while IFS= read -r path; do
 			place "$path" "$dest${path#"$src"}"
 		done < <(g ls-files -- "$src")
@@ -150,7 +195,7 @@ case $cmd in
 	status)
 		if linked; then now=HEAD; else now=$applied; fi
 		latest=
-		[[ ${3:-} == --fetch ]] && latest=$(GIT_TERMINAL_PROMPT=0 timeout 15 git -C "$repo" ls-remote --tags --refs origin 2> /dev/null | newest)
+		[[ ${3:-} == --fetch ]] && latest=$(online 2> /dev/null)
 		[[ -n $latest ]] && echo "latest $latest"
 		latest=${latest:-$(g tag --list | newest)}
 		echo "have $(g describe --tags --match 'v*' "$now" 2> /dev/null)"
@@ -159,15 +204,20 @@ case $cmd in
 	update)
 		if [[ ! -e $repo ]]; then
 			echo "$repo is gone, so it is downloaded again."
-			tag=$(git ls-remote --tags --refs "$url" | newest)
+			tag=$(online)
 			[[ -n $tag ]] && git clone --quiet --filter=blob:none --no-checkout "$url" "$repo" &&
 				g checkout --quiet "$tag" || exit 1
 		fi
-		tag=$(g ls-remote --tags --refs origin | newest)
+		tag=$(online)
 		[[ -n $tag ]] || { echo 'Could not read the releases. Are you online?' >&2; exit 1; }
+		clear_locks
 		# only this tag: a first --tags on a new install is 280 MB of old wallpapers
-		g rev-parse -q --verify "refs/tags/$tag" > /dev/null ||
-			g fetch --progress --no-tags origin "refs/tags/$tag:refs/tags/$tag" || exit 1
+		if [[ $(g rev-parse --is-shallow-repository) == true ]]; then
+			# all commits and no old file contents, 1.5 MB: what is newer, and what shipped, is in them
+			g fetch --progress --no-tags --unshallow --filter=blob:none "$url" "refs/tags/$tag:refs/tags/$tag" || exit 1
+		elif ! g rev-parse -q --verify "refs/tags/$tag" > /dev/null; then
+			g fetch --progress --no-tags "$url" "refs/tags/$tag:refs/tags/$tag" || exit 1
+		fi
 		unlocked
 		if ! has "$tag" HEAD; then
 			if ! g merge --quiet --ff-only --autostash "$tag"; then
@@ -193,20 +243,21 @@ case $cmd in
 		trap 'rm -rf -- "$work"' EXIT
 		put=()
 		kept=()
-		list_shipped
+		failed=0
+		list_shipped || exit 1
 		packages
 		unlocked
 		shell || exit 1
-		"$repo/script/misc/doctor.sh" --fix scripts > /dev/null || exit 1
+		scripts || exit 1
 		dots
 		[[ ${put[*]} == *configs/hypr/* && -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] && hyprctl reload > /dev/null
-		mkdir -p "$state"
 		: > "$state/kept"
 		for file in "${kept[@]}"; do echo "diff -r $file" >> "$state/kept"; done
+		((failed)) && { echo 'Not every file could be written (see above). Solve that, then update again.' >&2; exit 1; }
 		g update-ref "$applied" HEAD || exit 1
 		echo "UmmItOS is now $(g describe --tags --match 'v*'), with ${#put[@]} config file(s) updated."
 		if ((${#kept[@]})); then
-			echo 'You changed these and the release did too, so they are as you left them. To compare:'
+			echo 'These hold something UmmItOS did not ship, so they are as you left them. To compare:'
 			cat "$state/kept"
 		fi
 		;;
