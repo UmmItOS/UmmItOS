@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Updates scratch installs from release to release with script/misc/release.sh: real git, stubs for qs, paru, pacman and hyprctl.
 set -u
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)
 tmp=$(mktemp -d)
@@ -67,7 +66,6 @@ echo unreleased > configs/quickshell/shell.qml
 release v1.11.0-rc1
 c tag nonsense
 
-# a v1.9.0 install as the first boot makes it: a one-commit clone, and copies of its files
 install_in() {
 	export HOME=$tmp/$1
 	repo=$HOME/UmmItOS
@@ -86,7 +84,6 @@ install_in() {
 update() { "$HOME/release.sh" update "$repo" > "$HOME/out" 2>&1; }
 at() { git -C "$repo" describe --tags; }
 starts() { wc -l 2> /dev/null < "$HOME/starts" || echo 0; }
-# everything an update decides, in one line
 desktop() {
 	echo "$(at) $(cat "$shell/shell.qml") $(ls "$shell" | tr '\n' ' ')$(cat "$HOME/script/misc/tool.sh") $(tail -n 1 "$HOME/.config/hypr/hyprland.lua") $(cat "$HOME/.config/hypr/hyprland/shortcuts.lua" "$HOME/.config/kitty/kitty.conf" "$HOME/.config/nvim/init.lua" | tr '\n' ' ')$(ls "$HOME/.config/quickshell")"
 }
@@ -216,16 +213,15 @@ unwritable() {
 	check "and the next run finishes it, new files too" "$? $(ls "$HOME/.wallpaper" | tr '\n' ' ') $(desktop)" "0 a.png 香港.png  $new"
 }
 
-# killed after $1 hundredths of a second, then run again
 killed() {
-	local got
-	install_in "killed$1"
+	local hundredths=$1 got
+	install_in "killed$hundredths"
 	sed -i 's/default/mine/' "$HOME/.config/hypr/hyprland.lua"
 	echo mine > "$shell/Gone.qml"
-	bash -c 'setsid "$0" update "$1" & sleep "0.$2"; kill -KILL -- -$!; wait' "$HOME/release.sh" "$repo" "$1" &> /dev/null
+	bash -c 'setsid "$0" update "$1" & sleep "0.$2"; kill -KILL -- -$!; wait' "$HOME/release.sh" "$repo" "$hundredths" &> /dev/null
 	update
 	got="$? $(desktop | sed 's/ ummitos.bak.*//') $(head -n 1 "$HOME/.config/hypr/hyprland.lua") $(cat "$HOME"/.config/quickshell/ummitos.bak.*/Gone.qml)"
-	[[ $got == "0 $new"*' monitor = mine mine' ]] || { fail "killed after 0.$1 s, then run again: got '$got'"; touch "$tmp/cut"; }
+	[[ $got == "0 $new"*' monitor = mine mine' ]] || { fail "killed after 0.$hundredths s, then run again: got '$got'"; touch "$tmp/cut"; }
 }
 
 power_cuts() {

@@ -101,17 +101,13 @@ class Tui:
             self.stub(name, "#!/bin/bash\nexit 0\n")
         script = REPO / "script/misc"
         if clone:
-            # a copy of script/misc, so the real update.sh finds a stub release.sh beside it
             script = Path(shutil.copytree(script, self.dir / "misc"))
             self.stub("../misc/release.sh", RELEASE)
             (self.dir / "user/UmmItOS/.git").mkdir(parents=True)
             self.stub("checkupdates", "#!/bin/bash\nexit 2\n")
-        env = dict(os.environ, T=str(self.dir), HOME=str(self.dir / "user"), PATH=f"{self.dir}/bin:{os.environ['PATH']}",
+        env = dict(T=str(self.dir), HOME=str(self.dir / "user"), PATH=f"{self.dir}/bin:{os.environ['PATH']}",
                    XDG_STATE_HOME=str(self.dir / "user/.local/state"), XDG_CACHE_HOME=str(self.dir / "user"),
                    UMMITOS_PACMAN_LOG=str(self.dir / "pacman.log"), UMMITOS_KERNEL_HOOK=str(self.dir / "hooks/remove.hook"), TERM="xterm-256color", LANG="C.UTF-8")
-        env.pop("LC_ALL", None)
-        # doctor.sh would find the real desktop's clone through it
-        env.pop("XDG_CONFIG_HOME", None)
         master, slave = pty.openpty()
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", rows, 80, 0, 0))
         self.proc = subprocess.Popen(["bash", str(script / "update.sh")], stdin=slave, stdout=slave, stderr=slave, env=env,
@@ -266,7 +262,6 @@ def answer_no(t):
 
 
 def ummitos(mode="ok", status="", kept=0):
-    """Ticks only the UmmItOS row of an install with a clone, runs it and goes on to the results."""
     t = Tui(clone=True, pending="", mode=mode)
     try:
         t.put("status", status)

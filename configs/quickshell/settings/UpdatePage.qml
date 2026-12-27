@@ -21,8 +21,8 @@ ColumnLayout {
 
     readonly property bool behind: (source?.behind ?? "") !== ""
     readonly property int waiting: pending.length + (behind ? 1 : 0)
-    // "ok" waits for the release answer too, so "Up to date" cannot show before it
-    readonly property string status: result === "ok" && where.running && where.fetch ? "checking" : behind && (result === "ok" || result === "idle") ? "pending" : result
+    readonly property bool askingRelease: where.running && where.fetch
+    readonly property string status: result === "ok" && askingRelease ? "checking" : behind && (result === "ok" || result === "idle") ? "pending" : result
 
     readonly property bool watching: Settings.open && visible
 
@@ -49,7 +49,7 @@ ColumnLayout {
         // setsid: the update restarts the shell, which would kill a direct child
         upgrade.command = ["setsid", "--fork", "--wait", "kitty", "-e", "sh", "-c", 'for s in "$(readlink -f "$1")/../../script/misc/update.sh" "$HOME/script/misc/update.sh"; do [ -x "$s" ] && exec "$s"; done; paru; printf "\\nPress Enter to close. "; read -r _', "sh", Quickshell.shellDir];
         upgrade.running = true;
-        // the settings overlay holds the keyboard exclusively, so no key would reach the terminal
+        // Hyprland leaves the keyboard on this panel when a window opens, so no key would reach the terminal
         Settings.open = false;
     }
 
