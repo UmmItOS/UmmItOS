@@ -11,6 +11,7 @@ log=$HOME/script/misc/update.log
 pacman_log=${UMMITOS_PACMAN_LOG:-/var/log/pacman.log}
 kernel_hook=${UMMITOS_KERNEL_HOOK:-/etc/pacman.d/hooks/60-mkinitcpio-remove.hook}
 upgrade_unit=ummitos-upgrade
+ummitos_repo=$("$dir/doctor.sh" --repo)
 
 banner=(
 	'╦ ╦┌─┐┌─┐┬─┐┌─┐┌┬┐┌─┐  ╔═╗┬ ┬┌─┐┌┬┐┌─┐┌┬┐'
@@ -211,6 +212,8 @@ update_aur() {
 
 update_omz() { "$HOME/.oh-my-zsh/tools/upgrade.sh"; }
 
+update_ummitos() { "$dir/release.sh" update "$ummitos_repo"; }
+
 update_flatpak() {
 	local opts=()
 	((assume)) && opts+=(-y)
@@ -234,6 +237,11 @@ if command -v flatpak &> /dev/null; then
 	labels+=('flatpak')
 	descs+=('Flatpak apps and runtimes')
 	steps+=(update_flatpak)
+fi
+if [[ -n $ummitos_repo ]]; then
+	labels+=('UmmItOS')
+	descs+=('Newest release: shell and settings')
+	steps+=(update_ummitos)
 fi
 for i in "${!steps[@]}"; do
 	picked[i]=1
@@ -411,8 +419,8 @@ tui_enter_hook=update_enter
 update_key() {
 	case $1 in
 		y | Y)
-			if [[ ${steps[cursor]} == update_omz ]]; then
-				note='oh-my-zsh has nothing to confirm.'
+			if [[ ${steps[cursor]} == update_omz || ${steps[cursor]} == update_ummitos ]]; then
+				note="${labels[cursor]} has no auto-yes."
 			else
 				((yes[cursor] = !yes[cursor]))
 				tags[cursor]=
@@ -440,7 +448,7 @@ tui_step_hook=update_step
 
 update_status() {
 	local when=$1 before=$2 list rc repo=0 aur=0 flat=0 left
-	local checked=1 text up new gone
+	local checked=1 text up new gone behind='' kept=${XDG_STATE_HOME:-$HOME/.local/state}/ummitos/kept
 	results_info=()
 	results_ok='✔ Update complete: every step finished successfully'
 	printf '\n%sChecking what is left to update...%s\n' "$fg_mute" "$reset"
@@ -461,6 +469,7 @@ update_status() {
 		list=$(flatpak remote-ls --updates 2> /dev/null)
 		[[ -n $list ]] && flat=$(wc -l <<< "$list")
 	fi
+	[[ -n $ummitos_repo ]] && behind=$("$dir/release.sh" status "$ummitos_repo" 2> /dev/null | sed -n 's/^behind //p')
 	left=$((repo + aur + flat))
 	if ((failures)); then
 		results_info+=("bad|This run: $failures step(s) failed, ${total_secs}s, at ${when#* }")
@@ -481,14 +490,16 @@ update_status() {
 	[[ -n $before ]] && results_info+=("mute|Run before: $before")
 	if ((!checked)); then
 		results_info+=('warn|Could not check what is left (offline?)')
-	elif ((left)); then
-		text="$left update(s) still waiting: $repo repo, $aur AUR"
+	elif ((left)) || [[ -n $behind ]]; then
+		text="$left package update(s) still waiting: $repo repo, $aur AUR"
 		((flat)) && text+=", $flat flatpak"
+		[[ -n $behind ]] && text="UmmItOS $behind and $text"
 		results_info+=("warn|$text")
 		results_ok='! Steps finished, but updates are still waiting'
 	else
 		results_info+=('ok|Nothing left to update')
 	fi
+	[[ -s $kept ]] && results_info+=("warn|$(wc -l < "$kept") config(s) you edited were not updated: ${kept/#$HOME/\~}")
 	if [[ ! -d /usr/lib/modules/$(uname -r) ]]; then
 		results_info+=('warn|Reboot needed: a new kernel was installed')
 	fi
