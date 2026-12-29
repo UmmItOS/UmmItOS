@@ -39,6 +39,11 @@ git config uploadpack.allowFilter true
 mkdir -p configs/quickshell/sounds configs/hypr/hyprland configs/kitty configs/nvim iso/wallpaper install script/misc
 cp "$root"/script/misc/{release,doctor,restart-shell}.sh script/misc/
 cp "$root/iso/copy-list" iso/
+old_versions=20
+for ((n = 1; n <= old_versions; n++)); do
+	echo "font = 0.$n" > configs/kitty/kitty.conf
+	git add -A && c commit -qm "font $n"
+done
 printf 'monitor = default\na\nb\nc\nd\nbinds = 1\n' > configs/hypr/hyprland.lua
 echo 1 > configs/hypr/hyprland/shortcuts.lua
 printf 'font = 1\n' > configs/kitty/kitty.conf
@@ -111,6 +116,14 @@ update_lands() {
 	update
 	check "$1" "$(lines "exit $?" "$(desktop)")" "$(lines 'exit 0' "$new")"
 }
+few_downloads() {
+	local rc n
+	GIT_TRACE=$HOME/trace update
+	rc=$?
+	# git writes this line once per connection, whichever command made it
+	n=$(grep -c 'built-in: git upload-pack' "$HOME/trace")
+	check "$1" "exit $rc, $( ((n > 0 && n < old_versions)) && echo few || echo "$n") downloads" 'exit 0, few downloads'
+}
 
 plain() {
 	install_in plain
@@ -135,7 +148,7 @@ edited() {
 	echo 'my own' > "$HOME/.config/nvim/my.lua"
 	echo mine > "$shell/Gone.qml"
 	echo mine > "$HOME/script/misc/tool.sh"
-	update
+	few_downloads "a one-commit clone does not download the old versions of an edited file one by one"
 	check "your monitor line stays and the release's change arrives" "$(sed -n '1p;$p' "$HOME/.config/hypr/hyprland.lua" | tr '\n' ' ')" 'monitor = mine binds = 2 '
 	check "the merged file has a backup" "$(tail -n 1 "$HOME"/.config/hypr/hyprland.lua.bak.*)" 'binds = 1'
 	check "a line both sides changed stays yours" "$(cat "$HOME/.config/kitty/kitty.conf")" 'font = mine'
@@ -169,6 +182,9 @@ gone() {
 	install_in gone
 	rm -rf "$repo"
 	update_lands "a deleted UmmItOS folder is downloaded again and the update still works"
+	echo 'font = mine' > "$HOME/.config/kitty/kitty.conf"
+	rm -rf "$repo"
+	few_downloads "a folder that is downloaded again does not download them one by one either"
 }
 
 branches() {
@@ -211,6 +227,22 @@ offline() {
 	check "it changes nothing" "$(desktop 2> /dev/null)" "$before"
 	"$HOME/release.sh" update "$HOME/script" 2> /dev/null
 	check "a folder that is not a clone is refused" "$?" 2
+}
+
+lost_connection() {
+	install_in lost_connection
+	ln -s "$tmp/origin" "$HOME/origin"
+	UMMITOS_REPO=file://$HOME/origin
+	echo 'font = mine' > "$HOME/.config/kitty/kitty.conf"
+	mkdir "$HOME/bin"
+	printf '#!/bin/bash\nrm "$HOME/origin"\nexec /usr/bin/flock "$@"\n' > "$HOME/bin/flock"
+	chmod +x "$HOME/bin/flock"
+	before=$(desktop 2> /dev/null | tail -n +2)
+	PATH=$HOME/bin:$PATH update
+	check "a connection lost before the old versions arrive changes nothing, and says so" "$(lines "exit $? $(grep -c 'A download failed' "$HOME/out")" "$(desktop 2> /dev/null | tail -n +2)")" "$(lines 'exit 1 1' "$before")"
+	ln -s "$tmp/origin" "$HOME/origin"
+	update
+	check "the next run finishes it" "$? $(cat "$shell/shell.qml") $(cat "$HOME/.config/kitty/kitty.conf")" '0 2 font = mine'
 }
 
 locked() {
@@ -270,8 +302,8 @@ power_cuts() {
 	grep -v '^ok ' <<< "$runs" || ok "killed at 27 moments and run again, it ends in the same place"
 }
 
-for one in plain edited broken gone branches links offline locked twice unwritable cut_off; do (cd "$tmp" && "$one") > "$tmp/$one.txt" 2>&1 & done
+for one in plain edited broken gone branches links offline lost_connection locked twice unwritable cut_off; do (cd "$tmp" && "$one") > "$tmp/$one.txt" 2>&1 & done
 wait
 (cd "$tmp" && power_cuts) > "$tmp/power_cuts.txt" 2>&1
-cat "$tmp"/{plain,edited,broken,gone,branches,links,offline,locked,twice,unwritable,cut_off,power_cuts}.txt
+cat "$tmp"/{plain,edited,broken,gone,branches,links,offline,lost_connection,locked,twice,unwritable,cut_off,power_cuts}.txt
 ! grep -qv '^ok ' "$tmp"/*.txt

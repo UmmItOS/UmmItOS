@@ -238,6 +238,10 @@ case $cmd in
 		kept=()
 		failed=0
 		list_shipped || exit 1
+		# reading a missing blob downloads that one alone; pack-objects fetches all of them in one request
+		awk -F '\t' '$2 ~ "^configs/" && $2 !~ "^configs/quickshell/" { print $1 }' "$work/shipped" |
+			g pack-objects -q --stdout > /dev/null ||
+			{ echo 'A download failed, so your config files were not touched. Check your connection and update again.' >&2; exit 1; }
 		packages
 		unlocked
 		shell || exit 1
