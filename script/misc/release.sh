@@ -10,7 +10,8 @@ live=$HOME/.config/quickshell/$cfg
 state=${XDG_STATE_HOME:-$HOME/.local/state}/ummitos
 applied=refs/ummitos/applied
 
-g() { git -c core.quotePath=false -C "$repo" "$@"; }
+# without --git-dir, a damaged clone makes git use a repo around it, such as dotfiles kept in the home folder
+g() { git -c core.quotePath=false -C "$repo" --git-dir=.git "$@"; }
 
 newest() { sed 's|.*/||' | grep -xE 'v[0-9]+\.[0-9]+\.[0-9]+' | sort -V | tail -n 1; }
 
@@ -202,7 +203,10 @@ case $cmd in
 		[[ -n $tag ]] || { echo 'Could not read the releases. Are you online?' >&2; exit 1; }
 		if [[ ! -e $repo ]]; then
 			echo "$repo is gone, so it is downloaded again."
-			git clone --quiet --filter=blob:none --no-checkout "$url" "$repo" || exit 1
+			rm -rf -- "$repo.ummitos-new"
+			git clone --quiet --filter=blob:none --no-checkout "$url" "$repo.ummitos-new" &&
+				git -C "$repo.ummitos-new" checkout --quiet "$tag" &&
+				mv -T -- "$repo.ummitos-new" "$repo" || exit 1
 		fi
 		clear_locks
 		if [[ $(g rev-parse --is-shallow-repository) == true ]]; then
@@ -211,7 +215,7 @@ case $cmd in
 			g fetch --progress --no-tags "$url" "refs/tags/$tag:refs/tags/$tag" || exit 1
 		fi
 		unlocked
-		# nothing tracked and no updater: a new clone, or one cut off before git finished writing its files
+		# nothing tracked and no updater: an older updater's download, cut off before git finished writing its files
 		if [[ -z $(g ls-files) && ! -e $repo/script/misc/release.sh ]]; then
 			g checkout --quiet --force "$tag" || exit 1
 		fi
