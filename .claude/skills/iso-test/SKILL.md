@@ -50,6 +50,7 @@ The run stops before the build if an ISO input has uncommitted changes: the buil
 | Live | every listed package is installed (`pacman -Q`) | `live-checks.py` |
 | Live | the desktop programs are on the PATH (Hyprland, hyprctl, qs, kitty, zsh, starship, fastfetch, mpv, yazi, grim, zbarimg, nmcli, bluetoothctl, wpctl, fcitx5, wl-copy, cliphist, hypridle, hyprpicker, playerctl, gpu-screen-recorder, tesseract, upower, notify-send, magick, wlrctl) | `live-checks.py` |
 | Live | the shell's entry file is in place; `~/.zshrc` parses; every shipped `script/**/*.sh` parses | `live-checks.py` |
+| Live | fontconfig finds the shell's icon font, so the bar draws icons and not their names | `live-checks.py` |
 | Live | a default route exists (the VM's user network) | `live-checks.py` |
 | Live | the live user is in audio, video, input and render; oh-my-zsh is not in the image; bluetooth.service is enabled | `live-checks.py` |
 | Live | Hyprland and the shell (`qs`) are running on tty1 after the autologin, and exactly one Hyprland runs | `live-checks.py` |

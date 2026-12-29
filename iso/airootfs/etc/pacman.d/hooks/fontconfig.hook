@@ -1,0 +1,15 @@
+# replaces fontconfig's own hook: mkarchiso's fixed time stamp makes an old font cache look current without -f
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Target = etc/fonts/conf.d/*
+Target = usr/share/fonts/*
+Target = usr/share/fontconfig/conf.avail/*
+Target = usr/share/fontconfig/conf.default/*
+
+[Action]
+Description = Rebuilding the whole fontconfig cache...
+When = PostTransaction
+Exec = /usr/bin/fc-cache -sf
