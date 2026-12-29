@@ -187,6 +187,22 @@ gone() {
 	few_downloads "a folder that is downloaded again does not download them one by one either"
 }
 
+half_cloned() {
+	install_in half_cloned
+	rm -rf "$repo"
+	git clone -q --filter=blob:none --no-checkout "$UMMITOS_REPO" "$repo"
+	mkdir -p "$repo/configs/kitty"
+	echo fon > "$repo/configs/kitty/kitty.conf"
+	update_lands "a download cut off while its files were written is finished by the next run"
+	rm -rf "$repo"
+	git init -q "$repo"
+	update_lands "so is one cut off before its history arrived"
+	rm "$repo/.git/index"
+	echo mine > "$repo/configs/kitty/kitty.conf"
+	update
+	check "a clone that lost its index does not lose your edits" "$? $(cat "$repo/configs/kitty/kitty.conf")" '0 mine'
+}
+
 branches() {
 	local old
 	old=$(git -C "$tmp/origin" rev-parse v1.9.0)
@@ -225,6 +241,9 @@ offline() {
 	update
 	check "offline says so" "$? $(grep -c 'Are you online' "$HOME/out")" '1 1'
 	check "it changes nothing" "$(desktop 2> /dev/null)" "$before"
+	mv "$repo" "$repo.moved"
+	update
+	check "offline says so when the folder is gone too" "$? $(grep -c 'Are you online' "$HOME/out")" '1 1'
 	"$HOME/release.sh" update "$HOME/script" 2> /dev/null
 	check "a folder that is not a clone is refused" "$?" 2
 }
@@ -302,8 +321,8 @@ power_cuts() {
 	grep -v '^ok ' <<< "$runs" || ok "killed at 27 moments and run again, it ends in the same place"
 }
 
-for one in plain edited broken gone branches links offline lost_connection locked twice unwritable cut_off; do (cd "$tmp" && "$one") > "$tmp/$one.txt" 2>&1 & done
+for one in plain edited broken gone half_cloned branches links offline lost_connection locked twice unwritable cut_off; do (cd "$tmp" && "$one") > "$tmp/$one.txt" 2>&1 & done
 wait
 (cd "$tmp" && power_cuts) > "$tmp/power_cuts.txt" 2>&1
-cat "$tmp"/{plain,edited,broken,gone,branches,links,offline,lost_connection,locked,twice,unwritable,cut_off,power_cuts}.txt
+cat "$tmp"/{plain,edited,broken,gone,half_cloned,branches,links,offline,lost_connection,locked,twice,unwritable,cut_off,power_cuts}.txt
 ! grep -qv '^ok ' "$tmp"/*.txt
