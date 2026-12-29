@@ -178,6 +178,8 @@ def main():
     check("bluetooth.service is enabled", "systemctl is-enabled bluetooth.service",
           want=lambda rc, out: out.strip() == "enabled")
     check("the shell's entry file is in place", "test -f ~/.config/quickshell/ummitos/shell.qml")
+    check("the shell's icon font is found", "fc-match -f '%{family}' 'Material Symbols Rounded'",
+          want=lambda rc, out: "Material Symbols Rounded" in out)
     check("the wallpaper folder holds only the shipped pictures",
           "test -n \"$(ls -A ~/.wallpaper)\" && ! ls -A ~/.wallpaper | grep -qvE '\\.(png|jpe?g)$'")
     check("zsh config parses", "zsh -n ~/.zshrc")
