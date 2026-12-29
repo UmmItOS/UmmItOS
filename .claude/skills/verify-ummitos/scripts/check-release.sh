@@ -197,10 +197,45 @@ half_cloned() {
 	rm -rf "$repo"
 	git init -q "$repo"
 	update_lands "so is one cut off before its history arrived"
-	rm "$repo/.git/index"
 	echo mine > "$repo/configs/kitty/kitty.conf"
+	rm "$repo/script/misc/release.sh"
 	update
-	check "a clone that lost its index does not lose your edits" "$? $(cat "$repo/configs/kitty/kitty.conf")" '0 mine'
+	check "a clone that lost its updater does not lose your edits" "$(cat "$repo/configs/kitty/kitty.conf")" mine
+	git -C "$repo" checkout -q script/misc/release.sh
+	rm "$repo/.git/index"
+	update
+	check "nor does one that lost its index" "$? $(cat "$repo/configs/kitty/kitty.conf")" '0 mine'
+}
+
+cut_off_near_the_end() {
+	install_in cut_off_near_the_end
+	rm -rf "$repo"
+	mkdir "$HOME/bin"
+	cat > "$HOME/bin/git" <<-'S'
+		#!/bin/bash
+		/usr/bin/git "$@" || exit
+		[[ " $* " == *' checkout '* ]] || exit 0
+		rm "$HOME"/UmmItOS*/{.git/index,script/misc/restart-shell.sh}
+		kill -KILL "$PPID"
+	S
+	chmod +x "$HOME/bin/git"
+	{ PATH=$HOME/bin:$PATH update; } 2> /dev/null
+	check "a download can be cut off after its updater was written" "$?" 137
+	update_lands "the next run finishes that one too"
+	check "and leaves no half download behind" "$(find "$HOME" -maxdepth 1 -name 'UmmItOS*' -printf '%f ')" 'UmmItOS '
+}
+
+inside_your_repo() {
+	install_in inside_your_repo
+	find "$repo" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+	: > "$repo/.git/HEAD"
+	git init -q "$HOME"
+	echo saved > "$HOME/notes"
+	git -C "$HOME" add notes
+	c -C "$HOME" commit -qm notes
+	echo unsaved > "$HOME/notes"
+	update
+	check "a damaged clone fails, and a git repo of yours around it is left alone" "$? $(cat "$HOME/notes") $(git -C "$HOME" log --format=%s) $(git -C "$HOME" tag | wc -l)" '1 unsaved notes 0'
 }
 
 branches() {
@@ -321,8 +356,8 @@ power_cuts() {
 	grep -v '^ok ' <<< "$runs" || ok "killed at 27 moments and run again, it ends in the same place"
 }
 
-for one in plain edited broken gone half_cloned branches links offline lost_connection locked twice unwritable cut_off; do (cd "$tmp" && "$one") > "$tmp/$one.txt" 2>&1 & done
+for one in plain edited broken gone half_cloned cut_off_near_the_end inside_your_repo branches links offline lost_connection locked twice unwritable cut_off; do (cd "$tmp" && "$one") > "$tmp/$one.txt" 2>&1 & done
 wait
 (cd "$tmp" && power_cuts) > "$tmp/power_cuts.txt" 2>&1
-cat "$tmp"/{plain,edited,broken,gone,half_cloned,branches,links,offline,lost_connection,locked,twice,unwritable,cut_off,power_cuts}.txt
+cat "$tmp"/{plain,edited,broken,gone,half_cloned,cut_off_near_the_end,inside_your_repo,branches,links,offline,lost_connection,locked,twice,unwritable,cut_off,power_cuts}.txt
 ! grep -qv '^ok ' "$tmp"/*.txt
