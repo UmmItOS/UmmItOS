@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import QtQuick
+import ".."
 
 Singleton {
     id: root
@@ -11,11 +12,13 @@ Singleton {
     property bool open: false
     property int index: 0
     property bool pinned: false
+    property bool pointed: false
 
     readonly property var workspaces: [...Hyprland.workspaces.values].filter(w => w && w.id > 0).sort((a, b) => a.id - b.id)
 
     property int selectedId: -1
     property int currentId: -1
+    property int landingId: -1
 
     function act(key: int, modifiers: int, pinned: bool): var {
         const op = (name, by) => ({
@@ -53,6 +56,19 @@ Singleton {
             index = here < 0 ? 0 : here;
         }
         index = (index + delta + count) % count;
+        pointed = false;
+    }
+
+    function point(card: int): void {
+        index = card;
+        pointed = true;
+    }
+
+    // Pointing at a card slides the row, so the card under a still pointer is no longer the one it chose.
+    function click(card: int): void {
+        if (!pointed)
+            index = card;
+        commit();
     }
 
     function release(): void {
@@ -69,8 +85,15 @@ Singleton {
         const target = workspaces[index];
         if (target && target.id !== currentId) {
             currentId = target.id;
-            target.activate();
+            landingId = target.id;
         }
+    }
+
+    // Hyprland gives the keyboard back to the old window, and its workspace, if we switch while still holding it.
+    function land(): void {
+        const target = workspaces.find(w => w.id === landingId);
+        landingId = -1;
+        target?.activate();
     }
 
     function cancel(): void {
@@ -94,6 +117,13 @@ Singleton {
         const i = workspaces.findIndex(w => w.id === selectedId);
         index = i >= 0 ? i : Math.max(0, Math.min(index, workspaces.length - 1));
         selectedId = workspaces[index]?.id ?? -1;
+    }
+
+    Timer {
+        onTriggered: root.land()
+
+        interval: Theme.duration.switcherLand
+        running: root.landingId >= 0 && !root.open
     }
 
     GlobalShortcut {

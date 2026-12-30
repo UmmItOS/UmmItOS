@@ -12,6 +12,9 @@ Alt+Tab is a sliding strip of workspace cards (`switcher/SwitcherWindow.qml`, st
 - Open and step: `run.sh hyprctl dispatch 'hl.dsp.global("quickshell:switcherNext")'`; `switcherPrev` goes back; `switcherCommit` is the Alt release, which does nothing while the strip is pinned. `ipc.sh switcher commit` confirms and closes it.
 - `shot.sh` 0.1 s after a step shows the strip mid-slide; 1.2 s later it has settled. `run.sh hyprctl -j layers` lists `ummitos-switcher` while open.
 
+- Did it land on the card? After `ipc.sh switcher commit` wait 0.5 s and compare `run.sh hyprctl -j activeworkspace` with the marked card. Do it at least ten times: before the fix of 2026-12-30 about half of them came back to the old workspace. `workspacev2` must appear once on Hyprland's event socket (`.socket2.sock`), not twice.
+- Clicking a side card: `run.sh wlrctl pointer move <dx> <dy>` onto it, wait 0.6 s for the row to slide, then `wlrctl pointer click left`. It must open the marked card.
+
 ## Gotchas
 
 - `hyprctl dispatch 'hl.dsp.global(...)'` sends `pressed`; a real release bind sends `released`. So this recipe never proves the release path: it was the reason a switcher that never closed on the owner's laptop passed here. `wtype` cannot press a bind in the stack either (even with Alt_L and Tab as keys), so the release is held only by `check-switcher.mjs` (the shortcut must listen for `onReleased`) and by Hyprland's source (`invokeBind` passes the key state).

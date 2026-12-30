@@ -559,6 +559,7 @@ Singleton {
         readonly property int wifiLevels: 3000
         readonly property int netSettle: 300
         readonly property int batteryLog: 60000
+        readonly property int switcherLand: 250
         readonly property int imeFocus: 400
         readonly property int imeHide: 600
         readonly property int imeLeave: 250
