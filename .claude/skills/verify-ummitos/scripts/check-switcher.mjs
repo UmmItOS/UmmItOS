@@ -89,6 +89,7 @@ eq("a click with a pointer that never moved takes the card under it", 3, visit([
 
 const w = read(win);
 if (!/holdsKeyboard:\s*scope\.Window\.active/.test(w) || !/onHoldsKeyboardChanged:[\s\S]{0,80}Switcher\.land\(\)/.test(w)) fail("SwitcherWindow must switch when the keyboard leaves it");
+if (!/Behavior on at\b/.test(w) || !/x: win\.shiftFor\(strip\.at,/.test(w)) fail("the row must animate the card index, not pixels, or a late window size slides it on open");
 if (!/Switcher\.act\(/.test(w)) fail("SwitcherWindow must read keys through Switcher.act");
 const sw = read("configs/quickshell/switcher/Switcher.qml");
 const commit = sw.match(/GlobalShortcut\s*\{([^}]*?)name:\s*"switcherCommit"/s);
