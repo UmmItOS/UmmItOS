@@ -257,8 +257,15 @@ OverlayWindow {
 
                                                 anchors.fill: parent
                                                 captureSource: tile.modelData.wayland
-                                                live: true
+                                                live: cell.current || (cell.modelData?.active ?? false)
                                                 paintCursor: false
+                                            }
+
+                                            // A hidden window redraws only when captured, so the first still is old.
+                                            Timer {
+                                                interval: Theme.duration.switcherStill
+                                                running: view.hasContent && !view.live
+                                                onTriggered: view.captureFrame()
                                             }
 
                                             ShaderEffectSource {
