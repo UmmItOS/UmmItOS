@@ -133,6 +133,24 @@ install_laptop_packages() {
     fi
 }
 
+install_sf_pro() {
+    local mark=/usr/share/fonts/SF-Pro/.sha256
+    if [[ -f $mark ]]; then
+        echo "${COLOR_GREEN}:: SF Pro is already installed. Skipping.${COLOR_RESET}"
+        return 0
+    fi
+
+    if ! grep -q '^\[ummitos\]$' /etc/pacman.conf; then
+        backup_file /etc/pacman.conf sudo
+        printf '\n[ummitos]\nSigLevel = Optional\nServer = https://github.com/UmmItOS/pacman-repo/releases/latest/download\n' |
+            sudo tee -a /etc/pacman.conf > /dev/null || return 1
+    fi
+
+    paru -Syu --needed ${UMMITOS_UNATTENDED:+--noconfirm} ummitos/apple-fonts || return 1
+    # pacman exits 0 even when the package could not download the fonts
+    [[ -f $mark ]] || sudo get-sf-pro
+}
+
 install_gsr_hook() {
     command -v gpu-screen-recorder &> /dev/null || return 0
     sudo install -Dm644 "$PARENT_DIR/configs/pacman/ummitos-gsr-nocap.hook" /etc/pacman.d/hooks/ummitos-gsr-nocap.hook &&

@@ -38,6 +38,8 @@ Each list is plain text, one `repo/pkgname` per line, and the installer reads it
 - `install/packages_gpu` (AMD) and `install/packages_gpu_intel`: each is installed when its driver is loaded (`amdgpu`, or `i915` or `xe`), and both on a machine with both. NVIDIA is unsupported: it prints a warning and the other GPUs still get their drivers. `archinstall` merges only `packages_gpu`; an Intel machine gets its drivers at the first boot, when the installer runs.
 - `install/packages_laptop`: `brightnessctl`, installed only when a battery is detected.
 
+SF Pro is `apple-fonts` from our own `[ummitos]` repository ([pacman-repo](https://github.com/UmmItOS/pacman-repo)), which `install_sf_pro` adds to `/etc/pacman.conf`. The package downloads the fonts from Apple in its install scriptlet, so never list it in `packages_main`: the ISO reads that file, and the image must not carry Apple's fonts.
+
 ## Config copy
 
 `install/copy-config.sh` copies with `cp -rv`, **prompts before overwriting**, and runs `chsh -s /usr/bin/zsh`.

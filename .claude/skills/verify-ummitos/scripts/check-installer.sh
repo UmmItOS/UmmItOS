@@ -87,6 +87,23 @@ rm -f "$work/paru.log"
 un "export PARU_LOG=$work/paru.log; source $src/install/install-packages.sh; p=(a b); install_packages_with_paru p test" > /dev/null
 check "unattended: paru gets --noconfirm" "-S --needed --noconfirm a b" "$(cat "$work/paru.log" 2> /dev/null)"
 
+func install/install-packages.sh install_sf_pro | sed "s|/etc/pacman.conf|$work/pacman.conf|g; s|/usr/share/fonts|$work/fonts|g" > "$work/font.sh"
+font() { # paru's and get-sf-pro's commands; prints the status, the [ummitos] sections and the get-sf-pro runs
+	stub paru "$1"
+	stub get-sf-pro "echo run >> $work/get.log; $2"
+	rm -f "$work/get.log"
+	un "source $src/lib/common.sh; source $work/font.sh; install_sf_pro" > /dev/null
+	echo "$? $(grep -c '^\[ummitos\]$' "$work/pacman.conf") $(grep -c run "$work/get.log" 2> /dev/null)"
+}
+mark="mkdir -p $work/fonts/SF-Pro; touch $work/fonts/SF-Pro/.sha256"
+printf '[ummitos-local]\nServer = file:///x\n' > "$work/pacman.conf"
+check "font: a failed paru fails the step" "1 1 " "$(font 'exit 1' 'exit 0')"
+check "font: a download pacman hid fails the step, and the repository is added once" "1 1 1" "$(font 'exit 0' 'exit 1')"
+check "font: a retry that works passes the step" "0 1 1" "$(font 'exit 0' 'exit 0')"
+check "font: a good install needs no retry" "0 1 " "$(font "$mark" 'exit 1')"
+check "font: installed fonts are left alone" "0 1 " "$(font 'exit 1' 'exit 1')"
+
+stub paru 'echo "$*" >> "$PARU_LOG"'
 for module in i915 xe; do
 	stub lsmod "printf 'Module Size Used by\n$module 1 0\n'"
 	check "gpu: the $module module is an Intel GPU" 0 "$(PATH="$work/bin:$PATH" bash -c "source $src/lib/common.sh; has_intelgpu; echo \$?")"

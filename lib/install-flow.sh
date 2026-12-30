@@ -42,7 +42,7 @@ step_laptop() {
 }
 
 step_font() {
-	bash ./install/sf-pro.sh
+	install_sf_pro
 }
 
 step_omz() {
