@@ -66,6 +66,9 @@ OverlayWindow {
     shown: Switcher.open
     name: "switcher"
     scrim: Theme.shade.heavy
+    // The compositor fades the whole surface: a fading alpha switches its blur on or off in one step.
+    color: Theme.scrim(scrim)
+    HyprlandWindow.opacity: Math.min(1, reveal)
 
     NumberAnimation {
         id: zoomAnim
@@ -102,7 +105,6 @@ OverlayWindow {
             }
         }
 
-        opacity: Math.min(1, win.reveal)
         scale: Theme.popScale + (1 - Theme.popScale) * win.reveal
 
         anchors.fill: parent
