@@ -14,6 +14,7 @@ OverlayWindow {
     property bool armed: false
     property rect zoomCard: Qt.rect(0, 0, 1, 1)
 
+    readonly property bool holdsKeyboard: scope.Window.active
     readonly property real zoomW: zoomCard.width + ((win.screen?.width ?? width) - zoomCard.width) * zoom
     readonly property real zoomScale: zoomW / zoomCard.width
     readonly property real zoomX: zoomCard.x + (-stage.x - zoomCard.x) * zoom
@@ -43,6 +44,11 @@ OverlayWindow {
         Qt.callLater(() => armed = true);
         zoomAnim.stop();
         zoom = 0;
+    }
+
+    onHoldsKeyboardChanged: {
+        if (!holdsKeyboard && !shown)
+            Switcher.land();
     }
 
     onShownChanged: {
@@ -318,13 +324,10 @@ OverlayWindow {
                         MouseArea {
                             onPositionChanged: mouse => {
                                 if (win.pointerMoved(this, mouse.x, mouse.y))
-                                    Switcher.index = cell.index;
+                                    Switcher.point(cell.index);
                             }
 
-                            onClicked: {
-                                Switcher.index = cell.index;
-                                Switcher.commit();
-                            }
+                            onClicked: Switcher.click(cell.index)
 
                             anchors.fill: parent
                             hoverEnabled: true
