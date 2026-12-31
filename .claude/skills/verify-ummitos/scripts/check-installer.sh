@@ -38,6 +38,23 @@ for file in lib/common.sh setup.sh; do
 	check "$file: no" 1 "$(ask 'n\n')"
 done
 
+origin=$work/UmmItOS.git
+git init -q -b master "$origin"
+for tag in v1.9.0 v1.10.0 v1.11.0-rc1 ''; do
+	git -C "$origin" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -q --allow-empty -m "${tag:-after the release}"
+	[[ -z $tag ]] || git -C "$origin" -c tag.gpgsign=false tag "$tag"
+done
+sed "s|^repo_url=.*|repo_url='file://$origin'|" "$work/src/setup.sh" > "$work/setup.sh"
+stub paru 'exit 0'
+setup() { # prints the version the clone holds
+	rm -rf "$work/clone" && mkdir "$work/clone"
+	(cd "$work/clone" && printf 'y\ny\nn\n' | PATH="$work/bin:$PATH" bash "$work/setup.sh" > "$work/setup.log" 2>&1)
+	git -C "$work/clone/UmmItOS" log -1 --format=%s 2> /dev/null || grep -o 'Cloning failed' "$work/setup.log"
+}
+check "setup.sh: clones the newest release, not master or a release candidate" "v1.10.0" "$(setup)"
+git -C "$origin" tag -d v1.9.0 v1.10.0 > /dev/null
+check "setup.sh: without a release it fails, and does not fall back to master" "Cloning failed" "$(setup)"
+
 stub zsh 'exit 0'
 stub git 'echo "$*" >> "$GIT_LOG"'
 omz() {

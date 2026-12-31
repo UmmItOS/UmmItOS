@@ -28,12 +28,12 @@ Everything goes to `iso/out/archinstall-test-<time>/` (git-ignored): `report.txt
 
 ## What is tested
 
-In the status column, **measured** gives the date of a full passing run. The latest is 2026-12-24 to 25 on `79d07b8` with the 2026.12.01 ISO: static, standard and luks, 40 passed, 0 failed.
+In the status column, **measured** gives the date of a full passing run. The latest is 2026-12-31 on `166a93f` with the 2026.12.01 ISO: static, standard and luks, 40 passed, 0 failed.
 
 | Mode | Expectation | Checked by | Status |
 |---|---|---|---|
-| static | `install/archinstall/config.json` and `config-luks.json` are valid for archinstall 4.5: keys it reads, no private keys, first-boot unit enabled, runs unattended | `check-archinstall-config.mjs` | static |
-| static | The installer helpers pass (prompts, Oh My Zsh, greetd switch, unattended mode). Not archinstall itself | `check-installer.sh` | static |
+| static | `install/archinstall/config.json` and `config-luks.json` are valid for archinstall 4.5: keys it reads, no private keys, first-boot unit enabled, runs unattended, and the first boot clones the newest release with nothing overriding it | `check-archinstall-config.mjs` | static |
+| static | The installer helpers pass (prompts, `setup.sh` cloning the newest release and never `master`, Oh My Zsh, greetd switch, unattended mode, the font, GPU drivers). Not archinstall itself | `check-installer.sh` | static |
 | static | NvChad is wired in (config files, copy step, ISO copy list, `neovim` and `ripgrep`, `EDITOR` and `VISUAL`), and `prefetch_nvim_plugins` does nothing without our config, fails softly offline and installs the plugins online (needs the network, about 30 s) | `check-nvim.sh` | static |
 | static | shellcheck passes on `install/archinstall/*.sh` | shellcheck | static |
 | static | `bash -n` passes on `install/archinstall/*.sh` | `bash -n` | static |
@@ -82,7 +82,7 @@ In the status column, **measured** gives the date of a full passing run. The lat
 ## Limits
 
 - Not proven here: real hardware, Secure Boot, BIOS boot (the VM is UEFI only), archinstall's own menu (only `--silent` runs), a wrong passphrase, and the graphical greeter.
-- The standard choice of `install.sh` does not run in a VM: the standard mode gives `archinstall` a config from `install-e2e-config.py`. So the generator's disk layout and clone pin, the prompts, the mirror retry and the Wi-Fi copy are covered by `check-archinstall-config.mjs` at most. For luks, swap and the `/boot/efi` line in `fstab` are not checked.
+- The standard choice of `install.sh` does not run in a VM: the standard mode gives `archinstall` a config from `install-e2e-config.py`. So the generator's disk layout, the prompts, the mirror retry and the Wi-Fi copy are covered by `check-archinstall-config.mjs` at most. For luks, swap and the `/boot/efi` line in `fstab` are not checked.
 - The first boot is the dry run (`UMMITOS_DRY_RUN=1`). The real first boot (paru, AUR builds, the greetd login screen) is not tested. Nor is its failure path (the notice above the login prompt, the retry at the next boot).
 - The standard layout has no separate `/home` (`install-e2e-config.py` makes `/` and `/boot` only), so no home line is checked for it.
 - The NvChad stage runs `Lazy! sync` by hand as the user, not `copy-config.sh`: the first boot is a dry run, so the installer's own copy step and prefetch are covered by `check-nvim.sh` only. It needs the network and reads the unpinned NvChad `v2.5` branch, so a failure can be GitHub's. It does not open the editor on a screen.

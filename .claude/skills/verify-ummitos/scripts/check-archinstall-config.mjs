@@ -78,7 +78,8 @@ assert(installSh.includes('sed -i "s|https://raw.githubusercontent.com/UmmItOS/U
 assert.equal(installSh.split('python3 "$gen" "$tmpl" "$out" "$main" "$gpu" "$laptop"').length - 1, 2, "both branches pass the three package lists to the generator")
 const gen = readFileSync(join(root, "install/archinstall/gen-standard-config.py"), "utf8")
 assert(gen.includes("def merge_packages"), "the generator merges the official package lists into the config")
-assert(gen.includes("def pin_first_boot_ref"), "the generator pins the first-boot clone to the repository HEAD commit")
+assert(/^UMMITOS_REF=latest$/m.test(script), "the first boot clones the newest release")
+assert(![gen, installSh, cmds].some((text) => text.includes("/etc/ummitos-first-boot.conf")), "nothing a person installs with overrides that release")
 assert(gen.includes("mirror_config") && gen.includes("optional_repositories") && !gen.includes("additional-repositories"), "the generator configures mirror_config.optional_repositories for multilib instead of top-level additional-repositories")
 const mergedJson = execFileSync("python3", ["-c", `
 import ast, copy, json, pathlib, sys
