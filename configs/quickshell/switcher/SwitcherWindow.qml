@@ -10,17 +10,17 @@ OverlayWindow {
     id: win
 
     property real zoom: 0
-    property Item focusCell: null
     property bool armed: false
-    property rect zoomCard: Qt.rect(0, 0, 1, 1)
 
+    // The chosen card at rest: always the middle of the row, so a row still sliding lands in the zoom.
+    readonly property rect zoomCard: Qt.rect(strip.x + (strip.width - strip.cellWidth) / 2, strip.y, Math.max(1, strip.cellWidth), Math.max(1, strip.cellHeight))
     readonly property bool holdsKeyboard: scope.Window.active
     readonly property real zoomW: zoomCard.width + ((win.screen?.width ?? width) - zoomCard.width) * zoom
     readonly property real zoomScale: zoomW / zoomCard.width
     readonly property real zoomX: zoomCard.x + (-stage.x - zoomCard.x) * zoom
     readonly property real zoomY: zoomCard.y + (-stage.y - zoomCard.y) * zoom
 
-    function shiftFor(index: int, count: int, cell: real, gap: real): real {
+    function shiftFor(index: real, count: int, cell: real, gap: real): real {
         return ((count - 1) / 2 - index) * (cell + gap);
     }
 
@@ -40,6 +40,11 @@ OverlayWindow {
 
     onOpened: {
         scope.forceActiveFocus();
+        if (zoomAnim.running && visible) {
+            zoomAnim.to = 0;
+            zoomAnim.restart();
+            return;
+        }
         armed = false;
         Qt.callLater(() => armed = true);
         zoomAnim.stop();
@@ -54,25 +59,22 @@ OverlayWindow {
     onShownChanged: {
         if (shown)
             return;
-        const c = focusCell;
-        if (c) {
-            const r = c.mapToItem(stage, 0, 0, c.width, c.height);
-            zoomCard = Qt.rect(r.x, r.y, Math.max(1, r.width), Math.max(1, r.height));
-        }
+        zoomAnim.to = 1;
         zoomAnim.restart();
     }
 
     shown: Switcher.open
     name: "switcher"
     scrim: Theme.shade.heavy
+    // The compositor fades the whole surface: a fading alpha switches its blur on or off in one step.
+    color: Theme.scrim(scrim)
+    HyprlandWindow.opacity: Math.min(1, reveal)
 
     NumberAnimation {
         id: zoomAnim
 
         target: win
         property: "zoom"
-        from: 0
-        to: 1
         duration: Theme.duration.expressiveDefaultSpatial
         easing.type: Easing.BezierSpline
         easing.bezierCurve: Theme.curve.emphasizedDecel
@@ -103,7 +105,6 @@ OverlayWindow {
             }
         }
 
-        opacity: Math.min(1, win.reveal)
         scale: Theme.popScale + (1 - Theme.popScale) * win.reveal
 
         anchors.fill: parent
@@ -133,22 +134,23 @@ OverlayWindow {
                 readonly property int roomTall: win.height - caption.implicitHeight - Theme.spacing.extraLarge * 5 - spacing
                 readonly property int cellWidth: Math.min(win.width * Theme.switcher.heroWidth, roomTall / Theme.switcher.aspect)
                 readonly property int cellHeight: cellWidth * Theme.switcher.aspect
-                property real shift: win.shiftFor(Switcher.index, count, cellWidth, spacing)
+                // In cards, not pixels, so a size arriving late cannot slide the row.
+                property real at: Switcher.index
 
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: Theme.spacing.large
 
                 transform: Translate {
-                    x: strip.shift
+                    x: win.shiftFor(strip.at, strip.count, strip.cellWidth, strip.spacing)
                 }
 
-                Behavior on shift {
-                    enabled: win.armed
+                // Smoothed, so a second Tab keeps the row's speed instead of restarting it.
+                Behavior on at {
+                    enabled: win.armed && !Switcher.reflow
 
-                    NumberAnimation {
-                        duration: Theme.duration.expressiveDefaultSpatial
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Theme.curve.emphasizedDecel
+                    SmoothedAnimation {
+                        velocity: -1
+                        duration: Theme.duration.small
                     }
                 }
 
@@ -166,14 +168,6 @@ OverlayWindow {
 
                         width: strip.cellWidth
                         height: strip.cellHeight
-
-                        Binding {
-                            target: win
-                            property: "focusCell"
-                            value: cell
-                            when: cell.current
-                            restoreMode: Binding.RestoreNone
-                        }
 
                         HyprRing {
                             anchors.fill: card
@@ -209,6 +203,8 @@ OverlayWindow {
                             tone: Theme.bgAlt
 
                             Behavior on anchors.margins {
+                                enabled: win.armed
+
                                 NumberAnimation {
                                     duration: Theme.duration.expressiveFastSpatial
                                     easing.type: Easing.BezierSpline
@@ -261,8 +257,15 @@ OverlayWindow {
 
                                                 anchors.fill: parent
                                                 captureSource: tile.modelData.wayland
-                                                live: true
+                                                live: cell.current || (cell.modelData?.active ?? false)
                                                 paintCursor: false
+                                            }
+
+                                            // A hidden window redraws only when captured, so the first still is old.
+                                            Timer {
+                                                interval: Theme.duration.switcherStill
+                                                running: view.hasContent && !view.live
+                                                onTriggered: view.captureFrame()
                                             }
 
                                             ShaderEffectSource {

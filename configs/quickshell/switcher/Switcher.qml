@@ -13,6 +13,7 @@ Singleton {
     property int index: 0
     property bool pinned: false
     property bool pointed: false
+    property bool reflow: false
 
     readonly property var workspaces: [...Hyprland.workspaces.values].filter(w => w && w.id > 0).sort((a, b) => a.id - b.id)
 
@@ -115,7 +116,9 @@ Singleton {
 
     onWorkspacesChanged: {
         const i = workspaces.findIndex(w => w.id === selectedId);
+        reflow = true;
         index = i >= 0 ? i : Math.max(0, Math.min(index, workspaces.length - 1));
+        reflow = false;
         selectedId = workspaces[index]?.id ?? -1;
     }
 
