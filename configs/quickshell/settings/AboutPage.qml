@@ -16,12 +16,13 @@ ColumnLayout {
 
     Process {
         running: Settings.open && page.facts.length === 0
-        command: ["sh", "-c", ". /etc/os-release; echo \"$PRETTY_NAME\"; uname -r; hyprctl version | head -n 1 | cut -d ' ' -f 2; qs --version | cut -d ' ' -f 2; cat /etc/hostname"]
+        command: ["sh", "-c", `. /etc/os-release; echo "$PRETTY_NAME"; uname -r; hyprctl version | head -n 1 | cut -d ' ' -f 2; qs --version | cut -d ' ' -f 2; echo "$(cat /etc/hostname)"
+            "$HOME/script/misc/release.sh" status "$("$HOME/script/misc/doctor.sh" --repo)" 2>/dev/null | sed -n 's/^have //p'`]
 
         stdout: StdioCollector {
             onStreamFinished: {
                 const v = text.split("\n");
-                page.facts = ["User", Quickshell.env("USER"), "Computer", v[4] ?? "", "Base", v[0] ?? "", "Kernel", v[1] ?? "", "Hyprland", v[2] ?? "", "Quickshell", v[3] ?? ""];
+                page.facts = ["User", Quickshell.env("USER"), "Computer", v[4] ?? "", ...(v[5] ? ["UmmItOS", v[5]] : []), "Base", v[0] ?? "", "Kernel", v[1] ?? "", "Hyprland", v[2] ?? "", "Quickshell", v[3] ?? ""];
             }
         }
     }
