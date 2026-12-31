@@ -15,7 +15,7 @@ paths:
 
 | Path | Purpose |
 |------|---------|
-| `setup.sh` | Bootstrap: installs `git`/`paru` if missing, clones the repo, runs `install-menu.sh` |
+| `setup.sh` | Bootstrap: installs `git`/`paru` if missing, clones the newest release (never `master`), runs `install-menu.sh` |
 | `install/` | Installer sub-steps and plain-text package lists |
 | `lib/` | Shared bash library (`common.sh`, `display-utils.sh`) |
 | `configs/` | Dotfiles copied to `~/.config/` (and `configs/.zshrc` to `~/.zshrc`) |

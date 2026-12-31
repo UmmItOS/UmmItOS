@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import configparser, getpass, json, os, re, stat, subprocess, sys, urllib.request, uuid
+import configparser, getpass, json, os, re, stat, subprocess, sys, uuid
 
 
 def fail(msg):
@@ -96,36 +96,6 @@ def merge_packages(cfg, lists):
         cfg["mirror_config"] = mirror_cfg
 
 
-def pin_first_boot_ref(cfg):
-    cmds = cfg.get("custom_commands") or []
-    if any("printf" in c and c.rstrip().endswith("> /etc/ummitos-first-boot.conf") for c in cmds):
-        return
-    repo = None
-    for c in cmds:
-        m = re.search(r"https://raw\.githubusercontent\.com/([^/\s]+)/([^/\s]+)/", c)
-        if m:
-            repo = f"https://github.com/{m.group(1)}/{m.group(2)}"
-            break
-    if repo is None:
-        repo = "https://github.com/UmmItOS/UmmItOS"
-    try:
-        api = repo.replace("https://github.com/", "https://api.github.com/repos/") + "/commits/HEAD"
-        req = urllib.request.Request(api, headers={"Accept": "application/vnd.github+json", "User-Agent": "gen-standard-config"})
-        with urllib.request.urlopen(req, timeout=15) as r:
-            ref = json.load(r)["sha"]
-    except Exception:
-        fail("cannot resolve the repository HEAD for the first-boot pin, nothing was changed")
-    if not re.fullmatch(r"[0-9a-f]{40}", ref):
-        fail("cannot resolve the repository HEAD for the first-boot pin, nothing was changed")
-    pin = f"printf 'UMMITOS_REPO=%s\\nUMMITOS_REF=%s\\n' '{repo}' '{ref}' > /etc/ummitos-first-boot.conf"
-    for i, c in enumerate(cmds):
-        if "systemctl enable ummitos-first-boot.service" in c:
-            cmds.insert(i, pin)
-            cfg["custom_commands"] = cmds
-            return
-    fail("template has no first-boot enable command to pin, nothing was changed")
-
-
 def _decode_iwd_ssid(name):
     stem = name[:-4] if name.endswith(".psk") else name[:-5]
     if stem.startswith("="):
@@ -218,7 +188,6 @@ if len(sys.argv) > 3:
         (sys.argv[4] if len(sys.argv) > 4 else None, has_amdgpu()),
         (sys.argv[5] if len(sys.argv) > 5 else None, is_laptop()),
     ])
-pin_first_boot_ref(cfg)
 
 disk = os.environ.get("UMMITOS_DISK", "").strip()
 if disk:

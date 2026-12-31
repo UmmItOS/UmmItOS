@@ -82,7 +82,7 @@ In the status column, **measured** gives the date of a full passing run. The lat
 ## Limits
 
 - Not proven here: real hardware, Secure Boot, BIOS boot (the VM is UEFI only), archinstall's own menu (only `--silent` runs), a wrong passphrase, and the graphical greeter.
-- The standard choice of `install.sh` does not run in a VM: the standard mode gives `archinstall` a config from `install-e2e-config.py`. So the generator's disk layout and clone pin, the prompts, the mirror retry and the Wi-Fi copy are covered by `check-archinstall-config.mjs` at most. For luks, swap and the `/boot/efi` line in `fstab` are not checked.
+- The standard choice of `install.sh` does not run in a VM: the standard mode gives `archinstall` a config from `install-e2e-config.py`. So the generator's disk layout, the prompts, the mirror retry and the Wi-Fi copy are covered by `check-archinstall-config.mjs` at most. For luks, swap and the `/boot/efi` line in `fstab` are not checked.
 - The first boot is the dry run (`UMMITOS_DRY_RUN=1`). The real first boot (paru, AUR builds, the greetd login screen) is not tested. Nor is its failure path (the notice above the login prompt, the retry at the next boot).
 - The standard layout has no separate `/home` (`install-e2e-config.py` makes `/` and `/boot` only), so no home line is checked for it.
 - The NvChad stage runs `Lazy! sync` by hand as the user, not `copy-config.sh`: the first boot is a dry run, so the installer's own copy step and prefetch are covered by `check-nvim.sh` only. It needs the network and reads the unpinned NvChad `v2.5` branch, so a failure can be GitHub's. It does not open the editor on a screen.

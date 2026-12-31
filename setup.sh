@@ -78,8 +78,9 @@ check_paru
 
 if prompt_yna "Do you want to clone the repository?"; then
     echo -e "${COLOR_GREEN}[+] Cloning repository...${COLOR_RESET}"
-    if git clone --depth 1 --shallow-submodules --recursive "$repo_url"; then
-        echo -e "${COLOR_GREEN}[+] Repository cloned successfully.${COLOR_RESET}"
+    tag=$(git ls-remote --tags --refs "$repo_url" | sed 's|.*/||' | grep -xE 'v[0-9]+\.[0-9]+\.[0-9]+' | sort -V | tail -n 1)
+    if [[ -n $tag ]] && git -c advice.detachedHead=false clone --branch "$tag" --depth 1 --shallow-submodules --recursive "$repo_url"; then
+        echo -e "${COLOR_GREEN}[+] UmmItOS $tag cloned successfully.${COLOR_RESET}"
         cd "$repo" || exit 1
         if prompt_yna "Do you want to run the install script?"; then
             if [[ -f install-menu.sh ]]; then

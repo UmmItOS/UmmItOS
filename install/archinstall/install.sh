@@ -35,7 +35,7 @@ case $choice in
 		command -v python3 >/dev/null || { echo 'install: python3 is required but not found' >&2; exit 1; }
 		gen=$(mktemp)
 		curl -fsSL "$base/gen-standard-config.py" -o "$gen"
-		printf '%s  %s\n' 'd944e94ee0b47d9f9fea6fe5d2505bb3fc290be88d8aab4138fdb7acca9926bc' "$gen" | sha256sum -c -
+		printf '%s  %s\n' '794f6ba3a9f1a6cdb8c6106184b27cf033ab0fff1dce0fa6595c331b17682b2f' "$gen" | sha256sum -c -
 		tmpl=$(mktemp)
 		curl -fsSL "$base/config.json" -o "$tmpl"
 		main=$(mktemp)
@@ -73,7 +73,7 @@ bash "$luks_disk" "$disk"
 command -v python3 >/dev/null || { echo 'install: python3 is required but not found' >&2; exit 1; }
 gen=$(mktemp)
 curl -fsSL "$base/gen-standard-config.py" -o "$gen"
-printf '%s  %s\n' 'd944e94ee0b47d9f9fea6fe5d2505bb3fc290be88d8aab4138fdb7acca9926bc' "$gen" | sha256sum -c -
+printf '%s  %s\n' '794f6ba3a9f1a6cdb8c6106184b27cf033ab0fff1dce0fa6595c331b17682b2f' "$gen" | sha256sum -c -
 tmpl=$(mktemp)
 curl -fsSL "$base/config-luks.json" -o "$tmpl"
 sed -i "s|https://raw.githubusercontent.com/UmmItOS/UmmItOS/master/install/archinstall/|$base/|g" "$tmpl"
