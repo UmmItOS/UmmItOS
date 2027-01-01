@@ -47,3 +47,4 @@ For anything larger than a small fix, run the reviews above as parallel subagent
 - [ ] The changed surface was seen in a screenshot or recording.
 - [ ] Anything that could not be clicked from a terminal is said plainly.
 - [ ] Committed on a branch (never `master`) with a Conventional Commits message, pushed as that branch and opened as a pull request with "Tested on my system" ticked.
+- [ ] `/full-test` ran on the final commit, without waiting to be asked, and its table is in the pull request. Skip a test only when none of its input files changed, and say so.

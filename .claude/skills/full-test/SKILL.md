@@ -1,6 +1,6 @@
 ---
 name: full-test
-description: Run all four UmmItOS test gates in order - /iso-test, /archinstall-test --all, /maintain-iso-test, /maintain-archinstall - and report them in one table. Use whenever the owner says test, test it, test that PR, or before a release, and for /full-test.
+description: Run all four UmmItOS test gates in order - /iso-test, /archinstall-test --all, /maintain-iso-test, /maintain-archinstall - and report them in one table. Use after every new change, once its pull request is open, without being asked; whenever the owner says test, test it, test that PR, or before a release, and for /full-test.
 ---
 
 # Full test
