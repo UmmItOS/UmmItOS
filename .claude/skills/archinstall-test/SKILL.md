@@ -32,7 +32,7 @@ In the status column, **measured** gives the date of a full passing run. The lat
 
 | Mode | Expectation | Checked by | Status |
 |---|---|---|---|
-| static | `install/archinstall/config.json` and `config-luks.json` are valid for archinstall 4.5: keys it reads, no private keys, first-boot unit enabled, runs unattended, and the first boot clones the newest release with nothing overriding it | `check-archinstall-config.mjs` | static |
+| static | `install/archinstall/config.json` and `config-luks.json` are valid for archinstall 4.5: keys it reads, no private keys, first-boot unit enabled, runs unattended, the first boot clones the newest release with nothing overriding it, and full encryption asks for the LUKS `--iter-time` before it touches the disk | `check-archinstall-config.mjs` | static |
 | static | The installer helpers pass (prompts, `setup.sh` cloning the newest release and never `master`, Oh My Zsh, greetd switch, unattended mode, the font, GPU drivers). Not archinstall itself | `check-installer.sh` | static |
 | static | NvChad is wired in (config files, copy step, ISO copy list, `neovim` and `ripgrep`, `EDITOR` and `VISUAL`), and `prefetch_nvim_plugins` does nothing without our config, fails softly offline and installs the plugins online (needs the network, about 30 s) | `check-nvim.sh` | static |
 | static | shellcheck passes on `install/archinstall/*.sh` | shellcheck | static |
