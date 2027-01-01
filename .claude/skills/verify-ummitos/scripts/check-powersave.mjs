@@ -94,8 +94,8 @@ if (!cava || cava[2] || !/Theme\.cava\.framerate/.test(cava[1])) fail("the spect
 function doctor(fpsOn) {
     const home = mkdtempSync(join(tmpdir(), "ps-doctor-"));
     mkdirSync(home + "/.config/ummitos", { recursive: true });
-    mkdirSync(home + "/.config/quickshell", { recursive: true });
-    symlinkSync(repo + "configs/quickshell", home + "/.config/quickshell/ummitos");
+    mkdirSync(home + "/UmmItOS/.git", { recursive: true });
+    for (const d of ["configs", "install", "script"]) symlinkSync(repo + d, `${home}/UmmItOS/${d}`);
     writeFileSync(home + "/.config/ummitos/desktop.conf", `fps=${fpsOn ? 1 : 0}\n`);
     const r = spawnSync("bash", [repo + "script/misc/doctor.sh"], { env: { PATH: process.env.PATH, HOME: home, XDG_CONFIG_HOME: home + "/.config", XDG_STATE_HOME: home + "/state" }, encoding: "utf8", timeout: 60000 });
     rmSync(home, { recursive: true, force: true });
@@ -128,7 +128,8 @@ for (const file of files) {
             fail("a wait on a time that can be 0", `${at}: ${line.trim()}`);
         if (line.includes("Animation.Infinite")) {
             const block = lines.slice(Math.max(0, i - 8), i + 8).join("\n");
-            if (!/running:[^\n]*!Theme\.calm/.test(block) && !block.includes("calm-exempt"))
+            const lockAlarm = rel === "configs/quickshell/lock/LockContent.qml" && /running: alarm\.visible$/m.test(block);
+            if (!/running:[^\n]*!Theme\.calm/.test(block) && !lockAlarm)
                 fail("a loop that keeps going when animations are off", `${at}: add !Theme.calm to its running`);
         }
     });
