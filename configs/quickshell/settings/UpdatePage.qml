@@ -43,14 +43,22 @@ ColumnLayout {
         return days === 0 ? I18n.t("today") : days === 1 ? I18n.t("yesterday") : I18n.t("%1 days ago").arg(days);
     }
 
-    function runUpdate(): void {
+    function runUpdate(script: string, arg: string): void {
         if (upgrade.running)
             return;
         // setsid: the update restarts the shell, which would kill a direct child
-        upgrade.command = ["setsid", "--fork", "--wait", "kitty", "-e", "sh", "-c", 'for s in "$(readlink -f "$1")/../../script/misc/update.sh" "$HOME/script/misc/update.sh"; do [ -x "$s" ] && exec "$s"; done; paru; printf "\\nPress Enter to close. "; read -r _', "sh", Quickshell.shellDir];
+        upgrade.command = ["setsid", "--fork", "--wait", "kitty", "-e", "sh", "-c", script, "sh", arg];
         upgrade.running = true;
         // Hyprland leaves the keyboard on this panel when a window opens, so no key would reach the terminal
         Settings.open = false;
+    }
+
+    function updateAll(): void {
+        runUpdate('for s in "$(readlink -f "$1")/../../script/misc/update.sh" "$HOME/script/misc/update.sh"; do [ -x "$s" ] && exec "$s"; done; paru; printf "\\nPress Enter to close. "; read -r _', Quickshell.shellDir);
+    }
+
+    function updateUmmItOS(): void {
+        runUpdate('"$HOME/script/misc/release.sh" update "$1"; printf "\\nPress Enter to close. "; read -r _', source.root);
     }
 
     onWatchingChanged: if (watching && !where.running)
@@ -164,16 +172,16 @@ ColumnLayout {
 
             primary: page.status === "idle"
             icon: "refresh"
-            label: I18n.t("Check")
+            label: I18n.t("Check all")
             enabled: page.status !== "checking" && !upgrade.running
         }
 
         Action {
-            onClicked: page.runUpdate()
+            onClicked: page.updateAll()
 
-            primary: page.behind || page.status === "pending" || (page.stale && page.result !== "idle")
+            primary: page.pending.length > 0 || (page.stale && page.result !== "idle")
             icon: upgrade.running ? "hourglass_top" : "system_update_alt"
-            label: upgrade.running ? I18n.t("Updating") : I18n.t("Update now")
+            label: upgrade.running ? I18n.t("Updating") : I18n.t("Update all")
             enabled: !upgrade.running
         }
     }
@@ -182,6 +190,7 @@ ColumnLayout {
         id: card
 
         readonly property bool found: (page.source?.root ?? "") !== ""
+        readonly property bool updatable: page.behind || !page.source?.have
 
         Layout.fillWidth: true
         implicitHeight: cardRow.implicitHeight + Theme.spacing.large * 2
@@ -251,11 +260,23 @@ ColumnLayout {
                             parts.push(I18n.t("up to date with master"));
                         else if (s.latest)
                             parts.push(I18n.t("up to date, latest release"));
+                        else if (where.fetch && !where.running)
+                            parts.push(I18n.t("could not reach GitHub"));
                         if (Number(s.dirty) > 0)
                             parts.push(I18n.t("%1 changed file(s)").arg(Number(s.dirty)));
                         return parts.join(" · ");
                     }
                 }
+            }
+
+            Action {
+                onClicked: card.updatable ? page.updateUmmItOS() : page.look(true)
+
+                visible: card.found
+                primary: card.updatable
+                icon: page.askingRelease ? "hourglass_top" : card.updatable ? "system_update_alt" : "refresh"
+                label: page.askingRelease ? I18n.t("Checking") : card.updatable ? I18n.t("Update now") : I18n.t("Check")
+                enabled: !page.askingRelease && !upgrade.running
             }
 
             Action {
@@ -377,7 +398,7 @@ ColumnLayout {
 
             Text {
                 Layout.alignment: Qt.AlignHCenter
-                text: page.result === "idle" ? I18n.t("Press Check to see what an update would bring") : page.behind ? I18n.t("No package updates, but another UmmItOS version is waiting") : page.stale ? I18n.t("Nothing new, but a full upgrade is still worth running") : I18n.t("Nothing to update")
+                text: page.result === "idle" ? I18n.t("Press Check all to see what an update would bring") : page.behind ? I18n.t("No package updates, but another UmmItOS version is waiting") : page.stale ? I18n.t("Nothing new, but a full upgrade is still worth running") : I18n.t("Nothing to update")
                 color: Theme.dim
                 font.family: Theme.font
                 font.pixelSize: Theme.fontSize.smaller
