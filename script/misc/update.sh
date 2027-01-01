@@ -240,7 +240,7 @@ if command -v flatpak &> /dev/null; then
 fi
 if [[ -n $ummitos_repo ]]; then
 	labels+=('UmmItOS')
-	descs+=('Newest release: shell and settings')
+	descs+=('Shell and settings (release or master)')
 	steps+=(update_ummitos)
 fi
 for i in "${!steps[@]}"; do

@@ -14,7 +14,7 @@ hypridle call out to.
 | `hypr/hyprpicker/hyprpicker.sh` | Alt+P |
 | `misc/first-run.sh` | `autostart.lua`, once per user |
 | `misc/update.sh` | the bar's update button, Super+Shift+Return, the update reminder: a terminal menu to tick pacman, AUR, oh-my-zsh, flatpak and UmmItOS itself (only what is installed), with an auto-yes toggle per row; `p` on the AUR row (required before Enter runs the AUR step) lists the waiting packages to choose which to upgrade and which of them run on auto-yes, and `r` there shows what changed in a package since the installed version |
-| `misc/release.sh` | the UmmItOS row of `update.sh`, and Settings → Update for the versions: installs the newest release over a copied or linked desktop, keeping the config edits it finds |
+| `misc/release.sh` | the UmmItOS row of `update.sh`, and Settings → Update for the versions: installs the newest release, or `master` when Settings → Update says so, over a copied or linked desktop, keeping the config edits it finds |
 | `misc/install-packages.sh` | the Settings → Packages page, with the packages it found missing |
 | `misc/ocr-index.sh` | the screenshot gallery on open, and each new screenshot: reads the text inside pictures into a SQLite table the gallery searches |
 | `misc/wipe-traces.sh` | Settings > Anti-forensics: `--list` shows every file it would remove, then it overwrites each with `shred` (several passes, then zeros) and deletes it |
