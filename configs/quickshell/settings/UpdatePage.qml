@@ -19,7 +19,7 @@ ColumnLayout {
     readonly property int daysSince: lastUpgrade ? Math.floor((Date.now() - lastUpgrade.getTime()) / 86400000) : -1
     readonly property bool stale: daysSince >= 7
 
-    readonly property bool behind: (source?.behind ?? "") !== ""
+    readonly property bool behind: (source?.behind ?? source?.back ?? "") !== ""
     readonly property int waiting: pending.length + (behind ? 1 : 0)
     readonly property bool askingRelease: where.running && where.fetch
     readonly property string status: result === "ok" && askingRelease ? "checking" : behind && (result === "ok" || result === "idle") ? "pending" : result
@@ -241,8 +241,14 @@ ColumnLayout {
                         if (!card.found)
                             return I18n.t("The UmmItOS folder was not found");
                         const parts = [s.have ? I18n.t("Version %1").arg(s.have) : I18n.t("Version not known yet; Update now sorts it out")];
-                        if (s.behind)
+                        if (s.behind === "master")
+                            parts.push(I18n.t("master has newer changes"));
+                        else if (s.behind)
                             parts.push(I18n.t("%1 is out").arg(s.behind));
+                        else if (s.back)
+                            parts.push(I18n.t("Update now goes back to %1").arg(s.back));
+                        else if (s.latest === "master")
+                            parts.push(I18n.t("up to date with master"));
                         else if (s.latest)
                             parts.push(I18n.t("up to date, latest release"));
                         if (Number(s.dirty) > 0)
@@ -259,6 +265,25 @@ ColumnLayout {
                 icon: "folder_open"
                 label: I18n.t("Open")
             }
+        }
+    }
+
+    SettingRow {
+        title: I18n.t("Version to follow")
+        hint: Settings.channel === "master" ? I18n.t("Every change once it is merged, before it is tested as a release. Things can break. Update now installs it.") : I18n.t("Only finished, tested releases. The installer, the shell and the dotfiles all follow this choice.")
+        visible: card.found
+
+        Segmented {
+            onPicked: value => {
+                Settings.setChannel(value);
+                page.look(true);
+            }
+
+            anchors.fill: parent
+            values: ["release", "master"]
+            labels: [I18n.t("Latest release"), "master"]
+            current: Settings.channel || "release"
+            enabled: !upgrade.running
         }
     }
 
@@ -352,7 +377,7 @@ ColumnLayout {
 
             Text {
                 Layout.alignment: Qt.AlignHCenter
-                text: page.result === "idle" ? I18n.t("Press Check to see what an update would bring") : page.behind ? I18n.t("No package updates, but a new UmmItOS release is waiting") : page.stale ? I18n.t("Nothing new, but a full upgrade is still worth running") : I18n.t("Nothing to update")
+                text: page.result === "idle" ? I18n.t("Press Check to see what an update would bring") : page.behind ? I18n.t("No package updates, but another UmmItOS version is waiting") : page.stale ? I18n.t("Nothing new, but a full upgrade is still worth running") : I18n.t("Nothing to update")
                 color: Theme.dim
                 font.family: Theme.font
                 font.pixelSize: Theme.fontSize.smaller

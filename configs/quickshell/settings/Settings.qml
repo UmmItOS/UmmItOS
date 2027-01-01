@@ -108,6 +108,7 @@ Singleton {
     property bool mask: false
     property bool micListen: true
     property bool autoLock: true
+    property string channel: ""
 
     property string shotFolder: ""
     readonly property string shotDir: shotFolder !== "" ? shotFolder : Quickshell.env("HYPRSHOT_DIR") || home + "/Pictures/Screenshots"
@@ -172,6 +173,11 @@ Singleton {
         writeDesktop();
     }
 
+    function setChannel(name: string): void {
+        channel = name;
+        writeDesktop();
+    }
+
     function veil(text: string): string {
         return mask && text !== "" ? "••••••" : text;
     }
@@ -185,7 +191,7 @@ Singleton {
     }
 
     function writeDesktop(): void {
-        desktopConf.setText("activate=" + (activateShow ? 1 : 0) + "\nweather=" + (weatherShow ? 1 : 0) + "\nmic=" + (micListen ? 1 : 0) + "\nmedia=" + (mediaShow ? 1 : 0) + "\nfps=" + (fpsShow ? 1 : 0) + "\nhog=" + (hogWarn ? 1 : 0) + "\ndeepseek=" + (deepseekShow ? 1 : 0) + "\ndeepseekcur=" + deepseekCurrency + "\ndeepseeksec=" + deepseekSeconds + "\ncountdown=" + (countdownShow ? 1 : 0) + "\nclaude=" + (claudeShow ? 1 : 0) + "\nagy=" + (agyShow ? 1 : 0) + "\npowersave=" + powerSaveBelow + "\npowerhot=" + powerSaveHot + "\nperworkspace=" + (perWorkspace ? 1 : 0) + "\nmask=" + (mask ? 1 : 0) + "\nautolock=" + (autoLock ? 1 : 0) + "\n");
+        desktopConf.setText("activate=" + (activateShow ? 1 : 0) + "\nweather=" + (weatherShow ? 1 : 0) + "\nmic=" + (micListen ? 1 : 0) + "\nmedia=" + (mediaShow ? 1 : 0) + "\nfps=" + (fpsShow ? 1 : 0) + "\nhog=" + (hogWarn ? 1 : 0) + "\ndeepseek=" + (deepseekShow ? 1 : 0) + "\ndeepseekcur=" + deepseekCurrency + "\ndeepseeksec=" + deepseekSeconds + "\ncountdown=" + (countdownShow ? 1 : 0) + "\nclaude=" + (claudeShow ? 1 : 0) + "\nagy=" + (agyShow ? 1 : 0) + "\npowersave=" + powerSaveBelow + "\npowerhot=" + powerSaveHot + "\nperworkspace=" + (perWorkspace ? 1 : 0) + "\nmask=" + (mask ? 1 : 0) + "\nautolock=" + (autoLock ? 1 : 0) + (channel !== "" ? "\nchannel=" + channel : "") + "\n");
     }
 
     function setActivate(on: bool): void {
@@ -510,6 +516,8 @@ Singleton {
                     root.mask = line.slice(5) === "1";
                 else if (line.startsWith("autolock="))
                     root.autoLock = line.slice(9) !== "0";
+                else if (line === "channel=master" || line === "channel=release")
+                    root.channel = line.slice(8);
                 else if (line.startsWith("deepseek="))
                     root.deepseekShow = line.slice(9) === "1";
                 else if (line.startsWith("deepseekcur="))
