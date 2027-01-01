@@ -21,7 +21,7 @@ run_archinstall() {
 if [[ -z $choice ]]; then
 	printf '%s\n' 'How should the disk be set up?' \
 		'  1) Standard: asks the disk, username and password once, then installs unattended (no encryption; pick 2 for full encryption)' \
-		'  2) Full encryption: asks the disk, username and password once, then installs without further questions (LUKS passphrase still asked by cryptsetup; UEFI only, wipes the disk you pick)'
+		'  2) Full encryption: asks the disk, username and password once, then installs without further questions (the LUKS unlock time and passphrase are asked too; UEFI only, wipes the disk you pick)'
 	read -rp 'Choose 1 or 2: ' answer < /dev/tty
 	case $answer in
 		1) choice=standard ;;
@@ -68,7 +68,7 @@ fi
 
 luks_disk=$(mktemp)
 curl -fsSL "$base/luks-disk.sh" -o "$luks_disk"
-printf '%s  %s\n' '4a4d725f1dcec21730794f0d2f8e138b26991a99b8f685a6b2abf837e7eed4d1' "$luks_disk" | sha256sum -c -
+printf '%s  %s\n' '24e0f1faa68c08e0651098d2828fa1b9a0bcf1f05cf58fb76ab5ee0cfa1c354d' "$luks_disk" | sha256sum -c -
 bash "$luks_disk" "$disk"
 command -v python3 >/dev/null || { echo 'install: python3 is required but not found' >&2; exit 1; }
 gen=$(mktemp)

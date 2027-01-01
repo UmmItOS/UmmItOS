@@ -9,6 +9,13 @@ disk=${1:?usage: luks-disk.sh /dev/<disk>}
 p=$disk
 [[ $disk == *[0-9] ]] && p=${disk}p
 
+iter_time=${UMMITOS_LUKS_ITER_TIME:-}
+while [[ ! $iter_time =~ ^[1-9][0-9]{2,4}$ ]]; do
+	echo 'How long should unlocking the disk take (cryptsetup --iter-time)? Longer is harder to guess but slower at every boot, and GRUB can need several times as long.'
+	read -rp 'Milliseconds, 100 to 99999 [2000]: ' iter_time < /dev/tty
+	iter_time=${iter_time:-2000}
+done
+
 umount -R /mnt 2>/dev/null || true
 swapoff -a
 vgchange -an vol >/dev/null 2>&1 || true
@@ -25,9 +32,9 @@ mkfs.fat -F32 "${p}1" >/dev/null
 
 echo "==> [3/5] Set LUKS2 disk encryption passphrase on ${p}2 (asks twice to confirm)"
 if [[ -n ${UMMITOS_LUKS_PASS:-} ]]; then
-	printf '%s' "$UMMITOS_LUKS_PASS" | cryptsetup luksFormat --batch-mode --type luks2 --pbkdf pbkdf2 --key-file - "${p}2"
+	printf '%s' "$UMMITOS_LUKS_PASS" | cryptsetup luksFormat --batch-mode --type luks2 --pbkdf pbkdf2 --iter-time "$iter_time" --key-file - "${p}2"
 else
-	cryptsetup luksFormat --batch-mode --type luks2 --pbkdf pbkdf2 --verify-passphrase "${p}2"
+	cryptsetup luksFormat --batch-mode --type luks2 --pbkdf pbkdf2 --iter-time "$iter_time" --verify-passphrase "${p}2"
 fi
 echo "==> [4/5] Unlock LUKS2 container on ${p}2 (enter the passphrase you just set)"
 if [[ -n ${UMMITOS_LUKS_PASS:-} ]]; then
