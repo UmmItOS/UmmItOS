@@ -17,9 +17,16 @@ cat > "$tmp/bin/qs" <<'S'
 #!/bin/bash
 case $* in
 	*isLocked*) [[ -e $HOME/locked ]] && echo true ;;
-	list*) [[ -e $HOME/running ]] && echo "Instance 1" ;;
-	kill*) rm -f "$HOME/running" ;;
-	*-d) echo start >> "$HOME/starts"; grep -q broken "$HOME/.config/quickshell/ummitos/shell.qml" || touch "$HOME/running" ;;
+	list*) [[ -e $HOME/running ]] && printf 'Instance %s:\n  Process ID: %s\n' $(cat "$HOME/running") ;;
+	kill*)
+		read -r id pid < "$HOME/running"
+		case $(cat "$HOME/crashes" 2> /dev/null) in
+			'') rm -f "$HOME/running" ;;
+			at-once) echo "again $pid" > "$HOME/running" ;;
+			late) rm -f "$HOME/running"; (sleep 0.5; echo "again $pid" > "$HOME/running") &> /dev/null & ;;
+		esac
+		;;
+	*-d) echo start >> "$HOME/starts"; grep -q broken "$HOME/.config/quickshell/ummitos/shell.qml" || echo "new 999999999" > "$HOME/running" ;;
 	*'ipc show') [[ -e $HOME/running ]] && echo "target lock" ;;
 esac
 S
@@ -87,7 +94,7 @@ install_in() {
 		mkdir -p "$HOME/${dest%/*}" "$HOME/$dest"
 		cp -R "$repo/$src/." "$HOME/$dest"
 	done < "$repo/iso/copy-list"
-	touch "$HOME/running"
+	echo "old 999999999" > "$HOME/running"
 	shell=$HOME/.config/quickshell/ummitos
 }
 update() { "$HOME/release.sh" update "$repo" > "$HOME/out" 2>&1; }
@@ -177,6 +184,19 @@ broken() {
 	(cd "$tmp/bad" && echo 3 > configs/quickshell/shell.qml && release v1.10.2)
 	update
 	check "the next release works, even when the window was closed on the broken one" "$? $(cat "$shell/shell.qml") $(cat "$HOME/.config/kitty/kitty.conf")" '0 3 font = 2'
+}
+
+crashes_on_stop() {
+	local when
+	sleep 60 &
+	for when in at-once late; do
+		install_in "crashes_on_stop_$when"
+		echo "$when" > "$HOME/crashes"
+		echo "old $!" > "$HOME/running"
+		update_lands "a shell that crashes while stopping, and that Quickshell starts again $when, does not fail the update"
+		check "no second shell is started beside it" "$(starts) $(cat "$HOME/running")" "0 again $!"
+	done
+	kill "$!"
 }
 
 gone() {
@@ -394,8 +414,8 @@ power_cuts() {
 	grep -v '^ok ' <<< "$runs" || ok "killed at 27 moments and run again, it ends in the same place"
 }
 
-for one in plain edited broken gone half_cloned cut_off_near_the_end inside_your_repo branches channels links offline lost_connection locked twice unwritable cut_off; do (cd "$tmp" && "$one") > "$tmp/$one.txt" 2>&1 & done
+for one in plain edited broken crashes_on_stop gone half_cloned cut_off_near_the_end inside_your_repo branches channels links offline lost_connection locked twice unwritable cut_off; do (cd "$tmp" && "$one") > "$tmp/$one.txt" 2>&1 & done
 wait
 (cd "$tmp" && power_cuts) > "$tmp/power_cuts.txt" 2>&1
-cat "$tmp"/{plain,edited,broken,gone,half_cloned,cut_off_near_the_end,inside_your_repo,branches,channels,links,offline,lost_connection,locked,twice,unwritable,cut_off,power_cuts}.txt
+cat "$tmp"/{plain,edited,broken,crashes_on_stop,gone,half_cloned,cut_off_near_the_end,inside_your_repo,branches,channels,links,offline,lost_connection,locked,twice,unwritable,cut_off,power_cuts}.txt
 ! grep -qv '^ok ' "$tmp"/*.txt
