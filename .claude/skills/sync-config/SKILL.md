@@ -27,7 +27,7 @@ The script says which branch it copies from and how many files are uncommitted. 
 
 - A fresh `Configuration Loaded` and no new `ERROR`: it is live. Prove it with a call the new code answers, for example `qs -c ummitos ipc show | grep <function>`.
 - The restart refuses while the screen is locked. Unlock, then run the restart script by hand: the files are already copied.
-- **A Quickshell crash during the restart can happen.** On 2026-12-19 the old shell crashed while stopping (`wl_proxy_marshal` under `QObject::~QObject`, a teardown in libwayland) and Quickshell restarted itself, loading the new files; `restart-shell.sh` reported "did not stop within 5 s". The new code was live and the setting worked. The report is `~/.cache/quickshell/crashes/report.txt`. Say it plainly when it happens.
+- **A Quickshell crash during the restart can happen.** Quickshell 0.3.2 can crash while stopping (`~IccScreencopyContext`, freeing a `ScreencopyView`) and then starts itself again in the same pid, with the new files. `restart-shell.sh` waits for that and says so, and starts no second shell. The new code is live. The report is in `~/.cache/quickshell/crashes/`. Say it plainly when it happens.
 
 ## Limits
 
