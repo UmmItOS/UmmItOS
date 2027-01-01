@@ -71,6 +71,7 @@ echo picture > iso/wallpaper/香港.png
 printf 'extra/have\nextra/new\n' > install/packages_main
 release v1.10.0
 echo unreleased > configs/quickshell/shell.qml
+echo unreleased > configs/hypr/hyprland/shortcuts.lua
 release v1.11.0-rc1
 c tag nonsense
 
@@ -258,6 +259,43 @@ branches() {
 	check "a clone with commits of its own is left alone, and says so" "$? $(git -C "$repo" rev-parse HEAD) $(grep -c 'cannot move to v1.10.0' "$HOME/out")" "1 $before 1"
 }
 
+picks() {
+	mkdir -p "$HOME/.config/ummitos"
+	echo "channel=$1" > "$HOME/.config/ummitos/desktop.conf"
+}
+says() { "$HOME/release.sh" status "$repo" "$@" | sed 's/-g[0-9a-f]*$//' | tr '\n' ' '; }
+
+channels() {
+	local before
+	install_in channels
+	sed -i 's/default/mine/' "$HOME/.config/hypr/hyprland.lua"
+	picks master
+	check "with master picked, master is what it is behind" "$(says --fetch)" 'latest master have  behind master '
+	update
+	check "the update lands on master: clone, shell and settings" "$? $(git -C "$repo" rev-parse HEAD) $(cat "$shell/shell.qml" "$HOME/.config/hypr/hyprland/shortcuts.lua" | tr '\n' ' ')" "0 $(git -C "$tmp/origin" rev-parse master) unreleased unreleased "
+	check "then nothing is behind" "$(says --fetch) $(says)" 'latest master have v1.10.0-1  have v1.10.0-1 '
+	picks release
+	check "with the release picked again, it says it will go back" "$(says --fetch)" 'latest v1.10.0 have v1.10.0-1 back v1.10.0 '
+	update_lands "the update goes back to the release: clone, shell and settings, with nothing taken for your edit"
+	check "your own monitor line is still there" "$(head -n 1 "$HOME/.config/hypr/hyprland.lua")" 'monitor = mine'
+	check "then there is nothing to go back to" "$(says --fetch)" 'latest v1.10.0 have v1.10.0 '
+	picks master
+	update
+	picks release
+	echo mine >> "$repo/configs/quickshell/shell.qml"
+	before=$(git -C "$repo" rev-parse HEAD)
+	update
+	check "going back refuses to lose an edit in the clone" "$? $(git -C "$repo" rev-parse HEAD) $(tail -n 1 "$repo/configs/quickshell/shell.qml") $(grep -c 'cannot go back to v1.10.0' "$HOME/out")" "1 $before mine 1"
+	(cd "$repo" && c commit -qam mine)
+	before=$(git -C "$repo" rev-parse HEAD)
+	update
+	check "or a commit of your own" "$? $(git -C "$repo" rev-parse HEAD) $(grep -c 'cannot go back to v1.10.0' "$HOME/out")" "1 $before 1"
+	picks master
+	rm -rf "$repo"
+	update
+	check "a deleted folder comes back on master" "$? $(git -C "$repo" rev-parse HEAD) $(cat "$shell/shell.qml")" "0 $(git -C "$tmp/origin" rev-parse master) unreleased"
+}
+
 links() {
 	install_in links
 	rm -rf "$shell"
@@ -356,8 +394,8 @@ power_cuts() {
 	grep -v '^ok ' <<< "$runs" || ok "killed at 27 moments and run again, it ends in the same place"
 }
 
-for one in plain edited broken gone half_cloned cut_off_near_the_end inside_your_repo branches links offline lost_connection locked twice unwritable cut_off; do (cd "$tmp" && "$one") > "$tmp/$one.txt" 2>&1 & done
+for one in plain edited broken gone half_cloned cut_off_near_the_end inside_your_repo branches channels links offline lost_connection locked twice unwritable cut_off; do (cd "$tmp" && "$one") > "$tmp/$one.txt" 2>&1 & done
 wait
 (cd "$tmp" && power_cuts) > "$tmp/power_cuts.txt" 2>&1
-cat "$tmp"/{plain,edited,broken,gone,half_cloned,cut_off_near_the_end,inside_your_repo,branches,links,offline,lost_connection,locked,twice,unwritable,cut_off,power_cuts}.txt
+cat "$tmp"/{plain,edited,broken,gone,half_cloned,cut_off_near_the_end,inside_your_repo,branches,channels,links,offline,lost_connection,locked,twice,unwritable,cut_off,power_cuts}.txt
 ! grep -qv '^ok ' "$tmp"/*.txt

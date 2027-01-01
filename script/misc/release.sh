@@ -9,6 +9,10 @@ cfg=${UMMITOS_SHELL:-ummitos}
 live=$HOME/.config/quickshell/$cfg
 state=${XDG_STATE_HOME:-$HOME/.local/state}/ummitos
 applied=refs/ummitos/applied
+# under refs/remotes, so list_shipped counts its files as ours, in older releases too
+master=refs/remotes/ummitos/master
+# picked on Settings, Update; empty until someone picks, and then the clone never goes back
+channel=$(sed -n 's/^channel=//p' "${XDG_CONFIG_HOME:-$HOME/.config}/ummitos/desktop.conf" 2> /dev/null)
 
 # without --git-dir, a damaged clone makes git use a repo around it, such as dotfiles kept in the home folder
 g() { git -c core.quotePath=false -C "$repo" --git-dir=.git "$@"; }
@@ -16,6 +20,8 @@ g() { git -c core.quotePath=false -C "$repo" --git-dir=.git "$@"; }
 newest() { sed 's|.*/||' | grep -xE 'v[0-9]+\.[0-9]+\.[0-9]+' | sort -V | tail -n 1; }
 
 newest_online() { GIT_TERMINAL_PROMPT=0 timeout 30 git ls-remote --tags --refs "$url" | newest; }
+
+master_online() { GIT_TERMINAL_PROMPT=0 timeout 30 git ls-remote "$url" refs/heads/master | cut -f 1; }
 
 has() { g merge-base --is-ancestor "$1" "$2" 2> /dev/null; }
 
@@ -55,7 +61,7 @@ packages() {
 	mapfile -t more < <(grep -vxFf <(g show "${base:-none}:install/packages_main" 2> /dev/null) "$repo/install/packages_main" |
 		sed '/^$/d; s|.*/||' | xargs -r pacman -T)
 	((${#more[@]})) || return 0
-	printf 'This release also uses: %s\n' "${more[*]}"
+	printf 'This version also uses: %s\n' "${more[*]}"
 	paru -S --needed "${more[@]}" || echo 'Not installed. Settings, Packages lists what is missing.'
 }
 
@@ -191,16 +197,32 @@ dots() {
 case $cmd in
 	status)
 		if linked; then now=HEAD; else now=$applied; fi
-		latest=
-		[[ ${3:-} == --fetch ]] && latest=$(newest_online 2> /dev/null)
-		[[ -n $latest ]] && echo "latest $latest"
-		latest=${latest:-$(g tag --list | newest)}
+		tip=
+		if [[ $channel == master ]]; then
+			[[ ${3:-} == --fetch ]] && tip=$(master_online 2> /dev/null)
+			[[ -n $tip ]] && echo 'latest master'
+			tip=${tip:-$(g rev-parse -q --verify "$master")}
+			name=master
+		else
+			[[ ${3:-} == --fetch ]] && tip=$(newest_online 2> /dev/null)
+			[[ -n $tip ]] && echo "latest $tip"
+			tip=${tip:-$(g tag --list | newest)}
+			name=$tip
+		fi
 		echo "have $(g describe --tags --match 'v*' "$now" 2> /dev/null)"
-		[[ -z $latest ]] || has "$latest" "$now" || echo "behind $latest"
+		if [[ -n $tip ]] && ! has "$tip" "$now"; then
+			echo "behind $name"
+		elif [[ -n $tip && $channel == release ]] && ! has "$now" "$tip"; then
+			echo "back $name"
+		fi
 		;;
 	update)
 		tag=$(newest_online)
 		[[ -n $tag ]] || { echo 'Could not read the releases. Are you online?' >&2; exit 1; }
+		to=$tag
+		refs=("refs/tags/$tag:refs/tags/$tag")
+		[[ $channel == master ]] && to=$master
+		[[ -n $channel ]] && refs+=("+refs/heads/master:$master")
 		if [[ ! -e $repo ]]; then
 			echo "$repo is gone, so it is downloaded again."
 			rm -rf -- "$repo.ummitos-new"
@@ -210,23 +232,28 @@ case $cmd in
 		fi
 		clear_locks
 		if [[ $(g rev-parse --is-shallow-repository) == true ]]; then
-			g fetch --progress --no-tags --unshallow --filter=blob:none "$url" "refs/tags/$tag:refs/tags/$tag" || exit 1
-		elif ! g rev-parse -q --verify "refs/tags/$tag" > /dev/null; then
-			g fetch --progress --no-tags "$url" "refs/tags/$tag:refs/tags/$tag" || exit 1
+			g fetch --progress --no-tags --unshallow --filter=blob:none "$url" "${refs[@]}" || exit 1
+		elif [[ -n $channel ]] || ! g rev-parse -q --verify "refs/tags/$tag" > /dev/null; then
+			g fetch --progress --no-tags "$url" "${refs[@]}" || exit 1
 		fi
 		unlocked
 		# nothing tracked and no updater: an older updater's download, cut off before git finished writing its files
 		if [[ -z $(g ls-files) && ! -e $repo/script/misc/release.sh ]]; then
 			g checkout --quiet --force "$tag" || exit 1
 		fi
-		if ! has "$tag" HEAD; then
-			if ! g merge --quiet --ff-only --autostash "$tag"; then
-				echo "$repo cannot move to $tag: it has commits or files of its own (see above)." >&2
+		if [[ $channel == release ]] && has "$tag" HEAD && ! has HEAD "$tag"; then
+			if ! has HEAD "$master" || ! g reset --quiet --keep "$tag"; then
+				echo "$repo cannot go back to $tag: it has commits or edits of its own." >&2
+				exit 1
+			fi
+		elif ! has "$to" HEAD; then
+			if ! g merge --quiet --ff-only --autostash "$to"; then
+				echo "$repo cannot move to ${to##*/}: it has commits or files of its own (see above)." >&2
 				exit 1
 			fi
 			if [[ -n $(g ls-files --unmerged) ]]; then
 				g reset --quiet --hard
-				echo "Your edits in $repo do not fit $tag. They are safe in: git -C $repo stash list"
+				echo "Your edits in $repo do not fit ${to##*/}. They are safe in: git -C $repo stash list"
 			fi
 		fi
 		g submodule update --init --recursive --quiet || exit 1
